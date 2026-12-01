@@ -14,13 +14,13 @@
         "Apparel and merch graphics",
         "Printed takeaway cups"
       ],
-      "hero": "assets/work/studio-3-espresso/hero.jpg",
+      "hero": "/assets/work/studio-3-espresso/hero.jpg",
       "images": [
-        "assets/work/studio-3-espresso/01.jpg",
-        "assets/work/studio-3-espresso/02.jpg",
-        "assets/work/studio-3-espresso/03.jpg",
-        "assets/work/studio-3-espresso/04.jpg",
-        "assets/work/studio-3-espresso/05.jpg"
+        "/assets/work/studio-3-espresso/01.jpg",
+        "/assets/work/studio-3-espresso/02.jpg",
+        "/assets/work/studio-3-espresso/03.jpg",
+        "/assets/work/studio-3-espresso/04.jpg",
+        "/assets/work/studio-3-espresso/05.jpg"
       ]
     },
     {
@@ -32,12 +32,12 @@
         "Working with Alistair, we landed on an abstract bird mark built around the initials B and W, bringing the name to life through a simple, distinctive graphic. The result is a clean, confident identity that feels right at home in the commercial and construction industries, with a punchy yellow and black palette that keeps things sharp and instantly recognisable."
       ],
       "deliverables": [],
-      "hero": "assets/work/bird-wise-commercial/hero.jpg",
+      "hero": "/assets/work/bird-wise-commercial/hero.jpg",
       "images": [
-        "assets/work/bird-wise-commercial/01.jpg",
-        "assets/work/bird-wise-commercial/02.jpg",
-        "assets/work/bird-wise-commercial/03.jpg",
-        "assets/work/bird-wise-commercial/04.jpg"
+        "/assets/work/bird-wise-commercial/01.jpg",
+        "/assets/work/bird-wise-commercial/02.jpg",
+        "/assets/work/bird-wise-commercial/03.jpg",
+        "/assets/work/bird-wise-commercial/04.jpg"
       ]
     },
     {
@@ -49,10 +49,10 @@
         "I developed a bold, cohesive logo system for four services, each with its own colour: green for Car Detailing, blue for Express, yellow for Fleet Care and purple for Truck Care. The shared typography and graphic elements keep everything consistent, while the distinct colours give each division its own identity. The result is a flexible branding system that works across the business as it continues to expand."
       ],
       "deliverables": [],
-      "hero": "assets/work/enhanced-car-detailing/hero.jpg",
+      "hero": "/assets/work/enhanced-car-detailing/hero.jpg",
       "images": [
-        "assets/work/enhanced-car-detailing/01.jpg",
-        "assets/work/enhanced-car-detailing/02.jpg"
+        "/assets/work/enhanced-car-detailing/01.jpg",
+        "/assets/work/enhanced-car-detailing/02.jpg"
       ]
     },
     {
@@ -69,13 +69,13 @@
         "Custom colour palette and typography system",
         "Detailed Brand Guidelines document"
       ],
-      "hero": "assets/work/barware/hero.jpg",
+      "hero": "/assets/work/barware/hero.jpg",
       "images": [
-        "assets/work/barware/01.jpg",
-        "assets/work/barware/02.jpg",
-        "assets/work/barware/03.jpg",
-        "assets/work/barware/04.jpg",
-        "assets/work/barware/05.jpg"
+        "/assets/work/barware/01.jpg",
+        "/assets/work/barware/02.jpg",
+        "/assets/work/barware/03.jpg",
+        "/assets/work/barware/04.jpg",
+        "/assets/work/barware/05.jpg"
       ]
     },
     {
@@ -91,14 +91,14 @@
         "Print-ready artwork files for product packaging",
         "Web and educational guide graphics"
       ],
-      "hero": "assets/work/compostable-alternatives/hero.jpg",
+      "hero": "/assets/work/compostable-alternatives/hero.jpg",
       "images": [
-        "assets/work/compostable-alternatives/01.jpg",
-        "assets/work/compostable-alternatives/02.jpg",
-        "assets/work/compostable-alternatives/03.jpg",
-        "assets/work/compostable-alternatives/04.jpg",
-        "assets/work/compostable-alternatives/05.jpg",
-        "assets/work/compostable-alternatives/06.jpg"
+        "/assets/work/compostable-alternatives/01.jpg",
+        "/assets/work/compostable-alternatives/02.jpg",
+        "/assets/work/compostable-alternatives/03.jpg",
+        "/assets/work/compostable-alternatives/04.jpg",
+        "/assets/work/compostable-alternatives/05.jpg",
+        "/assets/work/compostable-alternatives/06.jpg"
       ]
     },
     {
@@ -114,13 +114,13 @@
         "Custom apparel and merch graphics (tees, caps, and totes)",
         "Colour palette and typography system"
       ],
-      "hero": "assets/work/good-neighbour/hero.jpg",
+      "hero": "/assets/work/good-neighbour/hero.jpg",
       "images": [
-        "assets/work/good-neighbour/01.jpg",
-        "assets/work/good-neighbour/02.jpg",
-        "assets/work/good-neighbour/03.jpg",
-        "assets/work/good-neighbour/04.jpg",
-        "assets/work/good-neighbour/05.jpg"
+        "/assets/work/good-neighbour/01.jpg",
+        "/assets/work/good-neighbour/02.jpg",
+        "/assets/work/good-neighbour/03.jpg",
+        "/assets/work/good-neighbour/04.jpg",
+        "/assets/work/good-neighbour/05.jpg"
       ]
     },
     {
@@ -136,11 +136,11 @@
         "Packaging swing tags and care card layouts",
         "Digital avatars and social profile assets"
       ],
-      "hero": "assets/work/terrapotter-studios/hero.jpg",
+      "hero": "/assets/work/terrapotter-studios/hero.jpg",
       "images": [
-        "assets/work/terrapotter-studios/01.jpg",
-        "assets/work/terrapotter-studios/02.jpg",
-        "assets/work/terrapotter-studios/03.jpg"
+        "/assets/work/terrapotter-studios/01.jpg",
+        "/assets/work/terrapotter-studios/02.jpg",
+        "/assets/work/terrapotter-studios/03.jpg"
       ]
     },
     {
@@ -157,11 +157,11 @@
         "Product iconography and callout graphics",
         "Brand Guidelines document"
       ],
-      "hero": "assets/work/brightguard/hero.jpg",
+      "hero": "/assets/work/brightguard/hero.jpg",
       "images": [
-        "assets/work/brightguard/01.jpg",
-        "assets/work/brightguard/02.jpg",
-        "assets/work/brightguard/03.jpg"
+        "/assets/work/brightguard/01.jpg",
+        "/assets/work/brightguard/02.jpg",
+        "/assets/work/brightguard/03.jpg"
       ]
     },
     {
@@ -176,12 +176,12 @@
         "Dine-in and takeaway menu designs",
         "Counter signage and loyalty card graphics"
       ],
-      "hero": "assets/work/sandbox/hero.jpg",
+      "hero": "/assets/work/sandbox/hero.jpg",
       "images": [
-        "assets/work/sandbox/01.jpg",
-        "assets/work/sandbox/02.jpg",
-        "assets/work/sandbox/03.jpg",
-        "assets/work/sandbox/04.jpg"
+        "/assets/work/sandbox/01.jpg",
+        "/assets/work/sandbox/02.jpg",
+        "/assets/work/sandbox/03.jpg",
+        "/assets/work/sandbox/04.jpg"
       ]
     },
     {
@@ -198,12 +198,12 @@
         "Colour palette and typography system",
         "Brand Guidelines document"
       ],
-      "hero": "assets/work/tapsquire/hero.jpg",
+      "hero": "/assets/work/tapsquire/hero.jpg",
       "images": [
-        "assets/work/tapsquire/01.jpg",
-        "assets/work/tapsquire/02.jpg",
-        "assets/work/tapsquire/03.jpg",
-        "assets/work/tapsquire/04.jpg"
+        "/assets/work/tapsquire/01.jpg",
+        "/assets/work/tapsquire/02.jpg",
+        "/assets/work/tapsquire/03.jpg",
+        "/assets/work/tapsquire/04.jpg"
       ]
     },
     {
@@ -219,10 +219,10 @@
         "Ute door and machinery decal designs",
         "Colour palette and typography system"
       ],
-      "hero": "assets/work/redtail-contracting/hero.jpg",
+      "hero": "/assets/work/redtail-contracting/hero.jpg",
       "images": [
-        "assets/work/redtail-contracting/01.jpg",
-        "assets/work/redtail-contracting/02.jpg"
+        "/assets/work/redtail-contracting/01.jpg",
+        "/assets/work/redtail-contracting/02.jpg"
       ]
     }
   ]

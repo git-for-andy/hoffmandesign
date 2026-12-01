@@ -17,7 +17,7 @@ logo_url: /assets/brand/hoffman-design-logo-black-rgb.svg
 
 # New images uploaded in the editor are saved here
 media_folder: "assets/uploads"
-public_folder: "assets/uploads"
+public_folder: "/assets/uploads"
 
 collections:
   - name: "content"
