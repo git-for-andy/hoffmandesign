@@ -1,0 +1,92 @@
+{
+  "steps": [
+    {
+      "key": "name",
+      "label": "About you",
+      "question": "First, what should we call you?",
+      "help": "Just your first name is fine.",
+      "placeholder": "Your name"
+    },
+    {
+      "key": "email",
+      "label": "About you",
+      "question": "Where can we reach you?",
+      "help": "Your proposal will be sent here.",
+      "placeholder": "you@example.com"
+    },
+    {
+      "key": "project",
+      "label": "The project",
+      "question": "What do you need designed?",
+      "help": "Choose as many as you need. You can add detail later.",
+      "options": [
+        "Logo & brand identity",
+        "Website or app design",
+        "Print & packaging",
+        "Social & digital campaign",
+        "Something else"
+      ]
+    },
+    {
+      "key": "business",
+      "label": "The project",
+      "question": "Tell us a little about your business.",
+      "help": "The more detail the better: what you do, who it is for and what makes you different.",
+      "placeholder": "We help…"
+    },
+    {
+      "key": "style",
+      "label": "The project",
+      "question": "Which words feel right for the look?",
+      "help": "Choose as many as you like.",
+      "options": [
+        "Bold",
+        "Minimal",
+        "Playful",
+        "Classic",
+        "Technical",
+        "Warm"
+      ]
+    },
+    {
+      "key": "files",
+      "label": "Most helpful step",
+      "question": "Show us what you love.",
+      "help": "Reference images are the best thing you can send us. Add logos, colours, websites, packaging, photos or a rough sketch of anything that feels right, or even feels wrong.",
+      "callout_title": "More images, faster results.",
+      "callout_text": "Words only go so far. Every example you add means fewer follow-up questions, less guesswork and a quicker path to your first concepts."
+    },
+    {
+      "key": "timing",
+      "label": "Timing & budget",
+      "question": "When do you need it?",
+      "help": "A rough idea helps us plan.",
+      "options": [
+        "As soon as possible",
+        "Within a month",
+        "In 2–3 months",
+        "I am flexible"
+      ]
+    },
+    {
+      "key": "budget",
+      "label": "Timing & budget",
+      "question": "What budget range are you working with?",
+      "help": "This helps us suggest the right scope. A ballpark is fine.",
+      "options": [
+        "Under $2k",
+        "$2k – $5k",
+        "$5k – $10k",
+        "$10k +",
+        "Not sure yet"
+      ]
+    },
+    {
+      "key": "notes",
+      "label": "Last one",
+      "question": "Anything else we should know?",
+      "help": "Links, deadlines, must-haves, things to avoid. Optional, but more detail always helps.",
+      "placeholder": "Optional"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hoffman Design</title>
+  <script>
+    /* set the theme before anything paints: dark unless this visitor chose light before */
+    (function () {
+      var r = document.documentElement, t = 'dark';
+      try { t = localStorage.getItem('hd-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+      r.setAttribute('data-theme', t);
+    })();
+  </script>
+  <meta name="description" content="Hoffman Design: logos, brand systems, packaging and print.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/footer.css">
+</head>
+<body>
+  <div id="cursor" class="cursor" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Hoffman Design, home">
+      <span class="brand-disc" aria-hidden="true"></span>
+      <hoffman-logo rest="mark">
+        <img src="assets/brand/hoffman-design-logo-black-rgb.svg" alt="Hoffman Design" height="40">
+      </hoffman-logo>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <button class="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Dark mode on. Switch to light mode">
+        <span class="tt-pill" aria-hidden="true"><span class="tt-knob"></span></span>
+        <span class="tt-caption" aria-hidden="true">Dark <span class="tt-arrow tt-to-dark">&#9664;</span><span class="tt-arrow tt-to-light">&#9654;</span> Light</span>
+      </button>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <span class="menu-line"></span><span class="menu-line"></span>
+    </button>
+  </header>
+
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Menu" inert>
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+    <a href="https://www.instagram.com/hoffmandesign_/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <a href="https://www.facebook.com/andyhoffmandesign/" target="_blank" rel="noopener noreferrer">Facebook</a>
+    <div class="mm-theme">
+      <button class="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Dark mode on. Switch to light mode">
+        <span class="tt-pill" aria-hidden="true"><span class="tt-knob"></span></span>
+        <span class="tt-caption" aria-hidden="true">Dark <span class="tt-arrow tt-to-dark">&#9664;</span><span class="tt-arrow tt-to-light">&#9654;</span> Light</span>
+      </button>
+    </div>
+  </nav>
+
+
+  <button class="scroll-prompt" id="scroll-prompt" type="button" aria-label="Scroll to the work">
+    <svg viewBox="-12 -6 124 340" aria-hidden="true"><path class="sp-pill" d=""/><circle class="sp-dot" cx="50" cy="50" r="29"/><g class="sp-word" opacity="0"><path d="M6.76,0v5.81c-1.07.04-1.69.94-1.73,3.38-.02,2.1.54,3,1.18,3,.34,0,.94-.09,1.15-1.71l.37-2.36c.53-3.38.77-7.7,5.61-7.7,3.62,0,5.84,2.89,5.84,8.84,0,5.31-1.37,9.01-6.72,8.86v-5.78c1.05-.19,1.69-1.11,1.69-3.23,0-1.82-.51-2.49-1.15-2.49-.3,0-.9.15-1.1,1.37l-.3,1.89c-.6,3.62-.53,8.75-5.67,8.75C1.91,18.63-.02,15.55,0,9.19.02,2.75,1.95-.18,6.76,0Z"/><path d="M9.59,19.21c5.8,0,9.59,4.05,9.59,10.19,0,4.52-1.99,9.19-8.33,9.68v-6.16c1.87-.41,2.74-1.67,2.74-3.52,0-2.07-1.52-3.76-4-3.76s-4,1.69-4,3.76c0,1.85.88,3.11,2.78,3.52v6.16C1.99,38.59,0,33.99,0,29.4,0,23.26,3.79,19.21,9.59,19.21Z"/><path d="M.6,53.21l4.41-2.27v-4.07H.6v-6.47h17.98v10.58c0,5.05-2.1,7.92-7.02,7.92-2.35,0-4.07-1.03-5.14-2.46l-5.82,3.12V53.21ZM9.83,46.87v3.64c0,1.28.64,1.9,1.69,1.9s1.69-.62,1.69-1.9v-3.64H9.83Z"/><path d="M9.59,59.9c5.8,0,9.59,4,9.59,10.28s-3.79,10.29-9.59,10.29S0,76.47,0,70.18,3.79,59.9,9.59,59.9ZM9.59,74.03c2.61,0,4-1.78,4-3.85s-1.39-3.86-4-3.86-4,1.8-4,3.86S6.98,74.03,9.59,74.03Z"/><path d="M18.58,81.81v6.46H5.99v9.34H.6v-15.8H18.58Z"/><path d="M18.58,98.62v6.47H5.99v9.33H.6v-15.8H18.58Z"/></g></svg>
+  </button>
+
+  <main>
+    <div id="home">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="hero-intro" data-glass>Design people<br>connect with.</h1>
+        <p class="hero-sub" data-glass>Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
+      </section>
+
+      <section class="work" id="work" aria-labelledby="work-title">
+        <div class="section-head"><h2 class="sh-wrap" id="work-title"><button class="sh" type="button" aria-expanded="false" aria-controls="work-body"><span class="sh-text pt">Work</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2><p class="section-note" id="work-count"></p></div>
+        <div class="sec-body" id="work-body"><div class="sec-inner">
+        <div class="work-list" id="work-list"></div>
+        </div></div>
+      </section>
+
+      <section class="about" id="about" aria-labelledby="about-title">
+        <div class="section-head"><h2 class="sh-wrap" id="about-title"><button class="sh" type="button" aria-expanded="false" aria-controls="about-body"><span class="sh-text pt">About</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2></div>
+        <div class="sec-body" id="about-body"><div class="sec-inner">
+        <div class="about-body">
+          <blockquote>I love creating logos <em class="hl">people</em> connect with. Keep things <em class="hl">simple</em> and approachable, and people <em class="hl">naturally</em> want to know more.</blockquote>
+          <figure class="about-photo"><img src="assets/profile/andy.jpg" alt="Andy from Hoffman Design, drinking a coffee" loading="lazy" decoding="async"></figure>
+        </div>
+        </div></div>
+      </section>
+
+      <section class="contact" id="contact" aria-labelledby="contact-title">
+        <div class="section-head"><h2 class="sh-wrap" id="contact-title"><button class="sh" type="button" aria-expanded="false" aria-controls="contact-body"><span class="sh-text pt">Contact</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2></div>
+        <div class="sec-body" id="contact-body"><div class="sec-inner">
+        <p class="contact-lede">Send a quick message or start with a design brief and I’ll get back to you soon.</p>
+        <div class="contact-grid" id="contact-grid">
+          <form class="cc cc-msg" id="msg-form" novalidate>
+            <h3 class="cc-title">Get in touch.</h3>
+            <div class="cc-row">
+              <label class="cc-field"><span>Your name</span><input id="msg-name" name="name" autocomplete="name"></label>
+              <label class="cc-field"><span>Your email</span><input id="msg-email" name="email" type="email" autocomplete="email"></label>
+            </div>
+            <label class="cc-field"><span>Your message</span><textarea id="msg-body" name="message" rows="4"></textarea></label>
+            <p class="cc-error" role="alert" hidden></p>
+            <div class="cc-actions"><button class="go" type="submit"><span class="pt">Send</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></div>
+          </form>
+
+          <div class="cc cc-brief" id="brief">
+            <p class="brief-count" aria-live="polite" hidden></p>
+            <div class="brief-ring" role="img" aria-label="0% of the brief complete">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="ring-track" cx="50" cy="50" r="44"/>
+                <circle class="ring-arc" cx="50" cy="50" r="44" transform="rotate(-90 50 50)"/>
+                <path class="ring-h" d="M35 29 V71 M65 29 V71 M35 50 H65"/>
+              </svg>
+            </div>
+            <div class="brief-intro">
+              <h3 class="cc-title cc-title--big">Let’s make something good together.</h3>
+              <svg class="brief-smile" viewBox="0 0 77 77" aria-hidden="true"><circle cx="38.5" cy="38.5" r="35" fill="#fff"/><path fill="#000" d="M38.5,0C17.3,0,0,17.3,0,38.5s17.3,38.5,38.5,38.5h0c21.3,0,38.5-17.2,38.5-38.5S59.8,0,38.5,0ZM38.5,70.2c-17.5,0-31.7-14.2-31.7-31.7S21,6.8,38.5,6.8s31.7,14.2,31.7,31.7S56,70.2,38.5,70.2Z"/><path fill="#000" d="M21.9,34.9c.8.8,1.9,1.4,3,1.6.4,0,.8.1,1.2.1.8,0,1.6-.1,2.3-.4,1.1-.5,2-1.3,2.7-2.2s1-2.2,1-3.4c0-.7-.2-1.5-.5-2.2-.3-.8-.7-1.4-1.3-2-.5-.6-1.2-1-1.9-1.3-.7-.3-1.5-.4-2.3-.4h0c-1.2,0-2.3.3-3.3,1s-1.8,1.6-2.2,2.7c-.5,1-.6,2.2-.4,3.4C20.5,33,21,34,21.9,34.9Z"/><path fill="#000" d="M46.7,34.9c.9.8,1.9,1.4,3.1,1.6.4,0,.7.1,1.1.1.8,0,1.6-.1,2.3-.4,1.1-.5,2-1.3,2.7-2.2.7-1,1-2.2,1-3.4,0-.7-.1-1.5-.4-2.2-.3-.8-.8-1.4-1.3-2-.6-.6-1.2-1-2-1.3-.7-.3-1.4-.4-2.3-.4h0c-1.1,0-2.3.3-3.3,1s-1.7,1.6-2.2,2.7c-.4,1-.5,2.2-.3,3.4C45.3,33,45.9,34,46.7,34.9Z"/><path fill="#000" d="M50.4,45.3c-1.2,2-3,3.8-5,4.9-2.1,1.2-4.5,1.8-6.9,1.8s-4.7-.6-6.8-1.8c-2.1-1.1-3.9-2.9-5.1-4.9l-.5-.8-6,3.4.5.9c1.9,3.1,4.5,5.7,7.6,7.4,3.2,1.8,6.7,2.8,10.3,2.8h0c3.6,0,7.2-1,10.3-2.8,3.1-1.7,5.7-4.3,7.6-7.4l.5-.9-6-3.4L50.4,45.3Z"/></svg>
+              <p class="brief-text">A few quick questions about you and your project. Take your time though: the more you tell us, the better the result.</p>
+              <p class="brief-note">*Detail up front means fewer follow-up questions, a faster start and a first round that lands closer to what you might be picturing. Reference images help too, so make sure to have some handy.</p>
+              <div class="brief-foot">
+                <ul class="brief-chips"><li><span class="pt">9 questions</span></li><li><span class="pt">About 5 minutes</span></li></ul>
+                <button type="button" class="go brief-start"><span class="pt">Start the brief</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+              </div>
+            </div>
+            <div class="brief-flow" hidden aria-live="polite"></div>
+          </div>
+        </div>
+        </div></div>
+      </section>
+    </div>
+
+    <div id="project-view" hidden></div>
+  </main>
+
+  <!-- Netlify Forms reads these hidden copies when the site is published, so it knows each form's fields.
+       The visible forms (built by js/contact.js) send their answers using the same names. -->
+  <form name="quick-message" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input name="bot-field"><input name="name"><input name="email"><textarea name="message"></textarea>
+  </form>
+  <form name="design-brief" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" hidden>
+    <input name="bot-field"><input name="name"><input name="email"><input name="project"><input name="project_other">
+    <textarea name="business"></textarea><input name="style"><input name="timing"><input name="budget"><textarea name="notes"></textarea>
+    <input type="file" name="reference1"><input type="file" name="reference2"><input type="file" name="reference3"><input type="file" name="reference4"><input type="file" name="reference5"><input type="file" name="reference6"><input type="file" name="reference7"><input type="file" name="reference8"><input type="file" name="reference9"><input type="file" name="reference10">
+  </form>
+
+  <footer id="hoffman-footer">
+    <canvas id="hoffman-footer-canvas"></canvas>
+    <a id="social-link-ig" href="https://www.instagram.com/hoffmandesign_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"></a>
+    <a id="social-link-fb" href="https://www.facebook.com/andyhoffmandesign/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"></a>
+
+    <div class="hf-content">
+      <a class="hf-logo" href="#top" aria-label="Hoffman Design home">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 387.3799 77.04" role="img" aria-label="Hoffman Design"><g><polygon points="43.4538 34.2547 33.5786 34.2547 33.5786 21.9589 26.2697 21.9589 26.2697 55.0819 33.5786 55.0819 33.5786 42.1845 43.4538 42.1845 43.4538 55.0819 50.7626 55.0819 50.7626 21.9589 43.4538 21.9589 43.4538 34.2547"/><path d="M253.6948,27.8885h-3.6133v21.2637h3.6133c3.6592,0,4.9102-4.4473,4.9102-10.6084s-1.251-10.6553-4.9102-10.6553Z"/><polygon points="207.5659 28.537 204.9252 42.203 210.2065 42.203 207.6118 28.537 207.5659 28.537"/><path d="M130.6479,27.4257c-4.0303,0-5.374,5.0957-5.374,11.0713,0,6.0225,1.3438,11.1182,5.374,11.1182s5.4199-5.0957,5.4199-11.1182c0-5.9756-1.3896-11.0713-5.4199-11.0713Z"/><path d="M348.1386,0H108.7487c-12.27,0-23.21,5.77-30.26,14.7301-2.6899,3.4199-6.96,3.5099-9.6401.0898C61.3388,5.2201,49.3786-.74,36.0986.08,16.9987,1.25,1.4487,16.64.0986,35.7301c-1.5898,22.5,16.26,41.3099,38.4202,41.3099,12.26,0,23.2-5.77,30.26-14.7301,2.74-3.48,6.97-3.48,9.71,0,7.0601,8.9601,18,14.7301,30.26,14.7301h240.1199c21.54,0,39.02-17.78,38.5-39.4501-.49-21.03-18.1899-37.59-39.23-37.59ZM38.5187,70.24c-17.49,0-31.72-14.23-31.72-31.72S21.0288,6.8,38.5187,6.8s31.71,14.23,31.71,31.72-14.22,31.72-31.71,31.72ZM118.0961,55.0819h-4.3086v-13.8975h-7.875v13.8975h-4.3086V21.9589h4.3086v13.2959h7.875v-13.2959h4.3086v33.123ZM130.6479,55.5448c-6.1611,0-9.7754-7.2266-9.7754-17.0479s3.6143-17.001,9.7754-17.001,9.8213,7.1807,9.8213,17.001-3.6602,17.0479-9.8213,17.0479ZM157.6987,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM174.0541,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM196.1538,55.0819h-4.0762v-22.5146h-.0928l-4.3086,22.5146h-3.1504l-4.3545-22.5146h-.0928v22.5146h-4.0762V21.9589h5.3271l4.7256,22.9316h.0459l4.7256-22.9316h5.3271v33.123ZM212.6616,55.0819l-1.3896-7.3193h-7.3662l-1.4355,7.3193h-4.5869l7.5049-33.123h4.4014l7.5508,33.123h-4.6787ZM235.6323,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM254.3432,55.0819h-8.5703V21.9589h8.3389c5.5586,0,8.8945,5.9297,8.8945,16.585s-3.1504,16.5381-8.6631,16.5381ZM280.8159,55.0819h-14.917V21.9589h14.6855v5.9297h-10.377v7.1807h9.0332v5.9297h-9.0332v8.1533h10.6084v5.9297ZM291.1254,55.5448c-5.1426,0-8.9414-4.3076-9.0342-11.6738h4.4014c.0459,3.8447,1.7607,5.8369,4.54,5.8369,2.3623,0,3.335-1.5752,3.335-3.6133,0-3.335-1.9912-4.0303-5.0488-5.4658-3.3359-1.6221-6.5322-3.6602-6.5322-9.6826,0-6.4854,3.1035-9.4502,7.4121-9.4502,4.5859,0,7.9678,3.8916,8.1533,10.4697h-4.3545c-.2314-2.9648-1.5293-4.6328-3.7988-4.6328-1.8535,0-3.0107,1.0195-3.0107,3.1035,0,2.7803,1.4824,3.5205,4.0303,4.7256,3.752,1.7598,7.5508,3.4277,7.5508,10.3301,0,5.9766-2.6865,10.0527-7.6436,10.0527ZM305.8354,55.0819h-4.3086V21.9589h4.3086v33.123ZM327.2592,55.0819h-3.0117l-.6016-4.3545h-.0469c-1.1113,2.9648-3.0107,4.8174-5.9756,4.8174-5.6514,0-8.9404-7.1797-8.9404-17.0479,0-9.8203,3.4277-17.001,9.4961-17.001,5.3281,0,8.2461,4.957,8.7559,11.1641h-4.4014c-.417-2.8252-1.6211-5.2344-4.4473-5.2344-3.6592,0-5.0488,5.0029-5.0488,11.0713,0,6.1152,1.2041,11.1182,5.1416,11.1182,2.6406,0,4.6328-2.7793,4.6787-6.6709h-4.54v-5.373h8.9414v17.5107ZM347.2514,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM356.4116,25.5721h-2.1309v9.2188h-2.4551v-9.2188h-2.1777v-3.6133h6.7637v3.6133ZM366.7885,34.7909h-2.2705v-8.3379h-.0459l-1.5293,8.3379h-1.7139l-1.4824-8.3379h-.0459v8.3379h-2.2705v-12.832h3.1973l1.4355,7.8291h.0469l1.4824-7.8291h3.1963v12.832Z"/></g></svg>
+      </a>
+
+      <nav class="hf-nav" aria-label="Footer navigation">
+        <div class="hf-label">Navigation</div>
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="hf-follow">
+        <div class="hf-label">Follow</div>
+        <a href="https://www.instagram.com/hoffmandesign_/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://www.facebook.com/andyhoffmandesign/" target="_blank" rel="noopener noreferrer">Facebook</a>
+      </div>
+
+      <div class="hf-copy">&copy;Hoffman Design 2026</div>
+
+      <p class="hf-ack">I acknowledge the Traditional Owners of the Country on which I live and work, and pay my respects to Elders past and present. I recognise their enduring connection to land, waters and community, and commit to standing alongside First Nations people in caring for and protecting Country. I acknowledge the rich history, living culture and continuing sovereignty of the Birpai people, whose connection to Country has never been broken and that Birpai Land Always Was &amp; Always Will Be Aboriginal Land.</p>
+    </div>
+  </footer>
+
+  <script src="js/theme.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/hoffman-logo.js" defer></script>
+  <script src="js/footer.js" defer></script>
+  <script src="js/vendor/three.min.js" defer></script>
+  <script src="js/hero-torus.js" defer></script>
+  <script src="js/scroll-prompt.js" defer></script>
+  <script src="js/contact.js" defer></script>
+</body>
+</html>

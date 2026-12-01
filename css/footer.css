@@ -1,0 +1,111 @@
+  #hoffman-footer {
+    /* ---- Easy tweaks ---- */
+    --hf-ink: #000000;      /* text, logo */
+    --hf-bg: #FFFFFF;
+    --hf-floater-h: 380px;   /* height of the floater zone */
+    --hf-overlap: 30px;      /* how far floaters drift into the lower footer */
+    --hf-pad-x: 65px;
+    --hf-link-size: 18px;
+    --hf-ack-size: 18px;
+    --hf-label-size: 12px;
+
+    position: relative;
+    width: 100%;
+    background-color: var(--hf-bg);
+    color: var(--hf-ink);
+    font-family: 'Epilogue', sans-serif;
+    font-weight: 400;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #hoffman-footer-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: var(--hf-floater-h);
+    z-index: 1;
+  }
+  /* Social floater hit areas sit above the canvas but below the footer text */
+  #social-link-ig,
+  #social-link-fb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+  }
+  .hf-content {
+    position: relative;
+    z-index: 3;
+    pointer-events: none; /* clicks fall through to the floaters... */
+    box-sizing: border-box;
+    padding: calc(var(--hf-floater-h) - var(--hf-overlap)) var(--hf-pad-x) 56px;
+    display: grid;
+    grid-template-columns: 266px 150px 1fr auto;
+    grid-template-areas:
+      "logo nav follow copy"
+      "ack  ack ack    ack";
+    row-gap: 120px;
+    align-items: start;
+  }
+  /* ...except on the actual links */
+  .hf-content a { pointer-events: auto; }
+
+  .hf-logo { grid-area: logo; display: block; width: 166px; line-height: 0; }
+  .hf-logo svg { display: block; width: 100%; height: auto; fill: var(--hf-ink); }
+  .hf-nav { grid-area: nav; }
+  .hf-follow { grid-area: follow; }
+  .hf-copy { grid-area: copy; }
+  .hf-ack { grid-area: ack; }
+
+  .hf-label,
+  .hf-copy {
+    font-weight: 600;
+    font-size: var(--hf-label-size);
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .hf-label { margin-bottom: 14px; }
+  .hf-nav a,
+  .hf-follow a {
+    display: block;
+    color: var(--hf-ink);
+    text-decoration: none;
+    font-weight: 400;
+    font-size: var(--hf-link-size);
+    line-height: 1.5;
+  }
+  .hf-ack {
+    margin: 0;
+    font-size: var(--hf-ack-size);
+    line-height: 1;
+    text-align: justify;
+    text-align-last: justify; /* "Justify all lines" */
+  }
+
+  @media (max-width: 767px) {
+    #hoffman-footer {
+      --hf-floater-h: 240px;
+      --hf-pad-x: 24px;
+      --hf-link-size: 17px;
+      --hf-ack-size: 15px;
+    }
+    .hf-content {
+      grid-template-columns: 157px 1fr;
+      grid-template-areas:
+        "nav  follow"
+        "logo logo"
+        "ack  ack"
+        "copy copy";
+      row-gap: 46px;
+      padding-bottom: 50px;
+    }
+    .hf-nav { padding-left: 14px; }
+    .hf-logo { width: 202px; justify-self: center; }
+    .hf-copy { justify-self: center; text-align: center; }
+  }

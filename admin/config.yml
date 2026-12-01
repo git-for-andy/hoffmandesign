@@ -1,0 +1,112 @@
+# Decap CMS settings. Open the editor at https://YOUR-SITE/admin
+#
+# Login: GitHub, through Netlify.
+# then in Netlify add a GitHub OAuth app (Site configuration > Access & security > OAuth).
+backend:
+  name: github
+  repo: git-for-andy/hoffmandesign
+  branch: main
+
+# For trying the editor on your own computer: run `npx decap-server` in this folder,
+# serve the site (for example `npx serve .`), then open /admin. No login needed locally.
+local_backend: true
+
+site_url: https://hoffmandesign.com.au
+display_url: https://hoffmandesign.com.au
+logo_url: /assets/brand/hoffman-design-logo-black-rgb.svg
+
+# New images uploaded in the editor are saved here
+media_folder: "assets/uploads"
+public_folder: "assets/uploads"
+
+collections:
+  - name: "content"
+    label: "Website"
+    editor: { preview: false }
+    files:
+
+      - name: "projects"
+        label: "Portfolio"
+        file: "content/projects.json"
+        description: "Drag projects to change their order on the site. Each project needs a title, a web address name (slug) and at least one image."
+        fields:
+          - label: "Projects"
+            name: "projects"
+            widget: "list"
+            label_singular: "project"
+            summary: "{{fields.title}}"
+            collapsed: true
+            fields:
+              - { label: "Project name", name: "title", widget: "string" }
+              - label: "Web address name (slug)"
+                name: "slug"
+                widget: "string"
+                hint: "Lowercase words joined by hyphens, e.g. studio-3-espresso. It becomes the project's link, so avoid changing it once the site is live."
+                pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', "Lowercase letters, numbers and hyphens only"]
+              - { label: "Short summary (shown on the home page)", name: "summary", widget: "text" }
+              - label: "Description paragraphs (project page)"
+                name: "paragraphs"
+                widget: "list"
+                label_singular: "paragraph"
+                field: { label: "Paragraph", name: "paragraph", widget: "text" }
+              - label: "What we created (optional)"
+                name: "deliverables"
+                widget: "list"
+                required: false
+                label_singular: "item"
+                field: { label: "Item", name: "item", widget: "string" }
+              - { label: "Main image", name: "hero", widget: "image", hint: "Shown first in the stack and at the top of the project page." }
+              - label: "Gallery images"
+                name: "images"
+                widget: "list"
+                label_singular: "image"
+                hint: "Drag to reorder. The first few also appear in the home page stack."
+                field: { label: "Image", name: "image", widget: "image" }
+
+      - name: "site"
+        label: "Page text"
+        file: "content/site.json"
+        fields:
+          - { label: "Hero headline", name: "hero_title", widget: "text", hint: "Press Enter for a new line." }
+          - { label: "Hero intro", name: "hero_intro", widget: "text" }
+          - { label: "About quote", name: "about_quote", widget: "text", hint: "Wrap a word in **double stars** to make it bold, e.g. **simple**." }
+          - { label: "About photo", name: "about_photo", widget: "image" }
+          - { label: "About photo description (for screen readers)", name: "about_photo_alt", widget: "string" }
+          - { label: "Contact intro", name: "contact_intro", widget: "text" }
+          - { label: "Message card heading", name: "message_title", widget: "string" }
+          - { label: "Brief card heading", name: "brief_title", widget: "string" }
+          - { label: "Brief card text", name: "brief_text", widget: "text" }
+          - { label: "Brief card note (black box)", name: "brief_note", widget: "text" }
+          - { label: "Brief card chips", name: "brief_chips", widget: "list", field: { label: "Chip", name: "chip", widget: "string" } }
+          - { label: "Instagram link", name: "instagram_url", widget: "string" }
+          - { label: "Facebook link", name: "facebook_url", widget: "string" }
+          - { label: "Footer copyright", name: "copyright", widget: "string" }
+          - { label: "Acknowledgement of Country", name: "acknowledgement", widget: "text" }
+
+      - name: "brief"
+        label: "Design brief questions"
+        file: "content/brief.json"
+        description: "Change the wording of the 9 questions. The order and answer types are fixed."
+        fields:
+          - label: "Questions"
+            name: "steps"
+            widget: "list"
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            summary: "{{fields.question}}"
+            collapsed: true
+            fields:
+              - { label: "Key", name: "key", widget: "hidden" }
+              - { label: "Small label", name: "label", widget: "string" }
+              - { label: "Question", name: "question", widget: "string" }
+              - { label: "Helper line", name: "help", widget: "text", required: false }
+              - { label: "Placeholder text", name: "placeholder", widget: "string", required: false }
+              - label: "Answer options"
+                name: "options"
+                widget: "list"
+                required: false
+                hint: "Only used by choice questions. On 'What do you need designed?', the last option opens a 'tell us more' field."
+                field: { label: "Option", name: "option", widget: "string" }
+              - { label: "Tip box heading (images step)", name: "callout_title", widget: "string", required: false }
+              - { label: "Tip box text (images step)", name: "callout_text", widget: "text", required: false }

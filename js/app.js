@@ -1,0 +1,611 @@
+/* Hoffman Design · Draft D
+   - Work: one fan of project images per project, each fan varied by a seeded random from its slug
+   - Fan gallery: springs, hover lift + straighten, sides part so the hovered card is clear
+   - Section headings: arrow inside the circle turns to follow the cursor
+   - Red dot cursor on fine pointers */
+window.whenContent(function () {
+  'use strict';
+
+  var projects = window.PROJECTS || [];   // order and content come from content/projects.json (edit them at /admin)
+  var BASE_TITLE = document.title;
+  var home = document.getElementById('home');
+  var view = document.getElementById('project-view');
+  var list = document.getElementById('work-list');
+  var count = document.getElementById('work-count');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- seeded random per project ---------- */
+  function seed(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () {
+      h += 0x6D2B79F5;
+      var t = h;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function range(rnd, a, b) { return a + (b - a) * rnd(); }
+
+  /* ---------- Fan gallery ---------- */
+  var DEFAULTS = {
+    cardWidth: 162, aspectRatio: 0.8, spacing: 0.62, curve: 0, tilt: 14.5, lift: 52, spread: 0.2,
+    stackFrom: 'left', speed: 0.9, stagger: 0.07, bounce: 0.75, hoverSpeed: 0.28, radius: 22,
+    entrance: 'stack', viewportStart: 75, once: true, scale: 1
+  };
+
+  function Fan(root, items, options) {
+    var o = {};
+    for (var k in DEFAULTS) o[k] = DEFAULTS[k];
+    for (k in options) o[k] = options[k];
+
+    root.classList.add('fan');
+    var stage = document.createElement('div');
+    stage.className = 'fan-stage';
+    root.appendChild(stage);
+    root.style.setProperty('--fan-radius', o.radius + 'px');
+
+    var n = items.length;
+    var cards = items.map(function (it, i) {
+      var a = document.createElement(it.href ? 'a' : 'div');
+      a.className = 'fan-card';
+      if (it.href) a.href = it.href; else a.tabIndex = 0;
+      a.setAttribute('aria-label', it.alt);
+      a.innerHTML = '<img src="' + esc(it.src) + '" alt="" loading="lazy" decoding="async" draggable="false">';
+      stage.appendChild(a);
+      return { el: a, i: i, x: 0, y: 0, r: 0, s: 1, vx: 0, vy: 0, vr: 0, vs: 0, tx: 0, ty: 0, tr: 0, ts: 1, z: 0, start: 0, entering: false };
+    });
+
+    var sp = o.spacing, w = o.cardWidth, h = w / o.aspectRatio, hovered = -1, started = false, running = false, last = 0, t0 = 0;
+    var TAP_SCALE = 1.2, tapped = false;   // touch: the first tap lifts a card and enlarges it 20%
+
+    function rest(i) {
+      var c = (n - 1) / 2;
+      var t = n > 1 ? (i - c) / c : 0;
+      return {
+        x: (i - c) * sp * w,
+        y: o.curve * t * t * w,
+        r: t * o.tilt,
+        z: o.stackFrom === 'left' ? n - i : i + 1
+      };
+    }
+    function halfBox(r) {
+      var a = Math.abs(r) * Math.PI / 180;
+      return (w * Math.cos(a) + h * Math.sin(a)) / 2;
+    }
+    function targets() {
+      var dl = 0, dr = 0;
+      if (hovered > -1) {
+        var need = function (j) {
+          if (j < 0 || j >= n) return 0;
+          var gap = Math.abs(rest(j).x - rest(hovered).x);
+          return Math.max(0, (w / 2) * (tapped ? TAP_SCALE : 1) + halfBox(rest(j).r) + o.spread * w - gap);
+        };
+        // part the sides, but never past the fan's own box (keeps clear of the text column)
+        var half = (root.clientWidth || 0) / 2;
+        var edgeL = rest(0).x - halfBox(rest(0).r), edgeR = rest(n - 1).x + halfBox(rest(n - 1).r);
+        dl = Math.min(need(hovered - 1), Math.max(0, half + edgeL));
+        dr = Math.min(need(hovered + 1), Math.max(0, half - edgeR));
+      }
+      cards.forEach(function (c, i) {
+        var p = rest(i);
+        c.tx = p.x; c.ty = p.y; c.tr = p.r; c.ts = 1; c.z = p.z;
+        if (hovered > -1) {
+          if (i === hovered) { c.ty = p.y - o.lift; c.tr = 0; c.ts = tapped ? TAP_SCALE : 1; c.z = n + 10; }
+          else if (i < hovered) c.tx = p.x - dl;
+          else c.tx = p.x + dr;
+        }
+      });
+    }
+
+    function layout() {
+      if (!root.clientWidth) return;                    // hidden (e.g. while a project page is open): keep the last layout
+      var W = root.clientWidth;
+      // base size fitted to the column, then scaled up; tighten spacing so the bigger cards still fit
+      // one tile size for every fan: the size that lets the widest fan (4 cards, tightest spacing) fit
+      w = o.uniform ? Math.min(o.cardWidth, W / (1 + 3 * 0.5 + 0.55))
+                    : Math.min(o.cardWidth, W / (1 + (n - 1) * o.spacing + 0.7)) * o.scale;
+      sp = n > 1 ? Math.min(o.spacing, Math.max(0.5, (W / w - 1 - 0.55) / (n - 1))) : o.spacing;
+      h = w / o.aspectRatio;
+      root.style.setProperty('--fan-w', w + 'px');
+      root.style.setProperty('--fan-h', h + 'px');
+      root.style.height = (h + o.lift + o.curve * w + h * 0.22) + 'px';
+      targets();
+      if (!started || reduce) snap();
+      kick();
+    }
+
+    function snap() {
+      cards.forEach(function (c) { c.x = c.tx; c.y = c.ty; c.r = c.tr; c.s = c.ts; c.vx = c.vy = c.vr = c.vs = 0; });
+      if (!started && !reduce) cards.forEach(entranceStart);
+      paint();
+    }
+
+    function entranceStart(c) {
+      if (o.entrance === 'deal') {
+        c.x = -root.clientWidth * 0.6; c.y = h * 0.3; c.r = -28;
+      } else { // stack: a closed swatch book on the front side
+        c.x = (o.stackFrom === 'left' ? -1 : 1) * sp * w * 0.3; c.y = 0; c.r = 0;
+      }
+    }
+
+    function paint() {
+      cards.forEach(function (c) {
+        c.el.style.transform = 'translate(' + c.x.toFixed(2) + 'px,' + c.y.toFixed(2) + 'px) rotate(' + c.r.toFixed(3) + 'deg) scale(' + c.s.toFixed(4) + ')';
+        c.el.style.zIndex = c.z;
+        c.el.classList.toggle('is-hover', c.i === hovered);
+      });
+    }
+
+    function step(dt, now) {
+      var moving = false;
+      cards.forEach(function (c) {
+        var k, zeta;
+        var age = (now - t0) / 1000 - c.start;
+        if (c.entering && age < 0) { moving = true; return; }
+        if (c.entering && age > 1.6 / o.speed) c.entering = false;
+        if (c.entering) {
+          k = 140 * o.speed * o.speed; zeta = 1 - o.bounce * 0.72;
+        } else {
+          k = Math.pow(4.8 / o.hoverSpeed, 2) * 1.2; zeta = 0.72;
+        }
+        var cdmp = 2 * zeta * Math.sqrt(k);
+        c.vx += (-k * (c.x - c.tx) - cdmp * c.vx) * dt; c.x += c.vx * dt;
+        c.vy += (-k * (c.y - c.ty) - cdmp * c.vy) * dt; c.y += c.vy * dt;
+        c.vr += (-k * (c.r - c.tr) - cdmp * c.vr) * dt; c.r += c.vr * dt;
+        c.vs += (-k * (c.s - c.ts) - cdmp * c.vs) * dt; c.s += c.vs * dt;
+        if (Math.abs(c.x - c.tx) + Math.abs(c.y - c.ty) + Math.abs(c.r - c.tr) + Math.abs(c.s - c.ts) * 100 > 0.05 ||
+            Math.abs(c.vx) + Math.abs(c.vy) + Math.abs(c.vr) + Math.abs(c.vs) * 100 > 0.05) moving = true;
+      });
+      return moving;
+    }
+
+    function frame(now) {
+      var dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      var moving = false, sub = 4;
+      for (var s = 0; s < sub; s++) moving = step(dt / sub, now) || moving;
+      paint();
+      if (moving) requestAnimationFrame(frame); else running = false;
+    }
+    function kick() {
+      if (reduce) { snap(); return; }
+      if (!started || running) return;
+      running = true; last = performance.now();
+      requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (started) return;
+      started = true;
+      t0 = performance.now();
+      cards.forEach(function (c, i) {
+        var order = o.stackFrom === 'left' ? i : n - 1 - i;
+        c.start = order * o.stagger / o.speed;
+        c.entering = true;
+      });
+      targets();
+      kick();
+    }
+
+    function setHover(i) {
+      if (i === hovered) return;
+      hovered = i;
+      targets();
+      if (reduce) snap(); else kick();
+    }
+
+    root.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var rect = root.getBoundingClientRect();
+      var x = e.clientX - rect.left - rect.width / 2, best = -1, bd = Infinity;
+      cards.forEach(function (c, i) {
+        var d = Math.abs(rest(i).x - x);
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (bd > w * 0.9) best = -1;
+      setHover(best);
+    });
+    root.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !root.contains(document.activeElement)) setHover(-1); });
+
+    /* touch: first tap on a card lifts it, enlarges it 20% and parts the stack; a second tap opens the project.
+       Tapping anywhere outside the fan settles it again. */
+    var lastPointer = 'mouse';
+    root.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
+
+    /* touch: drag a finger across the stack and whichever card is under it comes to the front,
+       like cover flow. Lifting the finger keeps that card in front; a tap on it then opens the project. */
+    function slotAt(clientX) {
+      var rect = root.getBoundingClientRect(), x = clientX - rect.left - rect.width / 2, best = 0, bd = Infinity;
+      cards.forEach(function (c, i) { var d = Math.abs(rest(i).x - x); if (d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    var drag = null, swallowClick = false;
+    root.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      drag = { x0: e.clientX, y0: e.clientY, active: false };
+    });
+    root.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerType === 'mouse') return;
+      if (!drag.active) {
+        if (Math.abs(e.clientX - drag.x0) < 8) return;
+        if (Math.abs(e.clientY - drag.y0) > Math.abs(e.clientX - drag.x0)) { drag = null; return; }   // it's a scroll
+        drag.active = true;
+      }
+      var i = slotAt(e.clientX);
+      if (!tapped || hovered !== i) { tapped = true; hovered = -1; setHover(i); }
+    });
+    function endDrag() { if (drag && drag.active) swallowClick = true; drag = null; }
+    root.addEventListener('pointerup', endDrag);
+    root.addEventListener('pointercancel', function () { drag = null; });
+
+    cards.forEach(function (c, i) {
+      c.el.addEventListener('click', function (e) {
+        if (swallowClick) { e.preventDefault(); swallowClick = false; return; }   // the end of a drag isn't a tap
+        if (lastPointer === 'mouse') return;
+        if (tapped && hovered === i) return;            // second tap: follow the link
+        e.preventDefault();
+        tapped = true;
+        hovered = -1;                                   // force a fresh layout with the enlarged card
+        setHover(i);
+      });
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (tapped && !root.contains(e.target)) { tapped = false; hovered = -2; setHover(-1); }
+    });
+    cards.forEach(function (c, i) {
+      c.el.addEventListener('focus', function () { if (lastPointer === 'mouse') setHover(i); });
+      c.el.addEventListener('blur', function () {
+        setTimeout(function () { if (!tapped && !root.contains(document.activeElement)) setHover(-1); }, 0);
+      });
+      c.el.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9;
+        if (j >= 0 && j < n) { e.preventDefault(); cards[j].el.focus(); }
+      });
+    });
+
+    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(root);
+    else window.addEventListener('resize', layout);
+    layout();
+
+    if (reduce || !('IntersectionObserver' in window)) {
+      started = true; snap();
+    } else {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) { start(); if (o.once) io.disconnect(); }
+      }, { rootMargin: '0px 0px -' + (100 - o.viewportStart) + '% 0px' });
+      io.observe(root);
+    }
+  }
+
+  /* ---------- work list ---------- */
+  function fanOptions(slug, index) {
+    var rnd = seed(slug);
+    return {
+      cardWidth: 560,
+      uniform: true,
+      count: rnd() < 0.5 ? 3 : 4,
+      spacing: range(rnd, 0.62, 0.8),
+      curve: rnd() < 0.5 ? 0 : range(rnd, 0.04, 0.16),
+      tilt: range(rnd, 6, 13),
+      lift: Math.round(range(rnd, 44, 64)),
+      stackFrom: rnd() < 0.5 ? 'left' : 'right',
+      entrance: rnd() < 0.7 ? 'stack' : 'deal',
+      bounce: range(rnd, 0.6, 0.8),
+      radius: 22,
+      shift: range(rnd, 0, 4),          // % nudge of the fan sideways
+      drop: Math.round(range(rnd, 0, 64)), // px nudge down
+      lean: range(rnd, -3, 3)              // deg tilt of the whole fan
+    };
+  }
+
+  function renderWork() {
+    list.innerHTML = '';
+    projects.forEach(function (p, i) {
+      var opt = fanOptions(p.slug, i);
+      var row = document.createElement('article');
+      row.className = 'project';
+      // nudge fans toward the text, never past the page edge
+      row.style.setProperty('--drop', opt.drop + 'px');
+      row.style.setProperty('--lean', opt.lean + 'deg');
+      row.innerHTML =
+        '<div class="project-text">' +
+        '<span class="project-index">' + pad(i + 1) + '</span>' +
+        '<h3 class="project-name"><a href="#' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
+        '<p class="project-summary">' + esc(p.summary) + '</p>' +
+        '<a class="project-link" href="#' + esc(p.slug) + '">View project</a>' +
+        '</div><div class="project-fan"></div>';
+      list.appendChild(row);
+      var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; })).slice(0, opt.count);
+      Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
+        return { src: src, alt: p.title + ', image ' + (k + 1), href: '#' + p.slug };
+      }), opt);
+    });
+    count.textContent = projects.length + ' projects';
+  }
+
+  /* ---------- project page ---------- */
+  function renderProject(p, index) {
+    var prev = projects[index - 1], next = projects[index + 1];
+    var copy = p.paragraphs.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
+    var meta = p.deliverables.length
+      ? '<div class="project-meta"><h3 class="label">What we created</h3><ul class="deliverables">' +
+        p.deliverables.map(function (d) { return '<li><span class="pt">' + esc(d) + '</span></li>'; }).join('') + '</ul></div>'
+      : '';
+    var gallery = p.images.map(function (src, i) {
+      return '<figure><img src="' + esc(src) + '" alt="' + esc(p.title) + ', image ' + (i + 1) + '" loading="lazy" decoding="async"></figure>';
+    }).join('');
+    view.innerHTML =
+      '<div class="project-back"><a class="back-link" href="#work">&larr; All work</a></div>' +
+      '<div class="project-head"><span class="project-index">' + pad(index + 1) + ' / ' + pad(projects.length) + '</span>' +
+      '<h2 class="project-title">' + esc(p.title) + '</h2></div>' +
+      '<figure class="project-hero"><img src="' + esc(p.hero) + '" alt="' + esc(p.title) + ', hero image"></figure>' +
+      '<div class="project-body"><div class="project-copy">' + copy + '</div>' + meta + '</div>' +
+      (gallery ? '<div class="project-gallery">' + gallery + '</div>' : '') +
+      '<nav class="project-pager" aria-label="Project navigation">' +
+      (prev ? '<a href="#' + esc(prev.slug) + '"><span class="dir">&larr; Previous</span><span class="name">' + esc(prev.title) + '</span></a>' : '<span></span>') +
+      (next ? '<a class="next" href="#' + esc(next.slug) + '"><span class="dir">Next &rarr;</span><span class="name">' + esc(next.title) + '</span></a>' : '<span></span>') +
+      '</nav>';
+  }
+
+  var returnY = null, returnHash = null, restoreNext = false, cameFromHome = false;
+  var lastHash = (window.location.hash || '').slice(1);
+  /* ---------- collapsible sections: the title pill opens and closes its section ---------- */
+  function setSection(sec, open) {
+    var btn = sec.querySelector('.sh'), body = sec.querySelector('.sec-body');
+    if (!btn || !body) return;
+    btn.setAttribute('aria-expanded', String(open));
+    sec.classList.toggle('is-open', open);
+    body.inert = !open;
+    clearTimeout(body._t);
+    body.classList.remove('is-settled');
+    if (open) body._t = setTimeout(function () { body.classList.add('is-settled'); }, 650);   // let lifted cards overflow once open
+  }
+  window.openSection = function (id) {
+    var sec = document.getElementById(id);
+    if (sec && sec.querySelector('.sec-body') && !sec.classList.contains('is-open')) setSection(sec, true);
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('section'), function (sec) {
+    if (!sec.querySelector('.sec-body')) return;
+    setSection(sec, false);
+    sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); });
+  });
+
+  // any link to a section (nav, menu, footer) opens it, even if the address already points there
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id = a.getAttribute('href').slice(1);
+    if (!id || !document.getElementById(id) || view.hidden === false) return;
+    window.openSection(id);
+    if (window.location.hash === '#' + id) { e.preventDefault(); document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+  });
+
+  function route() {
+    var name = (window.location.hash || '').slice(1), index = -1;
+    var prevHash = lastHash; lastHash = name;
+    for (var i = 0; i < projects.length; i++) if (projects[i].slug === name) { index = i; break; }
+    if (index > -1) {
+      if (!home.hidden) { returnY = window.scrollY; returnHash = prevHash; cameFromHome = true; }   // remember where they were on the home page
+      view.style.transform = ''; view.style.transition = '';
+      home.hidden = true; view.hidden = false;
+      renderProject(projects[index], index);
+      document.title = projects[index].title + ' · ' + BASE_TITLE;
+      window.scrollTo(0, 0);
+      return;
+    }
+    view.hidden = true; view.innerHTML = ''; home.hidden = false;
+    document.title = BASE_TITLE;
+    // back to the home page the way they left it (swipe, browser back, or the same link): same scroll spot
+    if (returnY !== null && (restoreNext || name === returnHash)) {
+      // back from a project: return to the same spot (again after the fans have re-measured)
+      restoreNext = false;
+      var y = returnY;
+      var jump = function () { window.scrollTo({ top: y, behavior: 'instant' }); };   // no smooth-scroll on the way back
+      jump();
+      requestAnimationFrame(function () { requestAnimationFrame(jump); });
+      return;
+    }
+    restoreNext = false;
+    var target = name ? document.getElementById(name) : null;
+    if (target) { window.openSection(name); target.scrollIntoView(); } else window.scrollTo(0, 0);
+  }
+
+  /* ---------- swipe from the left edge to go back from a project ---------- */
+  function goBack() {
+    restoreNext = true;
+    if (cameFromHome && window.history.length > 1) window.history.back();
+    else window.location.hash = 'work';
+  }
+  (function () {
+    var EDGE = 28, sw = null;
+    document.addEventListener('touchstart', function (e) {
+      if (view.hidden || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      if (t.clientX > EDGE) return;
+      sw = { x0: t.clientX, y0: t.clientY, dx: 0, locked: false, dead: false };
+      view.style.transition = 'none';
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!sw || sw.dead) return;
+      var t = e.touches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0;
+      if (!sw.locked) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw.dead = true; view.style.transform = ''; return; }
+        if (dx > 10) sw.locked = true; else return;
+      }
+      if (e.cancelable) e.preventDefault();             // a sideways swipe: don't scroll the page
+      sw.dx = Math.max(0, dx);
+      view.style.transform = 'translateX(' + sw.dx + 'px)';
+      view.style.boxShadow = '-24px 0 48px rgba(0,0,0,' + Math.min(0.18, sw.dx / 1500).toFixed(3) + ')';
+    }, { passive: false });
+    document.addEventListener('touchend', function () {
+      if (!sw) return;
+      var go = sw.locked && !sw.dead && sw.dx > Math.min(120, window.innerWidth * 0.3);
+      view.style.transition = 'transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease';
+      if (go) {
+        view.style.transform = 'translateX(100%)';
+        setTimeout(function () { view.style.transition = ''; view.style.transform = ''; view.style.boxShadow = ''; goBack(); }, 300);
+      } else {
+        view.style.transform = ''; view.style.boxShadow = '';
+      }
+      sw = null;
+    });
+  })();
+
+  /* ---------- big wordmark: fill the width ---------- */
+  function fitWordmark() {
+    var el = document.getElementById('wordmark');
+    if (!el) return;
+    var box = el.parentElement;
+    el.style.fontSize = '100px';
+    var avail = box.clientWidth;
+    var size = 100 * avail / el.scrollWidth;
+    el.style.fontSize = size.toFixed(2) + 'px';
+  }
+
+  /* ---------- cursor + heading arrows ---------- */
+  var mouse = { x: -1, y: -1, seen: false };
+  var dot = document.getElementById('cursor');
+  var dx = 0, dy = 0;
+  var arrows = [];
+
+  function collectArrows() {
+    arrows = Array.prototype.map.call(document.querySelectorAll('.sh-dot svg'), function (svg) {
+      return { el: svg, a: 90 };
+    });
+  }
+
+  function tick() {
+    if (dot && mouse.seen) {
+      dx = mouse.x; dy = mouse.y;
+      dot.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+    }
+    arrows.forEach(function (ar) {
+      var r = ar.el.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > innerHeight + 100) return;
+      var target = ar.el.closest('.is-open') ? -90 : 90;
+      if (mouse.seen) {
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        target = Math.atan2(mouse.y - cy, mouse.x - cx) * 180 / Math.PI;
+      }
+      var d = ((target - ar.a + 540) % 360) - 180;
+      ar.a += reduce ? d : d * 0.18;
+      ar.el.style.transform = 'rotate(' + ar.a.toFixed(2) + 'deg)';
+    });
+    requestAnimationFrame(tick);
+  }
+
+  if (finePointer) {
+    window.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      if (!mouse.seen) { dx = e.clientX; dy = e.clientY; document.documentElement.classList.add('has-dot'); }
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true;
+      var over = e.target.closest && e.target.closest('a, button, .fan-card');
+      dot.classList.toggle('is-link', !!over);
+    });
+    document.addEventListener('pointerleave', function () { document.documentElement.classList.remove('has-dot'); mouse.seen = false; });
+    document.addEventListener('pointerdown', function () { dot.classList.add('is-down'); });
+    document.addEventListener('pointerup', function () { dot.classList.remove('is-down'); });
+  }
+
+  /* ---------- header: shrink on scroll, logo folds to the circle H ---------- */
+  var header = document.querySelector('.site-header');
+  var logoEl = header && header.querySelector('hoffman-logo');
+  var scrolled = null;
+  function setLogo(open) {
+    if (!logoEl || !logoEl.expand) return;
+    if (open) { logoEl.setAttribute('open', ''); logoEl.expand(); }
+    else { logoEl.removeAttribute('open'); logoEl.collapse(); }
+  }
+  /* ---------- mobile menu: two-line button that turns into an X ---------- */
+  var menuBtn = document.querySelector('.menu-btn');
+  var menu = document.getElementById('mobile-menu');
+  var menuOpen = false;
+  function setMenu(open) {
+    if (!menu || open === menuOpen) return;
+    menuOpen = open;
+    menu.classList.toggle('is-open', open);
+    menu.inert = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    document.documentElement.classList.toggle('menu-open', open);
+    header.classList.toggle('menu-is-open', open);
+    if (open) setLogo(true);                    // the full logo shows while the menu is open
+    else { scrolled = null; onScroll(); }       // then it follows the scroll position again
+    if (open) { var first = menu.querySelector('a'); if (first) first.focus({ preventScroll: true }); }
+  }
+  if (menuBtn && menu) {
+    menuBtn.addEventListener('click', function () { setMenu(!menuOpen); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen) { setMenu(false); menuBtn.focus(); } });
+    window.addEventListener('resize', function () { if (menuOpen && window.innerWidth > 760) setMenu(false); });
+  }
+
+  function onScroll() {
+    if (menuOpen) return;
+    var y = window.scrollY;
+    var s = scrolled ? y > 24 : y > 96;
+    if (s === scrolled) return;
+    scrolled = s;
+    header.classList.toggle('is-scrolled', s);
+    setLogo(!s);
+  }
+  if (header) {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    var ready = window.customElements ? customElements.whenDefined('hoffman-logo') : Promise.resolve();
+    // desktop: the logo is solid (white behind the lettering) the whole time, so it reads over photos.
+    // phones keep the knocked-out letters, which show the black header bar through them.
+    var solidQ = window.matchMedia('(min-width: 761px)');
+    var applySolid = function () {
+      if (!logoEl || !logoEl.setSolid) return;
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      logoEl.setSolid(solidQ.matches, dark ? '#000000' : '#FFFFFF');   // the lettering shows the page colour, filled solid
+    };
+    document.addEventListener('themechange', applySolid);
+    ready.then(applySolid);
+    if (solidQ.addEventListener) solidQ.addEventListener('change', applySolid);
+    ready.then(function () {
+      // starts as the circle H, then opens out once the page has loaded
+      setTimeout(function () { scrolled = null; onScroll(); }, 450);
+    });
+    header.classList.toggle('is-scrolled', window.scrollY > 96);
+    // the header is fixed, so reserve its full (unshrunk) height at the top of the page
+    var setOffset = function () {
+      if (header.classList.contains('is-scrolled')) return;
+      document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+    };
+    setOffset();
+    window.addEventListener('resize', setOffset);
+    header.addEventListener('transitionend', setOffset);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(setOffset);
+  }
+
+  renderWork();
+  collectArrows();
+  fitWordmark();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
+  window.addEventListener('resize', fitWordmark);
+  window.addEventListener('hashchange', route);
+  route();
+  requestAnimationFrame(tick);
+
+  // About portraits share the fan
+  var pf = document.getElementById('portrait-fan');
+  if (pf) {
+    Fan(pf, [
+      { src: 'assets/profile/blue.jpg', alt: 'Portrait on blue' },
+      { src: 'assets/profile/yellow.jpg', alt: 'Portrait on yellow' },
+      { src: 'assets/profile/red.jpg', alt: 'Portrait on red' },
+      { src: 'assets/profile/pink.jpg', alt: 'Portrait on pink' }
+    ], { cardWidth: 360, spacing: 0.62, tilt: 9, lift: 52, stackFrom: 'right', curve: 0.06, radius: 22 });
+  }
+});

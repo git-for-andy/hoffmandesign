@@ -1,0 +1,266 @@
+/* Hero torus: a glossy, purple-tinted glass torus turning over the hero text.
+   The hero text is painted into the WebGL scene from its exact on-page layout, and a custom
+   shader bends that text through the torus (screen-space refraction), tints it with the brand
+   colour and adds sharp studio highlights. The HTML text stays in place for screen readers and
+   selection. Needs THREE (r147). Without WebGL the plain text shows and there's no torus. */
+window.whenContent(function () {
+  'use strict';
+  var hero = document.querySelector('.hero');
+  if (!hero || !window.THREE) return;
+  var THREE = window.THREE;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var sources = hero.querySelectorAll('[data-glass]');
+  var title = hero.querySelector('h1');
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true }); } catch (e) { return; }
+  if (!renderer.getContext()) return;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.LinearEncoding;   // everything here is authored in sRGB already
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setClearColor(0x000000, 0);              // transparent: only the torus is drawn, the page text shows through
+  var canvas = renderer.domElement;
+  canvas.className = 'hero-gl';
+  canvas.setAttribute('aria-hidden', 'true');
+  hero.appendChild(canvas);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
+
+  // backdrop: the hero text, painted to a canvas at screen resolution
+  var paint = document.createElement('canvas');
+  var ctx = paint.getContext('2d');
+  var tex = new THREE.CanvasTexture(paint);
+  tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;   // safe for any texture size on older phone GPUs
+  var plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  plane.visible = false;                            // the text is only a refraction source, never drawn
+  scene.add(plane);
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return new THREE.Color(v || fallback);
+  }
+
+  var uniforms = {
+    uText: { value: tex },
+    uRes: { value: new THREE.Vector2(1, 1) },
+    uRefract: { value: 60 },                         // px of bend at grazing angles
+    uTint: { value: css('--brand', '#6D4AFF') },     // what white turns into inside the glass
+    uDeep: { value: new THREE.Color('#140A3D') },    // letters seen through the glass (deep on a light page, pale on a dark one)
+    uRim: { value: new THREE.Color('#B7A4FF') },
+    uInvert: { value: 0 }                            // 1 on a dark page: the glass still reads purple with dark letters
+  };
+
+  var glass = new THREE.ShaderMaterial({
+    uniforms: uniforms,
+    vertexShader: [
+      'varying vec3 vN;',
+      'varying vec3 vV;',
+      'void main() {',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  vN = normalize(normalMatrix * normal);',
+      '  vV = -mv.xyz;',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D uText;',
+      'uniform vec2 uRes;',
+      'uniform float uRefract;',
+      'uniform vec3 uTint;',
+      'uniform vec3 uDeep;',
+      'uniform vec3 uRim;',
+      'uniform float uInvert;',
+      'varying vec3 vN;',
+      'varying vec3 vV;',
+      'float spot(vec3 n, vec3 v, vec3 l, float p) { vec3 h = normalize(l + v); return pow(max(dot(n, h), 0.0), p); }',
+      'void main() {',
+      '  vec3 n = normalize(vN);',
+      '  vec3 v = normalize(vV);',
+      '  float facing = clamp(dot(n, v), 0.0, 1.0);',
+      '  vec2 uv = gl_FragCoord.xy / uRes;',
+      // refraction: bend the backdrop along the surface normal, stronger towards the edges
+      '  vec2 bend = -n.xy * uRefract * (1.15 - facing) / uRes;',
+      '  float r = texture2D(uText, uv + bend * 1.06).r;',
+      '  float g = texture2D(uText, uv + bend).g;',
+      '  float b = texture2D(uText, uv + bend * 0.94).b;',
+      '  float lum = dot(vec3(r, g, b), vec3(0.299, 0.587, 0.114));',
+      '  float ink = mix(1.0 - lum, lum, uInvert);',          // how much lettering is behind this point
+      '  vec3 col = mix(uTint, uDeep, ink * 0.9);',
+      // gentle body shading and a lighter rim
+      '  col *= 0.86 + 0.18 * clamp(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0.0, 1.0);',
+      '  float fres = pow(1.0 - facing, 3.0);',
+      '  col = mix(col, uRim, fres * 0.55);',
+      // sharp studio highlights (the small white ovals in the reference)
+      '  float s = spot(n, v, normalize(vec3(-0.55, 0.75, 0.45)), 420.0) * 1.2;',
+      '  s += spot(n, v, normalize(vec3(0.6, 0.55, 0.6)), 520.0);',
+      '  s += spot(n, v, normalize(vec3(0.35, -0.65, 0.65)), 380.0) * 0.9;',
+      '  s += spot(n, v, normalize(vec3(-0.7, -0.3, 0.6)), 600.0) * 0.8;',
+      '  s += spot(n, v, normalize(vec3(0.0, 0.2, 1.0)), 90.0) * 0.08;',
+      '  col += vec3(smoothstep(0.25, 0.6, s)) * 0.95 + s * 0.1;',
+      '  gl_FragColor = vec4(min(col, 1.0), 1.0);',
+      '}'
+    ].join('\n')
+  });
+
+  var torus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
+  scene.add(torus);
+
+  var W = 0, H = 0;
+
+  function textBox() {
+    var range = document.createRange();
+    range.selectNodeContents(title);
+    return range.getBoundingClientRect();
+  }
+
+  function paintText() {
+    var maxTex = renderer.capabilities.maxTextureSize || 4096;
+    var dpr = Math.min(renderer.getPixelRatio(), maxTex / W, maxTex / H);   // stay inside the GPU's texture limit
+    var hr = hero.getBoundingClientRect();
+    var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    // Paint into a brand-new canvas every time and hand the GPU a brand-new texture.
+    // Updating an existing texture in place is unreliable in Safari on iPhone (it can come out blank,
+    // which leaves the torus solid with nothing bending through it), so nothing is ever reused.
+    var oldCanvas = paint;
+    paint = document.createElement('canvas');
+    paint.width = pw; paint.height = ph;
+    ctx = paint.getContext('2d');
+    if (oldCanvas) { oldCanvas.width = oldCanvas.height = 0; }   // hand its memory back straight away
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // fixed colours per theme: reading the page's colours mid-fade gave white-on-white (a blank copy)
+    var darkNow = document.documentElement.getAttribute('data-theme') === 'dark';
+    var inkNow = darkNow ? '#FFFFFF' : '#0A0A0A';
+    ctx.fillStyle = darkNow ? '#000000' : '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic';
+    Array.prototype.forEach.call(sources, function (el) {
+      var st = getComputedStyle(el);
+      ctx.font = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      ctx.fillStyle = inkNow;
+      var m = ctx.measureText('Hg');
+      var asc = m.fontBoundingBoxAscent || parseFloat(st.fontSize) * 0.8;
+      var desc = m.fontBoundingBoxDescent || parseFloat(st.fontSize) * 0.2;
+      var upper = st.textTransform === 'uppercase';
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      var range = document.createRange();
+      var node;
+      while ((node = walker.nextNode())) {
+        var text = node.nodeValue;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text[i];
+          if (/\s/.test(ch)) continue;
+          range.setStart(node, i); range.setEnd(node, i + 1);
+          var r = range.getClientRects()[0];
+          if (!r) continue;
+          ctx.fillText(upper ? ch.toUpperCase() : ch, r.left - hr.left, r.top - hr.top + (r.height - (asc + desc)) / 2 + asc);
+        }
+      }
+    });
+    var oldTex = tex;
+    tex = new THREE.CanvasTexture(paint);
+    tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    uniforms.uText.value = tex;
+    plane.material.map = tex; plane.material.needsUpdate = true;
+    if (oldTex) oldTex.dispose();
+  }
+
+  function layout() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    if (!W || !H) return;
+    renderer.setSize(W, H, false);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    var dpr = renderer.getPixelRatio();
+    uniforms.uRes.value.set(W * dpr, H * dpr);
+
+    var dist = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.aspect = W / H;
+    camera.position.set(0, 0, dist);
+    camera.updateProjectionMatrix();
+    plane.scale.set(W, H, 1);
+
+    // size: a little over twice the headline height; centre: just past the end of the headline
+    var hr = hero.getBoundingClientRect();
+    var tb = textBox();
+    var narrow = W < 700;
+    // 20% up on the earlier size, centred on the page
+    // extra scroll room at the foot of the hero: the torus holds still while the page moves this far
+    // the hero starts under the fixed header; size and centre the torus in the space below it
+    var hdr = document.querySelector('.site-header');
+    var headerRoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || (hdr ? hdr.offsetHeight : 0);
+    headerRoom = Math.max(0, Math.min(headerRoom, tb.top - hr.top));
+    var Hv = H - headerRoom;
+    var D = 1.2 * (narrow ? W * 0.74 : Math.min(tb.height * 2.0, W * 0.4, Hv * 0.8));
+    D = Math.min(D, Hv * 0.96, W * 0.96);
+    var R = D * 0.3375, tube = D * 0.1625;
+    var cx = W / 2;
+    cy0 = headerRoom + Hv / 2;                        // centred in the hero, below the header
+    var z = tube * 1.1;                               // sits just in front of the text
+    kz = (dist - z) / dist;                           // undo perspective so size and place match the page
+    torus.scale.setScalar(R * kz);
+    torus.position.set((cx - W / 2) * kz, 0, z);
+    place();
+    uniforms.uRefract.value = tube * 0.55 * dpr;
+
+    paintText();
+    render(performance.now());
+  }
+
+  /* parallax: the torus rises faster than the page, so it lifts away up out of view and
+     uncovers the text, which scrolls at the normal speed. */
+  var SPEED = 1.0;                                     // extra lift per pixel scrolled (1 = twice the page's speed)
+  var cy0 = 0, kz = 1;
+  function place() {
+    var lift = Math.max(0, window.scrollY) * SPEED;    // the hero opens the page, so scroll distance = how far it has moved
+    torus.position.y = (H / 2 - (cy0 - lift)) * kz;
+  }
+
+  var t0 = performance.now();
+  function render(now) {
+    place();
+    var t = (now - t0) / 1000;
+    if (reduce) { torus.rotation.set(0.22, -0.55, 0); }
+    else {
+      torus.rotation.set(0.22, -1.0 + t * 0.4, 0);   // a steady spin on one axis, no wobble
+    }
+    renderer.render(scene, camera);
+  }
+
+  var visible = true, raf = 0;
+  function loop(now) { raf = 0; if (!visible) return; render(now); raf = requestAnimationFrame(loop); }
+  function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(hero);
+  }
+  if (reduce) window.addEventListener('scroll', function () { render(performance.now()); }, { passive: true });
+  /* Phones (iPhones especially) can drop a page's WebGL memory when you switch apps, lock the screen
+     or come back to a tab. The torus survives but the hidden copy of the headline it bends can be lost,
+     leaving it solid. So rebuild that copy whenever the page comes back or the graphics are restored. */
+  function refresh() { if (!H || !W) return; paintText(); render(performance.now()); }
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); }, false);
+  canvas.addEventListener('webglcontextrestored', function () { layout(); }, false);
+  window.addEventListener('pageshow', function () { layout(); });
+  window.addEventListener('load', refresh);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
+  setTimeout(refresh, 800); setTimeout(refresh, 2500);   // late font or image loads on slow connections
+  document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { refresh(); start(); } });
+  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
+  function applyTheme() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    uniforms.uInvert.value = dark ? 1 : 0;
+    uniforms.uDeep.value.set(dark ? '#E4DCFF' : '#140A3D');
+    paintText(); render(performance.now());
+  }
+  document.addEventListener('themechange', function () { applyTheme(); setTimeout(applyTheme, 520); });   // again once the colour fade ends
+  (function () {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    uniforms.uInvert.value = dark ? 1 : 0;
+    uniforms.uDeep.value.set(dark ? '#E4DCFF' : '#140A3D');
+  })();
+
+  layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  start();
+});
