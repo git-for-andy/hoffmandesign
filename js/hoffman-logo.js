@@ -173,6 +173,8 @@ var HoffmanLogo = (function () {
         '<clipPath id="' + id('clip') + '"><path class="hd-clip" d=""/></clipPath>' +
       '</defs>' +
       '<g class="hd-stage">' +
+        // backing: a rounded bar just inside the pill, behind the knocked-out lettering (filled by setSolid)
+        '<path class="hd-back" fill="none" fill-rule="nonzero" d=""/>' +
         '<g class="hd-proc">' +
           '<path class="hd-shape" fill="currentColor" mask="' + url('mask') + '" d=""/>' +
           '<g clip-path="' + url('clip') + '"><g class="hd-cn">' + counters + '</g></g>' +
@@ -182,7 +184,10 @@ var HoffmanLogo = (function () {
       '</g>';
 
     var q = function (s) { return svg.querySelector(s); };
-    var shape = q('.hd-shape'), clip = q('.hd-clip'), hole = q('.hd-hole');
+    var shape = q('.hd-shape'), clip = q('.hd-clip'), hole = q('.hd-hole'), back = q('.hd-back');
+    var BACK_IN = 6;              // how far the backing sits inside the pill's edge, so it never peeks out
+    var HOLE_IN = 1;              // the ring's inside, filled a hair under the ring's inner edge
+    var BACK_FINAL = capsulePath(MID, MID, R - RING + HOLE_IN) + capsulePath(XN + R, XF - R, R - BACK_IN);
     var proc = q('.hd-proc'), fina = q('.hd-final'), stage = q('.hd-stage');
     var kn = q('.hd-kn'), cn = q('.hd-cn'), hH = q('.hd-h');
     var blurL = svg.querySelector('#' + id('fl') + ' feGaussianBlur');
@@ -195,7 +200,7 @@ var HoffmanLogo = (function () {
 
     function render(t) {
       if (t >= T_DONE) {
-        if (mode !== 'final') { proc.style.display = 'none'; proc.style.opacity = ''; fina.style.display = ''; mode = 'final'; }
+        if (mode !== 'final') { proc.style.display = 'none'; proc.style.opacity = ''; fina.style.display = ''; mode = 'final'; back.setAttribute('d', BACK_FINAL); }
         stage.removeAttribute('transform');
         return { left: 0, right: W_FULL };
       }
@@ -211,6 +216,8 @@ var HoffmanLogo = (function () {
       shape.setAttribute('d', dd);
       clip.setAttribute('d', dd);
       hole.setAttribute('d', capsulePath(p.aL, p.aR, p.rA - RING));
+      // the inside of the ring follows the circle as it squeezes and leans; the bar follows the pill
+      back.setAttribute('d', capsulePath(p.aL, p.aR, p.rA - RING + HOLE_IN) + (p.hasB && p.rB > BACK_IN ? capsulePath(p.bL, p.bR, p.rB - BACK_IN) : ''));
 
       // lettering: each glyph keeps its size and moves with the pill as it spreads out
       for (var i = 0; i < LET.length; i++) {
@@ -296,21 +303,10 @@ var HOFFMAN_DATA = {"letters":[{"cx":109.85,"cy":38.52,"d":"M118.0961,55.0819h-4
     logo.stage.insertAdjacentHTML('beforeend', '<rect class="hd-hit" x="0" y="0" width="77.04" height="77.04" fill="transparent"/>');
     var hit = logo.stage.lastElementChild;
 
-    // "solid": fill the knocked-out lettering with white, following the shape on every frame.
-    // A morphological close (grow then shrink the shape's alpha by 5 logo units) fills the letter
-    // strokes and the gaps inside them, while keeping the outline and its notches intact.
-    var fid = 'hd-solid-' + id;
-    svg.insertAdjacentHTML('afterbegin',
-      '<defs><filter id="' + fid + '" filterUnits="userSpaceOnUse" x="-80" y="-40" width="560" height="160" color-interpolation-filters="sRGB">' +
-      '<feMorphology in="SourceAlpha" operator="dilate" radius="5" result="grown"/>' +
-      '<feMorphology in="grown" operator="erode" radius="5" result="closed"/>' +
-      '<feFlood class="hd-flood" flood-color="#FFFFFF" result="white"/>' +
-      '<feComposite in="white" in2="closed" operator="in" result="fill"/>' +
-      '<feMerge><feMergeNode in="fill"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter></defs>');
+    // "solid": fill the knocked-out lettering with a colour. A plain shape behind the pill (drawn by
+    // the animation itself) shows through the letters. No SVG filter, so no flashing boxes while it animates.
     host.setSolid = function (on, color) {
-      if (color) svg.querySelector('.hd-flood').setAttribute('flood-color', color);
-      logo.stage.style.filter = on ? 'url(#' + fid + ')' : '';
+      svg.querySelector('.hd-back').setAttribute('fill', on ? (color || '#FFFFFF') : 'none');
     };
     var st = { t: 0, target: 0, raf: 0, last: 0 };
 

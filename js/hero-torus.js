@@ -45,6 +45,7 @@ window.whenContent(function () {
   var uniforms = {
     uText: { value: tex },
     uRes: { value: new THREE.Vector2(1, 1) },
+    uScroll: { value: 0 },                           // how far the page has scrolled, in device pixels
     uRefract: { value: 60 },                         // px of bend at grazing angles
     uTint: { value: css('--brand', '#6D4AFF') },     // what white turns into inside the glass
     uDeep: { value: new THREE.Color('#140A3D') },    // letters seen through the glass (deep on a light page, pale on a dark one)
@@ -67,6 +68,7 @@ window.whenContent(function () {
     fragmentShader: [
       'uniform sampler2D uText;',
       'uniform vec2 uRes;',
+      'uniform float uScroll;',
       'uniform float uRefract;',
       'uniform vec3 uTint;',
       'uniform vec3 uDeep;',
@@ -79,7 +81,8 @@ window.whenContent(function () {
       '  vec3 n = normalize(vN);',
       '  vec3 v = normalize(vV);',
       '  float facing = clamp(dot(n, v), 0.0, 1.0);',
-      '  vec2 uv = gl_FragCoord.xy / uRes;',
+      // the canvas stays put on screen while the page scrolls, so read the headline copy from where the page is now
+      '  vec2 uv = (gl_FragCoord.xy - vec2(0.0, uScroll)) / uRes;',
       // refraction: bend the backdrop along the surface normal, stronger towards the edges
       '  vec2 bend = -n.xy * uRefract * (1.15 - facing) / uRes;',
       '  float r = texture2D(uText, uv + bend * 1.06).r;',
@@ -209,12 +212,17 @@ window.whenContent(function () {
   }
 
   /* parallax: the torus rises faster than the page, so it lifts away up out of view and
-     uncovers the text, which scrolls at the normal speed. */
+     uncovers the text, which scrolls at the normal speed.
+     The canvas is pinned to the screen (position: fixed) and every frame draws the torus and the
+     refracted headline from the same scroll reading. Before, the browser scrolled the canvas while the
+     script moved the torus a frame later, and the two disagreeing is what made it judder. */
   var SPEED = 1.0;                                     // extra lift per pixel scrolled (1 = twice the page's speed)
   var cy0 = 0, kz = 1;
   function place() {
-    var lift = Math.max(0, window.scrollY) * SPEED;    // the hero opens the page, so scroll distance = how far it has moved
+    var y = Math.max(0, window.scrollY);
+    var lift = y * (1 + SPEED);                        // the page's own movement plus the extra lift
     torus.position.y = (H / 2 - (cy0 - lift)) * kz;
+    uniforms.uScroll.value = y * renderer.getPixelRatio();
   }
 
   var t0 = performance.now();
@@ -232,7 +240,11 @@ window.whenContent(function () {
   function loop(now) { raf = 0; if (!visible) return; render(now); raf = requestAnimationFrame(loop); }
   function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(hero);
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      canvas.style.visibility = visible ? '' : 'hidden';   // a pinned canvas must never linger over the rest of the page
+      if (visible) { render(performance.now()); start(); }
+    }).observe(hero);
   }
   if (reduce) window.addEventListener('scroll', function () { render(performance.now()); }, { passive: true });
   /* Phones (iPhones especially) can drop a page's WebGL memory when you switch apps, lock the screen

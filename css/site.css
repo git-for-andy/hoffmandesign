@@ -115,7 +115,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   padding: calc(var(--header-room) + clamp(32px, 4vw, 96px)) var(--gr) clamp(32px, 4vw, 96px) var(--gl);
 }
 .hero > :not(.hero-gl) { position: relative; z-index: 0; }
-.hero-gl { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.hero-gl { position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; }   /* pinned to the screen; the script moves the torus (see hero-torus.js) */
 
 .hero-intro {
   margin: 0;
@@ -570,6 +570,8 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 
 /* desktop: white fills the inside of the circle the whole time (the lettering is filled by the logo itself) */
 @media (min-width: 761px) { .brand-disc { opacity: 1; } }
+/* once the animated logo is running it paints the inside of its own ring, following every squeeze and lean */
+.brand:has(hoffman-logo:defined) .brand-disc { display: none; }
 
 /* ================= Dark mode ================= */
 html[data-theme="dark"] {
