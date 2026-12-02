@@ -37,6 +37,12 @@ window.whenContent(function () {
     return fetch(endpoint, { method: 'POST', body: formData, headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return { preview: false }; });
   }
+  // a different subject line for every submission, so Gmail and others don't group them into one conversation
+  function stamp() {
+    var d = new Date();
+    return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + ', ' +
+      d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+  }
   function previewNote(res) {
     return res && res.preview ? '<p class="preview-note">Preview only: this form isn’t connected to email yet, so nothing was sent.</p>' : '';
   }
@@ -65,7 +71,9 @@ window.whenContent(function () {
       var btn = $('button[type=submit]', msg);
       btn.disabled = true; $('.pt', btn).textContent = 'Sending';
       var fd = new FormData();
-      fd.append('form-name', 'quick-message'); fd.append('name', name); fd.append('email', email); fd.append('message', body);
+      fd.append('form-name', 'quick-message');
+      fd.append('subject', 'Message from ' + name + ' \u00b7 ' + stamp());
+      fd.append('name', name); fd.append('email', email); fd.append('message', body);
       send(MESSAGE_ENDPOINT, fd).then(function (res) {
         msg.innerHTML = '<div class="cc-done" tabindex="-1"><h3 class="cc-title">Thanks, ' + esc(name) + '.</h3>' +
           '<p class="cc-done-text">Your message is on its way. I’ll reply to ' + esc(email) + ' soon.</p>' + previewNote(res) +
@@ -256,6 +264,7 @@ window.whenContent(function () {
     btn.disabled = true; $('.pt', btn).textContent = 'Sending';
     var fd = new FormData();
     fd.append('form-name', 'design-brief');
+    fd.append('subject', 'Design brief from ' + answers.name + ' \u00b7 ' + stamp());
     STEPS.forEach(function (s) {
       if (s.type === 'files') return;
       var v = answers[s.key];
