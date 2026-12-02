@@ -47,7 +47,7 @@ window.whenContent(function () {
     uRes: { value: new THREE.Vector2(1, 1) },
     uScroll: { value: 0 },                           // how far the page has scrolled, in device pixels
     uRefract: { value: 60 },                         // px of bend at grazing angles
-    uTint: { value: css('--brand', '#6D4AFF') },     // what white turns into inside the glass
+    uTint: { value: css('--brand', '#625EFF') },     // what white turns into inside the glass
     uDeep: { value: new THREE.Color('#140A3D') },    // letters seen through the glass (deep on a light page, pale on a dark one)
     uRim: { value: new THREE.Color('#B7A4FF') },
     uInvert: { value: 0 }                            // 1 on a dark page: the glass still reads purple with dark letters

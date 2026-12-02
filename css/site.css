@@ -11,7 +11,7 @@
   --ink: #0A0A0A;
   --muted: #555555;
   --paper: #FFFFFF;
-  --brand: #6D4AFF;          /* Hoffman Design purple: cursor, hovers, focus */
+  --brand: #625EFF;          /* Hoffman Design purple: cursor, hovers, focus */
   --hush: #F2F2F2;
   --font: 'Epilogue', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gl: max(16px, env(safe-area-inset-left, 0px), 2.4vw);
@@ -653,7 +653,7 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 /* ---------- Scroll progress line ---------- */
 .scroll-progress {
   position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147483000;
-  background: #6D4AFF; transform: scaleX(0); transform-origin: 0 50%;
+  background: #625EFF; transform: scaleX(0); transform-origin: 0 50%;
   pointer-events: none; will-change: transform;
 }
 @media print { .scroll-progress { display: none; } }

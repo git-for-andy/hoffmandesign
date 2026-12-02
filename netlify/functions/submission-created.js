@@ -13,7 +13,7 @@
 
    Netlify still saves every submission under Forms, even if this email fails. */
 
-const BRAND = '#6D4AFF';
+const BRAND = '#625EFF';
 
 // question wording, in brief order (kept in step with content/brief.json, which can override it)
 const QUESTIONS = [

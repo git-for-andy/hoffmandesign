@@ -2,7 +2,7 @@
   const CONFIG = {
     instagramUrl: "https://www.instagram.com/hoffmandesign_/",
     facebookUrl: "https://www.facebook.com/andyhoffmandesign/",
-    socialColor: "#6D4AFF",
+    socialColor: "#625EFF",
     smileyColor: "#000000",
     hLogoColor: "#000000",
     desktop: { totalFloaters: 38, iconSize: 88 },
