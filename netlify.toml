@@ -110,3 +110,9 @@
   to = "/"
   status = 301
   force = true
+
+[[redirects]]
+  from = "/what-is-branding"
+  to = "/#about"
+  status = 301
+  force = true
