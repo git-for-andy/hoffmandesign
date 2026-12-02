@@ -114,7 +114,8 @@ window.whenContent(function () {
       // one tile size for every fan: the size that lets the widest fan (4 cards, tightest spacing) fit
       w = o.uniform ? Math.min(o.cardWidth, W / (1 + 3 * 0.5 + 0.55))
                     : Math.min(o.cardWidth, W / (1 + (n - 1) * o.spacing + 0.7)) * o.scale;
-      sp = n > 1 ? Math.min(o.spacing, Math.max(0.5, (W / w - 1 - 0.55) / (n - 1))) : o.spacing;
+      // fans with more cards overlap more so they still fit the column
+      sp = n > 1 ? Math.min(o.spacing, Math.max(n > 4 ? 0.22 : 0.5, (W / w - 1 - 0.55) / (n - 1))) : o.spacing;
       h = w / o.aspectRatio;
       root.style.setProperty('--fan-w', w + 'px');
       root.style.setProperty('--fan-h', h + 'px');
@@ -293,7 +294,6 @@ window.whenContent(function () {
     return {
       cardWidth: 560,
       uniform: true,
-      count: rnd() < 0.5 ? 3 : 4,
       spacing: range(rnd, 0.62, 0.8),
       curve: rnd() < 0.5 ? 0 : range(rnd, 0.04, 0.16),
       tilt: range(rnd, 6, 13),
@@ -325,7 +325,7 @@ window.whenContent(function () {
         '<a class="project-link" href="#' + esc(p.slug) + '">View project</a>' +
         '</div><div class="project-fan"></div>';
       list.appendChild(row);
-      var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; })).slice(0, opt.count);
+      var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; }));   // every image the project has
       Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
         return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '#' + p.slug };
       }), opt);
