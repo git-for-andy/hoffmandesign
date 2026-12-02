@@ -647,3 +647,11 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 /* ================= Project names: purple filled pill, white text, no outline ================= */
 .project-name a { background: var(--brand); color: #FFFFFF; border-color: transparent; }
 .project-name a:hover { background: var(--ink); color: var(--paper); border-color: transparent; }
+
+/* ---------- Scroll progress line ---------- */
+.scroll-progress {
+  position: fixed; left: 0; right: 0; top: 0; height: 6px; z-index: 2147483000;
+  background: #6D4AFF; transform: scaleX(0); transform-origin: 0 50%;
+  pointer-events: none; will-change: transform;
+}
+@media print { .scroll-progress { display: none; } }
