@@ -20,7 +20,7 @@
 
   /* type scale (fluid, Mills-sized) */
   --t-wordmark: 21vw;
-  --t-hero: clamp(60px, 8.74vw, 193px);   /* +15% */
+  --t-hero: clamp(min(60px, 13.8vw), 8.74vw, 193px);   /* +15%; on phones a touch smaller so "connect with." stays on one line */
   --t-h2: clamp(40px, 5vw, 104px);
   --t-h3: clamp(28px, 2.8vw, 56px);
   --t-lead: clamp(30px, 3.6vw, 76px);
@@ -265,7 +265,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   .site-header { flex-wrap: wrap; row-gap: 10px; }
   .site-nav { width: 100%; justify-content: space-between; }
   .site-nav a { font-size: 28px; }
-  .hero { min-height: 0; padding-top: calc(var(--header-room) + 56px); padding-bottom: 120px; }
+  .hero { min-height: 160vw;   /* tall enough that the torus never clips when it turns face-on */ padding-top: calc(var(--header-room) + 56px); padding-bottom: 120px; }
   .sh, .project-name a, .btn, .deliverables li { border-width: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
