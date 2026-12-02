@@ -83,6 +83,32 @@ collections:
           - { label: "Footer copyright", name: "copyright", widget: "string" }
           - { label: "Acknowledgement of Country", name: "acknowledgement", widget: "text" }
 
+      - name: "testimonials"
+        label: "Testimonials (Kind words)"
+        file: "content/testimonials.json"
+        description: "Client quotes. Wrap a word in **double stars** to highlight it."
+        fields:
+          - { label: "Section title", name: "title", widget: "string" }
+          - { label: "Intro line", name: "intro", widget: "string", required: false }
+          - label: "Layout"
+            name: "style"
+            widget: "select"
+            options:
+              - { label: "Big quote", value: "a" }
+              - { label: "Speech bubbles", value: "b" }
+              - { label: "Ticker", value: "c" }
+          - label: "Quotes"
+            name: "items"
+            widget: "list"
+            summary: "{{fields.name}}: {{fields.short}}"
+            fields:
+              - { label: "Full quote", name: "quote", widget: "text", hint: "Wrap a word in **double stars** to highlight it in purple." }
+              - { label: "Short version (for the ticker)", name: "short", widget: "string", hint: "A few words pulled from the quote." }
+              - { label: "Name", name: "name", widget: "string" }
+              - { label: "Business and town", name: "business", widget: "string", required: false }
+              - { label: "Linked project (optional)", name: "project", widget: "string", required: false, hint: "The project's slug, e.g. studio-3-espresso, to add a 'See the project' link." }
+              - { label: "Sample quote (shows a 'Sample' tag)", name: "sample", widget: "boolean", default: false, required: false }
+
       - name: "brief"
         label: "Design brief questions"
         file: "content/brief.json"

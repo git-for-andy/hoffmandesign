@@ -1,0 +1,55 @@
+{
+  "title": "Kind words",
+  "intro": "What clients say once the work is out in the world.",
+  "style": "a",
+  "items": [
+    {
+      "quote": "Andy took our messy ideas and turned them into a logo we're **genuinely proud** of. Customers comment on it all the time.",
+      "short": "Customers comment on it all the time.",
+      "name": "Jess M.",
+      "business": "Café owner, Port Macquarie",
+      "project": "",
+      "sample": true
+    },
+    {
+      "quote": "He listened properly, kept things **simple** and delivered right when he said he would. The whole process was easy.",
+      "short": "Easy from start to finish.",
+      "name": "Tom R.",
+      "business": "Builder, Wauchope",
+      "project": "",
+      "sample": true
+    },
+    {
+      "quote": "Our packaging finally looks as good as what's inside, and people **notice it** on the shelf.",
+      "short": "People notice it on the shelf.",
+      "name": "Priya S.",
+      "business": "Small-batch maker, Bellingen",
+      "project": "",
+      "sample": true
+    },
+    {
+      "quote": "Every round of changes got closer to what we had in our heads. Andy just **gets it**.",
+      "short": "Andy just gets it.",
+      "name": "Mick D.",
+      "business": "Trades business, Kempsey",
+      "project": "",
+      "sample": true
+    },
+    {
+      "quote": "Friendly, quick to reply and **full of ideas**. We'll be back for the website.",
+      "short": "Friendly and full of ideas.",
+      "name": "Sophie L.",
+      "business": "Studio owner, Coffs Harbour",
+      "project": "",
+      "sample": true
+    },
+    {
+      "quote": "From the first chat to the final files, everything felt considered. Our new brand **feels like us**.",
+      "short": "Our new brand feels like us.",
+      "name": "Ben & Kate",
+      "business": "Bar owners, Port Macquarie",
+      "project": "",
+      "sample": true
+    }
+  ]
+}

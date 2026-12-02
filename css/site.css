@@ -641,8 +641,8 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 .sec-inner > * { opacity: 0; transform: translateY(24px); transition: opacity .4s ease, transform .6s cubic-bezier(.3, 1.3, .5, 1); }
 .is-open > .sec-body .sec-inner > * { opacity: 1; transform: none; transition-delay: .12s; }
 /* closed sections sit closer together */
-.work:not(.is-open), .about:not(.is-open), .contact:not(.is-open) { padding-bottom: 0; }
-.about, .contact { padding-top: clamp(24px, 3vw, 48px); }   /* same open or closed, so the title button never moves */
+.work:not(.is-open), .kind:not(.is-open), .about:not(.is-open), .contact:not(.is-open) { padding-bottom: 0; }
+.kind, .about, .contact { padding-top: clamp(24px, 3vw, 48px); }   /* same open or closed, so the title button never moves */
 .contact:not(.is-open) { padding-bottom: clamp(80px, 10vw, 180px); }
 @media (prefers-reduced-motion: reduce) { .sec-body { transition: none; } }
 

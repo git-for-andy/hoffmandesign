@@ -49,7 +49,8 @@
   var ready = Promise.all([
     getJSON('content/site.json').catch(function () { return null; }),
     getJSON('content/projects.json').catch(function () { return { projects: [] }; }),
-    getJSON('content/brief.json').catch(function () { return null; })
+    getJSON('content/brief.json').catch(function () { return null; }),
+    getJSON('content/testimonials.json').catch(function () { return null; })
   ]).then(function (r) {
     applySite(r[0]);
     window.PROJECTS = (r[1] && r[1].projects || []).filter(function (p) { return p && p.slug && p.title; }).map(function (p) {
@@ -58,6 +59,7 @@
       return p;
     });
     window.BRIEF = r[2];
+    window.TESTIMONIALS = r[3];
   });
 
   window.whenContent = function (fn) {
