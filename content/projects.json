@@ -69,13 +69,13 @@
         "Custom colour palette and typography system",
         "Detailed Brand Guidelines document"
       ],
-      "hero": "/assets/work/barware/hero.jpg",
+      "hero": "/assets/uploads/barware-concept-3_03.jpg",
       "images": [
-        "/assets/work/barware/01.jpg",
-        "/assets/work/barware/02.jpg",
         "/assets/work/barware/03.jpg",
         "/assets/work/barware/04.jpg",
-        "/assets/work/barware/05.jpg"
+        "/assets/work/barware/05.jpg",
+        "/assets/work/barware/01.jpg",
+        "/assets/work/barware/02.jpg"
       ]
     },
     {
