@@ -327,7 +327,7 @@ window.whenContent(function () {
       list.appendChild(row);
       var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; })).slice(0, opt.count);
       Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
-        return { src: src, alt: p.title + ', image ' + (k + 1), href: '#' + p.slug };
+        return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '#' + p.slug };
       }), opt);
     });
     count.textContent = projects.length + ' projects';
@@ -342,13 +342,13 @@ window.whenContent(function () {
         p.deliverables.map(function (d) { return '<li><span class="pt">' + esc(d) + '</span></li>'; }).join('') + '</ul></div>'
       : '';
     var gallery = p.images.map(function (src, i) {
-      return '<figure><img src="' + esc(src) + '" alt="' + esc(p.title) + ', image ' + (i + 1) + '" loading="lazy" decoding="async"></figure>';
+      return '<figure><img src="' + esc(src) + '" alt="' + esc(p.title) + ' branding by Hoffman Design, image ' + (i + 1) + '" loading="lazy" decoding="async"></figure>';
     }).join('');
     view.innerHTML =
       '<div class="project-back"><a class="back-link" href="#work">&larr; All work</a></div>' +
       '<div class="project-head"><span class="project-index">' + pad(index + 1) + ' / ' + pad(projects.length) + '</span>' +
       '<h2 class="project-title">' + esc(p.title) + '</h2></div>' +
-      '<figure class="project-hero"><img src="' + esc(p.hero) + '" alt="' + esc(p.title) + ', hero image"></figure>' +
+      '<figure class="project-hero"><img src="' + esc(p.hero) + '" alt="' + esc(p.title) + ' branding by Hoffman Design"></figure>' +
       '<div class="project-body"><div class="project-copy">' + copy + '</div>' + meta + '</div>' +
       (gallery ? '<div class="project-gallery">' + gallery + '</div>' : '') +
       '<nav class="project-pager" aria-label="Project navigation">' +
