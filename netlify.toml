@@ -18,3 +18,95 @@
   to = "/404.html"
   status = 404
   force = true
+
+# Old site addresses (still in Google) go to the same place on the new site.
+# Projects no longer shown fall back to the Work section.
+[[redirects]]
+  from = "/work/brightguard"
+  to = "/#brightguard"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/tapsquire"
+  to = "/#tapsquire"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/enhanced-car-detailing"
+  to = "/#enhanced-car-detailing"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/terrapotter-studios"
+  to = "/#terrapotter-studios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/good-neighbour"
+  to = "/#good-neighbour"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/bird-wise-commercial"
+  to = "/#bird-wise-commercial"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/studio-3-espresso"
+  to = "/#studio-3-espresso"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/compostable-alternatives"
+  to = "/#compostable-alternatives"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/redtail-contracting"
+  to = "/#redtail-contracting"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/sandbox-cafe"
+  to = "/#sandbox"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/*"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/contact"
+  to = "/#contact"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/event-brief-1"
+  to = "/#contact"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/404"
+  to = "/"
+  status = 301
+  force = true
