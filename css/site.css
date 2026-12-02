@@ -463,7 +463,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 /* ================= Contact, inverted: black cards, white fields, purple buttons and highlights ================= */
 .cc { background: var(--ink); color: var(--paper); }
 .go { background: var(--brand); }
-.go-dot { color: var(--brand); }
+.go-dot { background: #000000; color: #FFFFFF; }   /* black disc, white arrow, in both modes */
 .cc-error, .bq-error { background: var(--brand); }
 .cc-field input:focus-visible, .cc-field textarea:focus-visible { outline-color: var(--brand); outline-offset: 3px; }
 .brief-note, .brief-chips li, .bq-chips li { background: var(--brand); }
