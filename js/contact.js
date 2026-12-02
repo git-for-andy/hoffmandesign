@@ -44,9 +44,18 @@ window.whenContent(function () {
   /* ---------------- quick message ---------------- */
   var msg = $('#msg-form');
   if (msg) {
-    var mErr = $('.cc-error', msg);
+    var blankForm = msg.innerHTML, resetTimer = 0;
+    // after "thanks", the empty form comes back (straight away with the button, or on its own after a moment)
+    function resetMsg() {
+      clearTimeout(resetTimer);
+      msg.innerHTML = blankForm;
+      var f = $('#msg-name', msg);
+      if (f) f.focus({ preventScroll: true });
+    }
+    msg.addEventListener('click', function (e) { if (e.target.closest('[data-act="msg-again"]')) resetMsg(); });
     msg.addEventListener('submit', function (e) {
       e.preventDefault();
+      var mErr = $('.cc-error', msg);
       var name = $('#msg-name').value.trim(), email = $('#msg-email').value.trim(), body = $('#msg-body').value.trim();
       var problem = !name ? ['#msg-name', 'Add your name so I know who’s writing.']
         : !EMAIL_RE.test(email) ? ['#msg-email', 'Check your email address. It looks incomplete.']
@@ -59,8 +68,10 @@ window.whenContent(function () {
       fd.append('form-name', 'quick-message'); fd.append('name', name); fd.append('email', email); fd.append('message', body);
       send(MESSAGE_ENDPOINT, fd).then(function (res) {
         msg.innerHTML = '<div class="cc-done" tabindex="-1"><h3 class="cc-title">Thanks, ' + esc(name) + '.</h3>' +
-          '<p class="cc-done-text">Your message is on its way. I’ll reply to ' + esc(email) + ' soon.</p>' + previewNote(res) + '</div>';
+          '<p class="cc-done-text">Your message is on its way. I’ll reply to ' + esc(email) + ' soon.</p>' + previewNote(res) +
+          '<div class="cc-actions"><button class="go" type="button" data-act="msg-again"><span class="pt">Send another</span><span class="go-dot">' + ARROW + '</span></button></div></div>';
         $('.cc-done', msg).focus();
+        resetTimer = setTimeout(resetMsg, 10000);
       }).catch(function () {
         btn.disabled = false; $('.pt', btn).textContent = 'Send';
         mErr.textContent = 'That didn’t send. Check your connection and try again.'; mErr.hidden = false;

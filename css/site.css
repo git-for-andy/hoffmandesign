@@ -346,6 +346,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 }
 .cc-error[hidden], .bq-error[hidden] { display: none; }
 .cc-done { outline: none; }
+.cc-done .cc-actions { justify-content: flex-start; margin-top: clamp(20px, 2vw, 32px); }
 .cc-done-text { margin: 0; max-width: 28ch; font-size: clamp(20px, 1.7vw, 30px); line-height: 1.25; }
 .preview-note { margin: 18px 0 0; font-size: 15px; line-height: 1.4; opacity: .85; }
 
