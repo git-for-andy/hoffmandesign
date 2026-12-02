@@ -4,4 +4,8 @@
     <loc>https://hoffmandesign.com.au/</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://hoffmandesign.com.au/terms</loc>
+    <changefreq>yearly</changefreq>
+  </url>
 </urlset>
