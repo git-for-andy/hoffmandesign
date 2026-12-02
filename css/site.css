@@ -650,7 +650,7 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 
 /* ---------- Scroll progress line ---------- */
 .scroll-progress {
-  position: fixed; left: 0; right: 0; top: 0; height: 6px; z-index: 2147483000;
+  position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147483000;
   background: #6D4AFF; transform: scaleX(0); transform-origin: 0 50%;
   pointer-events: none; will-change: transform;
 }
