@@ -84,7 +84,7 @@ function layout({ siteUrl, tag, heading, meta, chips, rows, replyTo, replyName }
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
     '<body style="margin:0;padding:24px 12px;background:#f3f2f7;font-family:Helvetica,Arial,sans-serif;color:#0a0a0a">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4e1ee">' +
+    '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4e1ee">' +
       '<tr><td style="background:#000000;padding:22px 28px">' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
           '<td><img src="' + siteUrl + '/assets/email/logo-white.png" width="200" height="40" alt="Hoffman Design" style="display:block;border:0"></td>' +
@@ -99,7 +99,7 @@ function layout({ siteUrl, tag, heading, meta, chips, rows, replyTo, replyName }
         '</table>' +
       '</td></tr>' +
     '</table>' +
-    '<p style="font-size:12px;color:#8a8899;margin:14px 0 0">Sent from the form on <a href="' + siteUrl + '" style="color:#8a8899">hoffmandesign.com.au</a>. Also saved in Netlify under Forms.</p>' +
+    '<p style="font-size:12px;color:#8a8899;margin:14px auto 0;max-width:600px;text-align:center">Sent from the form on <a href="' + siteUrl + '" style="color:#8a8899">hoffmandesign.com.au</a>. Also saved in Netlify under Forms.</p>' +
     '</td></tr></table></body></html>';
 }
 
