@@ -7,3 +7,14 @@
   for = "/content/*"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Form emails: netlify/functions/submission-created.js runs on every form submission
+[functions]
+  directory = "netlify/functions"
+
+# The site is published from the repository root, so keep the function's source code from being served as a page
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true

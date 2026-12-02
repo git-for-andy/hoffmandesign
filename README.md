@@ -53,3 +53,14 @@ To get emailed:
 Reference images uploaded in the brief arrive as attachments on the submission. Netlify limits the size of uploads, so very large files may be refused.
 
 Opened from a file or on another host, the forms run as a preview, send nothing, and say so.
+
+## Designed form emails (Resend)
+
+`netlify/functions/submission-created.js` sends a formatted email for each submission through Resend: bold questions, a unique subject, reference images attached, and Reply going to the sender. It needs three environment variables in Netlify:
+
+- `RESEND_API_KEY`
+- `FORM_EMAIL_TO`, e.g. `andy@hoffmandesign.com.au`
+- `FORM_EMAIL_FROM`, e.g. `Hoffman Design website <forms@send.hoffmandesign.com.au>` (must be on the domain verified in Resend)
+
+Until those are set it does nothing. Once it works, turn off Netlify's own form email notification so you don't get two.
+
