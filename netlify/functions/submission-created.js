@@ -9,7 +9,7 @@
      RESEND_API_KEY   the key from resend.com (keep it secret, never in the code)
      FORM_EMAIL_TO    where submissions go, e.g. andy@hoffmandesign.com.au
      FORM_EMAIL_FROM  a sender on your verified Resend domain,
-                      e.g. Hoffman Design website <forms@send.hoffmandesign.com.au>
+                      e.g. Hoffman Design <forms@send.hoffmandesign.com.au>
 
    Netlify still saves every submission under Forms, even if this email fails. */
 
@@ -76,8 +76,10 @@ function layout({ siteUrl, tag, heading, meta, chips, rows, replyTo, replyName }
       '<div style="font-size:15px;line-height:1.5;color:#0a0a0a;white-space:pre-wrap">' + esc(a) + '</div>' +
     '</td></tr>'
   ).join('');
+  // no reply button: a link can only open a new email, but your mail app's own Reply
+  // keeps the conversation together and goes straight to the sender (reply-to is set to them)
   const reply = replyTo
-    ? '<tr><td style="padding:18px 0 6px"><a href="mailto:' + esc(replyTo) + '" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;border-radius:999px;padding:12px 22px;font-size:15px;font-weight:600">Reply to ' + esc(replyName) + '</a></td></tr>'
+    ? '<tr><td style="padding:18px 0 6px;font-size:14px;color:#666666">Hit <b style="color:#0a0a0a">Reply</b> to answer ' + esc(replyName) + ' directly at ' + esc(replyTo) + '.</td></tr>'
     : '';
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
     '<body style="margin:0;padding:24px 12px;background:#f3f2f7;font-family:Helvetica,Arial,sans-serif;color:#0a0a0a">' +

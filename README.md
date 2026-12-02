@@ -60,7 +60,7 @@ Opened from a file or on another host, the forms run as a preview, send nothing,
 
 - `RESEND_API_KEY`
 - `FORM_EMAIL_TO`, e.g. `andy@hoffmandesign.com.au`
-- `FORM_EMAIL_FROM`, e.g. `Hoffman Design website <forms@send.hoffmandesign.com.au>` (must be on the domain verified in Resend)
+- `FORM_EMAIL_FROM`, e.g. `Hoffman Design <forms@send.hoffmandesign.com.au>` (must be on the domain verified in Resend)
 
 Until those are set it does nothing. Once it works, turn off Netlify's own form email notification so you don't get two.
 
