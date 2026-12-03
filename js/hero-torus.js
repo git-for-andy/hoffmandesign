@@ -128,6 +128,27 @@ window.whenContent(function () {
       var holder = new THREE.Group(); holder.add(g);
       return holder;
     }
+    if (kind === 'tetra') {
+      // a rounded tetrahedron: a smaller sharp tetrahedron grown outward by the same rim radius as the half sphere,
+      // so the four faces stay flat and every edge and corner gets the same soft curve
+      var b2 = 1.36 * 0.12, R0 = 1.28 - b2;           // rim radius (same as the half sphere); corner distance of the sharp core, so it fills about the torus's space
+      var k = R0 / Math.sqrt(3);
+      var V = [new THREE.Vector3(k, k, k), new THREE.Vector3(k, -k, -k), new THREE.Vector3(-k, k, -k), new THREE.Vector3(-k, -k, k)];
+      var geo = new THREE.IcosahedronGeometry(1, 48);  // a finely divided sphere supplies every surface direction
+      var pos = geo.attributes.position, nor = new Float32Array(pos.count * 3), n = new THREE.Vector3();
+      for (var q = 0; q < pos.count; q++) {
+        n.fromBufferAttribute(pos, q).normalize();
+        var best = V[0], bd = -1e9;
+        for (var j = 0; j < 4; j++) { var d = V[j].dot(n); if (d > bd) { bd = d; best = V[j]; } }
+        pos.setXYZ(q, best.x + b2 * n.x, best.y + b2 * n.y, best.z + b2 * n.z);   // the surface point that faces this way
+        nor[q * 3] = n.x; nor[q * 3 + 1] = n.y; nor[q * 3 + 2] = n.z;               // and its exact normal
+      }
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      var tet = new THREE.Mesh(geo, glass);
+      tet.rotation.set(0.3, 0, 0.62);                  // start tipped so a corner and a face both show as it turns
+      var hold = new THREE.Group(); hold.add(tet);
+      return hold;
+    }
     return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
   }
   var SHAPE = (document.documentElement.getAttribute('data-hero-shape') || 'torus');
