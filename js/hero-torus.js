@@ -22,6 +22,11 @@ window.whenContent(function () {
   renderer.setClearColor(0x000000, 0);              // transparent: only the torus is drawn, the page text shows through
   var canvas = renderer.domElement;
   canvas.className = 'hero-gl';
+  // Where the browser can move the canvas itself as part of scrolling (CSS scroll-driven animation: Safari 26+,
+  // Chrome, Edge), let it: the shape then rides the page's own scroll and can't stutter, even in iOS momentum
+  // scrolling. Elsewhere the canvas stays pinned and the script moves the shape each frame.
+  var SDA = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+  if (SDA) canvas.classList.add('is-sda');
   canvas.setAttribute('aria-hidden', 'true');
   hero.appendChild(canvas);
 
@@ -258,6 +263,7 @@ window.whenContent(function () {
     if (!W || !H) return;
     renderer.setSize(W, H, false);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    canvas.style.setProperty('--lift-range', H + 'px');   // how far the scroll-driven lift runs (see .hero-gl.is-sda)
     var dpr = renderer.getPixelRatio();
     uniforms.uRes.value.set(W * dpr, H * dpr);
 
@@ -303,6 +309,13 @@ window.whenContent(function () {
   var cy0 = 0, kz = 1;
   function place() {
     var y = Math.max(0, window.scrollY);
+    if (SDA) {
+      // the canvas scrolls with the page and the browser lifts it a further pixel per pixel scrolled:
+      // the shape stays put inside it, and the headline copy is read from the matching offset
+      torus.position.y = (H / 2 - cy0) * kz;
+      uniforms.uScroll.value = -Math.min(y, H) * SPEED * renderer.getPixelRatio();
+      return;
+    }
     var lift = y * (1 + SPEED);                        // the page's own movement plus the extra lift
     torus.position.y = (H / 2 - (cy0 - lift)) * kz;
     uniforms.uScroll.value = y * renderer.getPixelRatio();
