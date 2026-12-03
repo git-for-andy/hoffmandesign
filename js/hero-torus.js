@@ -153,6 +153,13 @@ window.whenContent(function () {
       var holder = new THREE.Group(); holder.add(g);
       return holder;
     }
+    if (kind === 'ellipsoid') {
+      // a smooth glass egg, about 1.45 times as long as it is tall: a wide oval side-on, a circle end-on as it turns
+      var e = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 100), glass);
+      e.scale.set(1.5, 1.04, 1.04);
+      var eh = new THREE.Group(); eh.add(e);
+      return eh;
+    }
     if (kind === 'tetra') {
       var k = (1.28 - EDGE) / Math.sqrt(3);            // the sharp core's corners, so it fills about the torus's space
       var V = [new THREE.Vector3(k, k, k), new THREE.Vector3(k, -k, -k), new THREE.Vector3(-k, k, -k), new THREE.Vector3(-k, -k, k)];
@@ -178,8 +185,8 @@ window.whenContent(function () {
     return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
   }
   // Each visit gets one of the three shapes at random, never the same one twice in a row for the same visitor.
-  // <html data-hero-shape="torus|dome|tetra|cuboid|cylinder"> pins one (handy for testing).
-  var SHAPES = ['torus', 'dome', 'tetra', 'cuboid', 'cylinder'];
+  // <html data-hero-shape="torus|dome|tetra|cuboid|cylinder|ellipsoid"> pins one (handy for testing).
+  var SHAPES = ['torus', 'dome', 'tetra', 'cuboid', 'cylinder', 'ellipsoid'];
   var SHAPE = document.documentElement.getAttribute('data-hero-shape');
   if (SHAPES.indexOf(SHAPE) < 0) {
     var last = null;
