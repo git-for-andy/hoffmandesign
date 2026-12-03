@@ -113,11 +113,16 @@ window.whenContent(function () {
   function makeShape(kind) {
     if (kind === 'dome') {
       var r = 1.36;                                   // about the same visual size as the torus (outer radius 1.48)
-      var g = new THREE.Group();
-      var cap = new THREE.Mesh(new THREE.CircleGeometry(r, 160), glass);
-      cap.rotation.x = Math.PI / 2;                   // the flat face, facing down the dome's axis
-      var bowl = new THREE.Mesh(new THREE.SphereGeometry(r, 160, 80, 0, Math.PI * 2, 0, Math.PI / 2), glass);
-      g.add(bowl); g.add(cap);
+      var b = r * 0.12;                               // radius of the rounded rim where the flat face meets the dome
+      // the dome's profile, turned around its axis: flat base, a rounded rim, then the curve up to the top
+      var cx = Math.sqrt((r - b) * (r - b) - b * b);  // the rim's curve sits snug inside the sphere and on the flat face
+      var a0 = Math.atan2(b, cx);                      // where the rim hands over to the dome
+      var pts = [], i;
+      for (i = 0; i <= 12; i++) pts.push(new THREE.Vector2(cx * i / 12, 0));
+      for (i = 1; i <= 24; i++) { var t = -Math.PI / 2 + (a0 + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(cx + b * Math.cos(t), b + b * Math.sin(t))); }
+      for (i = 1; i <= 64; i++) { var u = a0 + (Math.PI / 2 - a0) * i / 64; pts.push(new THREE.Vector2(r * Math.cos(u), r * Math.sin(u))); }
+      pts[pts.length - 1].x = 0;
+      var g = new THREE.Mesh(new THREE.LatheGeometry(pts, 160), glass);
       g.rotation.z = Math.PI / 2;                     // lie it on its side: the axis points sideways, so the spin shows the cut face
       g.position.x = r * 0.375;                       // the half sphere's centre of mass sits 3/8 r from the cut: spin about that
       var holder = new THREE.Group(); holder.add(g);
