@@ -107,8 +107,34 @@ window.whenContent(function () {
     ].join('\n')
   });
 
-  var torus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
+  /* The shape. Same glass, same refraction, same spin; only the geometry changes.
+     'torus' (the original) or 'dome': a half sphere with a flat cut face, lying on its side so the
+     flat face swings round to face you and away again as it turns. */
+  function makeShape(kind) {
+    if (kind === 'dome') {
+      var r = 1.36;                                   // about the same visual size as the torus (outer radius 1.48)
+      var g = new THREE.Group();
+      var cap = new THREE.Mesh(new THREE.CircleGeometry(r, 160), glass);
+      cap.rotation.x = Math.PI / 2;                   // the flat face, facing down the dome's axis
+      var bowl = new THREE.Mesh(new THREE.SphereGeometry(r, 160, 80, 0, Math.PI * 2, 0, Math.PI / 2), glass);
+      g.add(bowl); g.add(cap);
+      g.rotation.z = Math.PI / 2;                     // lie it on its side: the axis points sideways, so the spin shows the cut face
+      g.position.x = r * 0.375;                       // the half sphere's centre of mass sits 3/8 r from the cut: spin about that
+      var holder = new THREE.Group(); holder.add(g);
+      return holder;
+    }
+    return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
+  }
+  var SHAPE = (document.documentElement.getAttribute('data-hero-shape') || 'torus');
+  var torus = makeShape(SHAPE);
   scene.add(torus);
+  // lets a page swap the shape on the fly (used by the preview's switch)
+  window.setHeroShape = function (kind) {
+    var next = makeShape(kind);
+    next.position.copy(torus.position); next.scale.copy(torus.scale); next.rotation.copy(torus.rotation);
+    scene.remove(torus); torus = next; scene.add(torus);
+    render(performance.now());
+  };
 
   var W = 0, H = 0;
 
