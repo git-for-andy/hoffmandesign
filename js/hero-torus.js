@@ -1,5 +1,5 @@
 /* Hero shape: a glossy, purple-tinted glass shape turning over the hero text. Each visit picks the torus,
-   a half sphere, or a rounded tetrahedron, cuboid or cylinder at random (see SHAPES below).
+   a half sphere or a rounded tetrahedron at random (see SHAPES below).
    The hero text is painted into the WebGL scene from its exact on-page layout, and a custom
    shader bends that text through the torus (screen-space refraction), tints it with the brand
    colour and adds sharp studio highlights. The HTML text stays in place for screen readers and
@@ -111,29 +111,10 @@ window.whenContent(function () {
   /* The shape. Same glass, same refraction, same spin; only the geometry changes.
      'torus' (the original) or 'dome': a half sphere with a flat cut face, lying on its side so the
      flat face swings round to face you and away again as it turns. */
-  var EDGE = 1.36 * 0.12;                            // the rounded-edge radius every shape with edges shares (the half sphere's rim)
-  // A shape with rounded edges: a sharp core grown outward by EDGE in every direction. support(n, out) gives the
-  // core's farthest point in direction n; a finely divided sphere supplies the directions, and each becomes the
-  // surface point facing that way, with an exact normal. Flat faces stay flat; every edge and corner gets the same curve.
-  function rounded(support, tilt) {
-    var geo = new THREE.IcosahedronGeometry(1, 48);
-    var pos = geo.attributes.position, nor = new Float32Array(pos.count * 3), n = new THREE.Vector3(), c = new THREE.Vector3();
-    for (var q = 0; q < pos.count; q++) {
-      n.fromBufferAttribute(pos, q).normalize();
-      support(n, c);
-      pos.setXYZ(q, c.x + EDGE * n.x, c.y + EDGE * n.y, c.z + EDGE * n.z);
-      nor[q * 3] = n.x; nor[q * 3 + 1] = n.y; nor[q * 3 + 2] = n.z;
-    }
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    var m = new THREE.Mesh(geo, glass);
-    if (tilt) m.rotation.set(tilt[0], tilt[1], tilt[2]);
-    var hold = new THREE.Group(); hold.add(m);
-    return hold;
-  }
   function makeShape(kind) {
     if (kind === 'dome') {
       var r = 1.36;                                   // about the same visual size as the torus (outer radius 1.48)
-      var b = EDGE;                                   // the rounded rim where the flat face meets the dome
+      var b = r * 0.12;                               // radius of the rounded rim where the flat face meets the dome
       // the dome's profile, turned around its axis: flat base, a rounded rim, then the curve up to the top
       var cx = Math.sqrt((r - b) * (r - b) - b * b);  // the rim's curve sits snug inside the sphere and on the flat face
       var a0 = Math.atan2(b, cx);                      // where the rim hands over to the dome
@@ -149,32 +130,31 @@ window.whenContent(function () {
       return holder;
     }
     if (kind === 'tetra') {
-      var k = (1.28 - EDGE) / Math.sqrt(3);            // the sharp core's corners, so it fills about the torus's space
+      // a rounded tetrahedron: a smaller sharp tetrahedron grown outward by the same rim radius as the half sphere,
+      // so the four faces stay flat and every edge and corner gets the same soft curve
+      var b2 = 1.36 * 0.12, R0 = 1.28 - b2;           // rim radius (same as the half sphere); corner distance of the sharp core, so it fills about the torus's space
+      var k = R0 / Math.sqrt(3);
       var V = [new THREE.Vector3(k, k, k), new THREE.Vector3(k, -k, -k), new THREE.Vector3(-k, k, -k), new THREE.Vector3(-k, -k, k)];
-      return rounded(function (n, out) {
+      var geo = new THREE.IcosahedronGeometry(1, 48);  // a finely divided sphere supplies every surface direction
+      var pos = geo.attributes.position, nor = new Float32Array(pos.count * 3), n = new THREE.Vector3();
+      for (var q = 0; q < pos.count; q++) {
+        n.fromBufferAttribute(pos, q).normalize();
         var best = V[0], bd = -1e9;
         for (var j = 0; j < 4; j++) { var d = V[j].dot(n); if (d > bd) { bd = d; best = V[j]; } }
-        out.copy(best);
-      }, [0.3, 0, 0.62]);                              // tipped so a corner and a face both show as it turns
-    }
-    if (kind === 'cuboid') {
-      // a long, flat bar, like a stick of butter
-      var hx = 1.36 - EDGE, hy = 0.36 - EDGE, hz = 0.66 - EDGE;
-      return rounded(function (n, out) { out.set(n.x >= 0 ? hx : -hx, n.y >= 0 ? hy : -hy, n.z >= 0 ? hz : -hz); }, [0.42, 0, 0.12]);
-    }
-    if (kind === 'cylinder') {
-      // a can: a little taller than it is wide
-      var cr = 0.78 - EDGE, ch = 0.94 - EDGE;
-      return rounded(function (n, out) {
-        var l = Math.sqrt(n.x * n.x + n.z * n.z);
-        out.set(l > 1e-6 ? cr * n.x / l : 0, n.y >= 0 ? ch : -ch, l > 1e-6 ? cr * n.z / l : 0);
-      }, [0.38, 0, 0.1]);                              // tipped toward you so the top's oval shows
+        pos.setXYZ(q, best.x + b2 * n.x, best.y + b2 * n.y, best.z + b2 * n.z);   // the surface point that faces this way
+        nor[q * 3] = n.x; nor[q * 3 + 1] = n.y; nor[q * 3 + 2] = n.z;               // and its exact normal
+      }
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      var tet = new THREE.Mesh(geo, glass);
+      tet.rotation.set(0.3, 0, 0.62);                  // start tipped so a corner and a face both show as it turns
+      var hold = new THREE.Group(); hold.add(tet);
+      return hold;
     }
     return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
   }
   // Each visit gets one of the three shapes at random, never the same one twice in a row for the same visitor.
-  // <html data-hero-shape="torus|dome|tetra|cuboid|cylinder"> pins one (handy for testing).
-  var SHAPES = ['torus', 'dome', 'tetra', 'cuboid', 'cylinder'];
+  // <html data-hero-shape="torus|dome|tetra"> pins one (handy for testing).
+  var SHAPES = ['torus', 'dome', 'tetra'];
   var SHAPE = document.documentElement.getAttribute('data-hero-shape');
   if (SHAPES.indexOf(SHAPE) < 0) {
     var last = null;
