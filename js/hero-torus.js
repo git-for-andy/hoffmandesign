@@ -1,4 +1,5 @@
-/* Hero torus: a glossy, purple-tinted glass torus turning over the hero text.
+/* Hero shape: a glossy, purple-tinted glass shape turning over the hero text. Each visit picks the torus,
+   a half sphere or a rounded tetrahedron at random (see SHAPES below).
    The hero text is painted into the WebGL scene from its exact on-page layout, and a custom
    shader bends that text through the torus (screen-space refraction), tints it with the brand
    colour and adds sharp studio highlights. The HTML text stays in place for screen readers and
@@ -151,7 +152,17 @@ window.whenContent(function () {
     }
     return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
   }
-  var SHAPE = (document.documentElement.getAttribute('data-hero-shape') || 'torus');
+  // Each visit gets one of the three shapes at random, never the same one twice in a row for the same visitor.
+  // <html data-hero-shape="torus|dome|tetra"> pins one (handy for testing).
+  var SHAPES = ['torus', 'dome', 'tetra'];
+  var SHAPE = document.documentElement.getAttribute('data-hero-shape');
+  if (SHAPES.indexOf(SHAPE) < 0) {
+    var last = null;
+    try { last = localStorage.getItem('hd-shape'); } catch (e) {}
+    var pool = SHAPES.filter(function (x) { return x !== last; });
+    SHAPE = pool[Math.floor(Math.random() * pool.length)];
+    try { localStorage.setItem('hd-shape', SHAPE); } catch (e) {}
+  }
   var torus = makeShape(SHAPE);
   scene.add(torus);
   // lets a page swap the shape on the fly (used by the preview's switch)
