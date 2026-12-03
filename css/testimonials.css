@@ -58,9 +58,14 @@
 
 /* ---------- b: Speech bubbles ---------- */
 .tm-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 56px) clamp(16px, 2vw, 36px); padding: 12px 0 24px; }
-.tm-b-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 0;
-  transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); transition: transform .5s cubic-bezier(.3, 1.6, .4, 1); z-index: 1; }
-.tm-b-item:hover, .tm-b-item:focus-within, .tm-b-item.is-front { transform: translateY(calc(var(--y, 0px) - 14px)) rotate(0deg) scale(1.03); z-index: 3; }
+/* The item itself never moves while hovered (only its static scatter offset), so the pointer can't slip off it
+   mid-lift; the bubble inside (.tm-b-move) does the tilting and lifting. Moving the hovered element itself made it
+   flicker: it lifted out from under the cursor, dropped back, lifted again. */
+.tm-b-item { position: relative; min-width: 0; transform: translateY(var(--y, 0)); z-index: 1; }
+.tm-b-item:hover, .tm-b-item:focus-within, .tm-b-item.is-front { z-index: 3; }
+.tm-b-move { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; height: 100%;
+  transform: rotate(var(--r, 0deg)); transition: transform .5s cubic-bezier(.3, 1.6, .4, 1); }
+.tm-b-item:hover .tm-b-move, .tm-b-item:focus-within .tm-b-move, .tm-b-item.is-front .tm-b-move { transform: translateY(-14px) rotate(0deg) scale(1.03); }
 .tm-b-bubble {
   position: relative; width: 100%; margin: 0; padding: clamp(22px, 2.2vw, 36px);
   border-radius: clamp(26px, 2.4vw, 40px); background: var(--ink); color: var(--paper);
@@ -136,5 +141,5 @@
   .tm-c-row { animation: none; flex-wrap: wrap; width: auto; }
   .tm-c-row[aria-hidden="true"] { display: none; }
   .tm-c-rows { -webkit-mask-image: none; mask-image: none; margin: 0; }
-  .tm-b-item { transition: none; }
+  .tm-b-move { transition: none; }
 }

@@ -112,12 +112,12 @@
     var R = [-3.2, 2.4, -1.6, 2.8, -2.4, 1.8], Y = [0, 46, 14, 30, 0, 52];
     root.innerHTML = (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
       '<div class="tm-b" tabindex="-1">' + items.map(function (t, k) {
-        return '<figure class="tm-b-item' + (k % 3 === 1 ? ' is-purple' : '') + (isLong(t) ? ' is-long' : '') + '" style="--r:' + R[k % R.length] + 'deg;--y:' + Y[k % Y.length] + 'px">' +
+        return '<figure class="tm-b-item' + (k % 3 === 1 ? ' is-purple' : '') + (isLong(t) ? ' is-long' : '') + '" style="--r:' + R[k % R.length] + 'deg;--y:' + Y[k % Y.length] + 'px"><div class="tm-b-move">' +
           '<blockquote class="tm-b-bubble">' + rich(t.quote) + '</blockquote>' +
           '<figcaption class="tm-b-who"><span class="tm-b-face" aria-hidden="true">' + esc(initials(t.name)) + '</span>' +
           '<span class="tm-b-txt"><b>' + esc(t.name) + '</b>' + (t.business ? '<span>' + esc(t.business) + '</span>' : '') + '</span>' + sample(t) + '</figcaption>' +
           (link(t) ? '<div style="padding-left:clamp(14px,1.4vw,24px)">' + link(t) + '</div>' : '') +
-          '</figure>';
+          '</div></figure>';
       }).join('') + '</div>' +
       '<div class="tm-b-nav"><button class="tm-arrow prev" type="button" aria-label="Previous quote">' + ARROW_L + '</button><button class="tm-arrow next" type="button" aria-label="Next quote">' + ARROW + '</button></div>';
     var row = root.querySelector('.tm-b'), cards = root.querySelectorAll('.tm-b-item');
