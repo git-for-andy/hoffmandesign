@@ -22,6 +22,8 @@
     var p = (window.PROJECTS || []).find(function (x) { return x.slug === t.project; });
     return p ? '<a class="tm-link" href="#' + esc(p.slug) + '">See the project</a>' : '';
   }
+  // longer quotes step down a size so they still sit comfortably on one screen
+  function isLong(t) { return plain(t.quote).length > 200; }
   function sample(t) { return t.sample ? '<span class="tm-sample">Sample quote</span>' : ''; }
   var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -44,8 +46,9 @@
     function measure() {
       var keep = q.innerHTML, h = 0;
       stage.style.setProperty('--tm-a-h', '0px');
-      items.forEach(function (t) { q.innerHTML = rich(t.quote); h = Math.max(h, q.offsetHeight + who.offsetHeight); });
-      q.innerHTML = keep;
+      var cls = q.className;
+      items.forEach(function (t) { q.classList.toggle('is-long', isLong(t)); q.innerHTML = rich(t.quote); h = Math.max(h, q.offsetHeight + who.offsetHeight); });
+      q.innerHTML = keep; q.className = cls;
       stage.style.setProperty('--tm-a-h', (h + 40) + 'px');
     }
     function words(html) {
@@ -66,7 +69,7 @@
       i = (n + items.length) % items.length;
       var t = items[i];
       var put = function () {
-        q.innerHTML = words(rich(t.quote)); q.className = 'tm-a-quote';
+        q.innerHTML = words(rich(t.quote)); q.className = 'tm-a-quote' + (isLong(t) ? ' is-long' : '');
         who.innerHTML = '<span class="tm-name">' + esc(t.name) + '</span>' + (t.business ? '<span class="tm-biz">' + esc(t.business) + '</span>' : '') + link(t) + sample(t);
         who.classList.remove('is-out');
         count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0');
@@ -109,7 +112,7 @@
     var R = [-3.2, 2.4, -1.6, 2.8, -2.4, 1.8], Y = [0, 46, 14, 30, 0, 52];
     root.innerHTML = (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
       '<div class="tm-b" tabindex="-1">' + items.map(function (t, k) {
-        return '<figure class="tm-b-item' + (k % 3 === 1 ? ' is-purple' : '') + '" style="--r:' + R[k % R.length] + 'deg;--y:' + Y[k % Y.length] + 'px">' +
+        return '<figure class="tm-b-item' + (k % 3 === 1 ? ' is-purple' : '') + (isLong(t) ? ' is-long' : '') + '" style="--r:' + R[k % R.length] + 'deg;--y:' + Y[k % Y.length] + 'px">' +
           '<blockquote class="tm-b-bubble">' + rich(t.quote) + '</blockquote>' +
           '<figcaption class="tm-b-who"><span class="tm-b-face" aria-hidden="true">' + esc(initials(t.name)) + '</span>' +
           '<span class="tm-b-txt"><b>' + esc(t.name) + '</b>' + (t.business ? '<span>' + esc(t.business) + '</span>' : '') + '</span>' + sample(t) + '</figcaption>' +
@@ -162,7 +165,7 @@
     var detail = root.querySelector('.tm-c-detail');
     function show(k) {
       var t = items[k];
-      detail.querySelector('blockquote').innerHTML = rich(t.quote);
+      var bq = detail.querySelector('blockquote'); bq.innerHTML = rich(t.quote); bq.classList.toggle('is-long', isLong(t));
       detail.querySelector('.tm-c-who').innerHTML = '<span class="tm-name">' + esc(t.name) + '</span>' + (t.business ? '<span class="tm-biz">' + esc(t.business) + '</span>' : '') + link(t) + sample(t);
       Array.prototype.forEach.call(root.querySelectorAll('.tm-c-chip'), function (c) { c.classList.toggle('is-on', +c.dataset.k === k); });
       detail.classList.remove('is-swap'); void detail.offsetWidth; detail.classList.add('is-swap');

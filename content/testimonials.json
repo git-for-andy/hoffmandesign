@@ -4,6 +4,14 @@
   "style": "a",
   "items": [
     {
+      "quote": "Having Andy help me re-brand my business was an **absolute breeze**. He listened and took on board my ideas and mixed in his to create a much more professional logo and brand. Since then I have had many people tell me they **love the new logo** and it also just works on everything from websites to T-shirts to pens! I would recommend Andy to anyone needing design work done for their business.",
+      "short": "Many people tell me they love the new logo.",
+      "name": "Nick",
+      "business": "Enhanced Car Detailing, Cranbourne VIC",
+      "project": "enhanced-car-detailing",
+      "sample": false
+    },
+    {
       "quote": "Andy took our messy ideas and turned them into a logo we're **genuinely proud** of. Customers comment on it all the time.",
       "short": "Customers comment on it all the time.",
       "name": "Jess M.",
