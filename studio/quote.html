@@ -199,6 +199,24 @@
   .m-sug-del { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--ui-soft); font: 400 22px/1 var(--font); cursor: pointer; border-radius: 8px; }
   @media print { .mob { display: none !important; } body.is-mobile .stage { position: static !important; } }
 
+  /* ---------- Page 2: terms & conditions (filled from hoffmandesign.com.au/terms when online) ---------- */
+  .page2 { margin-top: 24px; }
+  .page2 .logo { top: 52pt; width: 120pt; }
+  .t-meta { position: absolute; right: 68pt; top: 54pt; text-align: right; font-size: 6.6pt; line-height: 9pt; font-weight: 300; }
+  .t-meta b { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .t-title { position: absolute; left: 69pt; top: 104pt; margin: 0; font-size: 15pt; line-height: 18pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .t-body { position: absolute; left: 69pt; top: 134pt; width: 458pt; height: 654pt; font-weight: 300; }
+  .t-lede { margin: 0 0 1.1em; font-size: 1.04em; line-height: 1.45; }
+  .t-cols { column-count: 2; column-gap: 20pt; column-fill: auto; }
+  .t-sec { margin: 0 0 .95em; }
+  .t-h { display: flex; gap: .7em; margin: 0 0 .35em; font-weight: 700; font-size: .98em; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; break-after: avoid; page-break-after: avoid; }
+  .t-p { margin: 0 0 .45em; line-height: 1.42; break-inside: avoid; }
+  .t-li { display: flex; gap: .6em; margin: 0 0 .3em; line-height: 1.42; break-inside: avoid; }
+  .t-li > span:first-child { flex: none; }
+  .t-p b, .t-li b { font-weight: 500; }
+  .t-foot { position: absolute; left: 69pt; right: 68pt; top: 800pt; display: flex; justify-content: space-between; font-size: 6.2pt; line-height: 9pt; font-weight: 300; }
+  @media print { .page2 { margin-top: 0 !important; break-before: page; page-break-before: always; } .page { break-after: auto !important; } }
+
   /* ---------- Dark mode (app screens only: the quote/invoice sheet and its PDF stay white) ---------- */
   :root { --d-bg: #0F0F0F; --d-card: #1C1C1E; --d-field: #2C2C2E; --d-line: #333336; --d-text: #F5F5F7; --d-soft: #A1A1A6; color-scheme: dark; }
   html, body { background: var(--d-bg); }
@@ -326,6 +344,13 @@
           <div class="val ed" data-key="accept" data-ph="How to accept">Reply to this email to say yes and I'll send the deposit invoice. Work starts once the deposit is paid. This quote is subject to my terms at hoffmandesign.com.au/terms</div>
         </div>
       </div>
+    </div>
+    <div class="page page2" id="page2" aria-label="Page 2: terms and conditions">
+      <div class="bar"></div>
+      <div class="t-meta"><b>Quote # <span id="t-no">101</span></b><br><span id="t-updated"></span></div>
+      <h2 class="t-title">Terms &amp; conditions</h2>
+      <div class="t-body" id="t-body"></div>
+      <div class="t-foot"><span>hoffmandesign.com.au/terms</span><span>Page 2 of 2</span></div>
     </div>
   </div>
 </div>
@@ -497,7 +522,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   // ----- Fit the sheet to narrow screens -----
   var scaler = document.getElementById('scaler');
   function fit() {
-    var w = page.offsetWidth, h = page.offsetHeight;
+    var w = page.offsetWidth, h = page.offsetHeight + (page2 ? page2.offsetTop - page.offsetTop - page.offsetHeight + page2.offsetHeight : 0);
     var avail = document.documentElement.clientWidth - 32;
     var s = Math.min(1, avail / w);
     scaler.style.transform = 'scale(' + s + ')';
@@ -507,6 +532,91 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   window.addEventListener('resize', fit);
   window.addEventListener('beforeprint', function () { scaler.style.transform = ''; });
   window.addEventListener('afterprint', fit);
+
+  var TERMS_FALLBACK = {"updated": "Last updated 2 December 2026", "lede": "These terms apply to every project I take on. They're written in plain English so we both know where we stand. Accepting a quote or paying a deposit means you agree to them. If a quote says something different, the quote wins.", "sections": [{"n": "1", "title": "Quotes and scope", "blocks": [{"li": false, "runs": [["A quote describes what I'll design, what you'll receive and what it costs. Quotes are valid for 30 days.", false]]}, {"li": false, "runs": [["Anything outside that scope, like extra items, a new direction after a concept is approved or a bigger job than we first discussed, is quoted separately before I start on it.", false]]}]}, {"n": "2", "title": "Payment", "blocks": [{"li": true, "runs": [["A ", false], ["50% deposit", true], [" is due before work starts. It secures your spot in my schedule.", false]]}, {"li": true, "runs": [["The other ", false], ["50% is due on completion", true], [". Final files are sent once it's paid.", false]]}, {"li": true, "runs": [["All invoices are ", false], ["due within 14 days", true], [".", false]]}, {"li": true, "runs": [["I'm not registered for GST, so no GST is charged.", false]]}, {"li": true, "runs": [["If an invoice is overdue, I may pause work until it's paid.", false]]}, {"li": false, "runs": [["Hoffman Design is a small, independent studio, so every invoice counts. Paying on time keeps things running smoothly and lets me give your project my full attention. Thanks for understanding.", false]]}]}, {"n": "3", "title": "Revisions", "blocks": [{"li": false, "runs": [["Each project includes ", false], ["three rounds of revisions", true], [". A round is one set of feedback, gathered together, that I then work through. Sending feedback in one go, rather than bit by bit, gets you the most out of each round.", false]]}, {"li": false, "runs": [["Extra rounds, or a change of direction after you've approved a concept, are charged at the hourly rate in your quote. I'll always let you know before that kicks in.", false]]}]}, {"n": "4", "title": "Your part", "blocks": [{"li": true, "runs": [["Send feedback, content and approvals in good time. Delays on either side move the timeline.", false]]}, {"li": true, "runs": [["Anything you give me to use (photos, text, logos, fonts) must be yours to use, or properly licensed.", false]]}, {"li": true, "runs": [["Check proofs carefully. Once you approve something, spelling, details and dates are your responsibility, especially before printing.", false]]}, {"li": true, "runs": [["I design original work, but I can't guarantee a logo can be registered as a trademark. If that matters to you, check with IP Australia or a trademark lawyer before you rely on it.", false]]}]}, {"n": "5", "title": "Timing and paused projects", "blocks": [{"li": false, "runs": [["Timelines in a quote are estimates and depend on feedback coming back on time. If I don't hear from you for 30 days, the project is paused, and restarting depends on my schedule at the time. After 90 days with no reply, the project is closed and any work done beyond the deposit is invoiced.", false]]}]}, {"n": "6", "title": "Cancelling", "blocks": [{"li": false, "runs": [["Either of us can end a project by letting the other know in writing. The deposit isn't refundable once work has started. Work done beyond what the deposit covers is charged at the hourly rate in your quote. You only receive rights to final work that has been paid for in full.", false]]}]}, {"n": "7", "title": "Who owns what", "blocks": [{"li": true, "runs": [["Once the project is ", false], ["paid in full", true], [", copyright in the final approved logo and designs passes to you.", false]]}, {"li": true, "runs": [["Until then, everything I've made stays mine.", false]]}, {"li": true, "runs": [["Sketches, drafts, concepts you didn't choose and my working files stay mine, and aren't yours to use. Editable source files are only included if your quote says so.", false]]}, {"li": true, "runs": [["Fonts, stock images and other third-party material are licensed by their owners. Their licences apply, and some may need to be bought in your name.", false]]}]}, {"n": "8", "title": "Artificial intelligence", "blocks": [{"li": false, "runs": [["Without my written permission, nothing I create for you, including sketches, drafts, concepts and final work, may be:", false]]}, {"li": true, "runs": [["used to train, fine-tune or build a generative AI model, including custom models and style references; or", false]]}, {"li": true, "runs": [["put into a generative AI tool to create new or derivative designs, such as variations, extra letters or icons, extensions of the work, or anything “in the style of” it.", false]]}, {"li": false, "runs": [["This is a promise you make by accepting these terms, and it continues after the final work becomes yours.", false]]}, {"li": false, "runs": [["Everyday tools that happen to include AI, such as photo retouching, background removal, resizing, video editing or layout tools, are fine to use, as long as they're used to place, present or edit the work as delivered, and not to generate new design elements from it.", false]]}, {"li": false, "runs": [["All written feedback, revision requests and approvals must come from you or your team, not be generated by AI tools or AI agents. Design is a conversation between people, and your own words get the best result.", false]]}]}, {"n": "9", "title": "Showing the work", "blocks": [{"li": false, "runs": [["I may show finished work and the process behind it on my website, social media and in awards, once it's public. If your project needs to stay confidential, tell me before we start and I'll keep it private.", false]]}]}, {"n": "10", "title": "Printing and other costs", "blocks": [{"li": false, "runs": [["Printing, stock images, font licences and other outside costs are paid by you, and are quoted or approved before they're spent. I'm happy to help manage printers and suppliers, but I'm not responsible for their mistakes or delays.", false]]}]}, {"n": "11", "title": "Liability", "blocks": [{"li": false, "runs": [["I take care with everything I do. As far as the law allows, my total liability for a project is limited to the fees you paid for it, and I'm not liable for indirect losses such as lost profits.", false]]}, {"li": false, "runs": [["Nothing in these terms removes rights you have under the Australian Consumer Law.", false]]}]}, {"n": "12", "title": "Privacy", "blocks": [{"li": false, "runs": [["The contact forms on this site collect your name, email, project details and any files you send. They're used only to reply to you and prepare a quote. Submissions are emailed to me and stored by the services that run this site (Netlify for the forms, Resend for email). Your details are never sold or shared for marketing. Email me any time to have them deleted.", false]]}]}, {"n": "13", "title": "General", "blocks": [{"li": false, "runs": [["These terms are governed by the laws of New South Wales, Australia. I may update them from time to time; the version on this page when you accept your quote is the one that applies to your project.", false]]}, {"li": false, "runs": [["Questions? Email ", false], ["andy@hoffmandesign.com.au", false], [".", false]]}]}]};
+  // ===== Page 2: terms & conditions, pulled from the website when online (kept for offline use) =====
+  var page2 = document.getElementById('page2');
+  (function () {
+    var TKEY = 'hd-terms-v1';
+    var tBody = document.getElementById('t-body'), tNo = document.getElementById('t-no'), tUpd = document.getElementById('t-updated');
+    page2.insertBefore(page.querySelector('.logo').cloneNode(true), page2.firstChild.nextSibling);
+
+    // the website's terms page → plain data: { updated, lede, sections: [{ n, title, blocks: [{ li?, runs: [[text, bold]] }] }] }
+    function runsOf(el) {
+      var out = [];
+      (function walk(node, bold) {
+        node.childNodes.forEach(function (c) {
+          if (c.nodeType === 3) out.push([c.data, bold]);
+          else if (c.nodeType === 1) walk(c, bold || /^(B|STRONG)$/.test(c.tagName));
+        });
+      })(el, false);
+      return out.map(function (r) { return [r[0].replace(/\s+/g, ' '), r[1]]; });
+    }
+    function parseTerms(doc) {
+      var root = doc.querySelector('.terms'); if (!root) return null;
+      var upd = doc.querySelector('.updated'), lede = root.querySelector('.lede');
+      var data = { updated: upd ? upd.textContent.trim() : '', lede: lede ? lede.textContent.replace(/\s+/g, ' ').trim() : '', sections: [] };
+      root.querySelectorAll('section').forEach(function (s) {
+        var h = s.querySelector('h2'); if (!h) return;
+        var n = h.querySelector('.n'), sec = { n: n ? n.textContent.trim() : '', title: '', blocks: [] };
+        sec.title = h.textContent.replace(sec.n, '').replace(/\s+/g, ' ').trim();
+        s.querySelectorAll('p, li').forEach(function (b) { sec.blocks.push({ li: b.tagName === 'LI', runs: runsOf(b) }); });
+        data.sections.push(sec);
+      });
+      return data.sections.length ? data : null;
+    }
+    window.__parseTerms = parseTerms;
+
+    function render(d) {
+      tUpd.textContent = d.updated || '';
+      tBody.innerHTML = '';
+      function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+      if (d.lede) tBody.appendChild(el('p', 't-lede', d.lede));
+      var cols = el('div', 't-cols');
+      d.sections.forEach(function (s) {
+        var sec = el('div', 't-sec'), h = el('div', 't-h');
+        h.appendChild(el('span', '', s.n)); h.appendChild(el('span', '', s.title)); sec.appendChild(h);
+        s.blocks.forEach(function (b) {
+          var box = el('div', b.li ? 't-li' : 't-p'), txt = b.li ? el('span') : box;
+          if (b.li) { box.appendChild(el('span', '', '•')); box.appendChild(txt); }
+          b.runs.forEach(function (r, i) {
+            var t = r[0]; if (i === 0) t = t.replace(/^\s+/, ''); if (i === b.runs.length - 1) t = t.replace(/\s+$/, '');
+            txt.appendChild(r[1] ? el('b', '', t) : document.createTextNode(t));
+          });
+          sec.appendChild(box);
+        });
+        cols.appendChild(sec);
+      });
+      tBody.appendChild(cols);
+      fitTerms();
+    }
+    // largest type size that keeps everything on the page (two columns, no third)
+    function fitTerms() {
+      var cols = tBody.querySelector('.t-cols'); if (!cols) return;
+      for (var pt = 7.4; pt >= 5.4; pt -= 0.1) {
+        tBody.style.fontSize = pt.toFixed(1) + 'pt';
+        cols.style.height = (tBody.clientHeight - cols.offsetTop) + 'px';
+        if (cols.scrollWidth <= cols.clientWidth + 1) break;
+      }
+    }
+    function syncNo() { var v = text(field('invNo')); if (tNo.textContent !== v) tNo.textContent = v; }
+    new MutationObserver(syncNo).observe(page, { childList: true, characterData: true, subtree: true });
+    syncNo();
+
+    var stored = null;
+    try { stored = JSON.parse(localStorage.getItem(TKEY) || 'null'); } catch (e) {}
+    render(stored && stored.sections ? stored : TERMS_FALLBACK);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTerms);
+    if (location.protocol !== 'file:' && window.fetch && window.DOMParser) {
+      fetch('/terms.html', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
+        if (!html) return;
+        var d = parseTerms(new DOMParser().parseFromString(html, 'text/html'));
+        if (!d) return;
+        try { localStorage.setItem(TKEY, JSON.stringify(d)); } catch (e) {}
+        render(d); fit();
+      }).catch(function () {});
+    }
+  })();
 
   // ===== Save as PDF: builds the PDF directly (real text, embedded Poppins) and opens the normal save window =====
   var PAGE_W = 595.276, PAGE_H = 841.89, INK = [0, 0, 0];
@@ -523,9 +633,10 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   }
 
   // Reads the on-screen sheet: where every character, picture and the side bar sit, in points from the top-left.
-  function captureSheet() {
-    var K = 0.75, pr = page.getBoundingClientRect(), glyphs = [], pics = [];
-    var walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+  function captureSheet(pg) {
+    pg = pg || page;
+    var K = 0.75, pr = pg.getBoundingClientRect(), glyphs = [], pics = [];
+    var walker = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
         return n.parentElement.closest('svg,button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
@@ -550,16 +661,17 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
       }
     }
     ['logo', 'mark', 'bubble'].forEach(function (k) {
-      var r = page.querySelector('.' + k).getBoundingClientRect();
+      var pe = pg.querySelector('.' + k); if (!pe) return;
+      var r = pe.getBoundingClientRect();
       pics.push({ k: k, x: (r.left - pr.left) * K, y: (r.top - pr.top) * K, w: r.width * K, h: r.height * K });
     });
-    var bar = page.querySelector('.bar').getBoundingClientRect();
-    var v = page.querySelector('.vert').getBoundingClientRect();
-    return { glyphs: glyphs, pics: pics, barW: bar.width * K, vert: { x: (v.left - pr.left) * K, y: (v.top - pr.top) * K, u: (v.width * K) / 24 } };
+    var bar = pg.querySelector('.bar').getBoundingClientRect();
+    var ve = pg.querySelector('.vert'), v = ve && ve.getBoundingClientRect();
+    return { glyphs: glyphs, pics: pics, barW: bar.width * K, vert: v ? { x: (v.left - pr.left) * K, y: (v.top - pr.top) * K, u: (v.width * K) / 24 } : null };
   }
 
   function makePdfBytes(title) {
-    var sheet = captureSheet(), enc = new TextEncoder(), chunks = [], offs = [], pos = 0;
+    var sheets = [captureSheet(page)].concat(page2 ? [captureSheet(page2)] : []), enc = new TextEncoder(), chunks = [], offs = [], pos = 0;
     function put(x) { var u = typeof x === 'string' ? enc.encode(x) : x; chunks.push(u); pos += u.length; }
     function obj(id, dict, stream) {
       offs[id] = pos; put(id + ' 0 obj\n');
@@ -567,7 +679,8 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
       else put('<<' + dict + '>>\nendobj\n');
     }
 
-    // Page content
+    // Page content (one stream per page)
+    function pageOps(sheet) {
     var c = [];
     c.push('q ' + rgbOps(INK) + ' rg 0 0 ' + num(sheet.barW) + ' ' + num(PAGE_H) + ' re f Q');
     sheet.pics.forEach(function (p) {
@@ -579,25 +692,30 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
         c.push('q ' + num(p.w) + ' 0 0 ' + num(p.h) + ' ' + num(p.x) + ' ' + num(PAGE_H - p.y - p.h) + ' cm /Im0 Do Q');
       }
     });
+    if (sheet.vert) {
     // Vertical "INVOICE": Poppins Bold, fitted to the same length as on screen, with a thickened outline for the Black look
     var BF = PDFDATA.fonts[3], word = 'QUOTE', u = sheet.vert.u, vfs = 32 * u, natural = 0, hexs = '';
     for (var i = 0; i < word.length; i++) { var g = BF.map[word.charCodeAt(i)]; natural += BF.w[g] * vfs / 1000; hexs += hex4(g); }
     c.push('q BT /F3 ' + num(vfs) + ' Tf 2 Tr ' + num(1.5 * u) + ' w ' + rgbOps(INK) + ' rg ' + rgbOps(INK) + ' RG ' +
       num(100 * u / natural * 100) + ' Tz 0 1 -1 0 ' + num(sheet.vert.x + 23.4 * u) + ' ' + num(PAGE_H - (sheet.vert.y + 100 * u)) + ' Tm <' + hexs + '> Tj ET Q');
+    }
     // Every character, placed where the browser put it
     sheet.glyphs.forEach(function (g) {
       c.push('BT /F' + g.fi + ' ' + num(g.fs) + ' Tf ' + rgbOps(g.col) + ' rg ' +
         (g.sw > 0 ? rgbOps(g.col) + ' RG ' + num(g.sw) + ' w 2 Tr ' : '0 Tr ') +
         '1 0 0 1 ' + num(g.x) + ' ' + num(PAGE_H - g.y) + ' Tm <' + hex4(g.gid) + '> Tj ET');
     });
+    return c.join('\n');
+    }
 
     put('%PDF-1.5\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
     obj(1, '/Type /Catalog /Pages 2 0 R');
-    obj(2, '/Type /Pages /Kids [3 0 R] /Count 1');
+    obj(2, '/Type /Pages /Kids [3 0 R' + (sheets[1] ? ' 28 0 R' : '') + '] /Count ' + sheets.length);
     var fres = '', i2;
     for (i2 = 0; i2 < 4; i2++) fres += '/F' + i2 + ' ' + (5 + i2 * 5) + ' 0 R ';
-    obj(3, '/Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PAGE_W + ' ' + PAGE_H + '] /Resources <</Font <<' + fres + '>> /XObject <</Im0 25 0 R>>>> /Contents 4 0 R');
-    obj(4, '', enc.encode(c.join('\n')));
+    var pgDict = '/Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PAGE_W + ' ' + PAGE_H + '] /Resources <</Font <<' + fres + '>> /XObject <</Im0 25 0 R>>>>';
+    obj(3, pgDict + ' /Contents 4 0 R');
+    obj(4, '', enc.encode(pageOps(sheets[0])));
     for (var k = 0; k < 4; k++) {
       var F = PDFDATA.fonts[k], base = 5 + k * 5, nm = FONT_NAMES[k];
       obj(base, '/Type /Font /Subtype /Type0 /BaseFont /' + nm + ' /Encoding /Identity-H /DescendantFonts [' + (base + 1) + ' 0 R] /ToUnicode ' + (base + 4) + ' 0 R');
@@ -616,10 +734,12 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
     var t16 = 'FEFF'; for (var q = 0; q < title.length; q++) t16 += hex4(title.charCodeAt(q));
     obj(27, '/Title <' + t16 + '> /Producer (Hoffman Design quote template)');
 
+    if (sheets[1]) { obj(28, pgDict + ' /Contents 29 0 R'); obj(29, '', enc.encode(pageOps(sheets[1]))); }
+    var NOBJ = sheets[1] ? 30 : 28;
     var xo = pos;
-    put('xref\n0 28\n0000000000 65535 f \n');
-    for (var id = 1; id < 28; id++) put(('0000000000' + offs[id]).slice(-10) + ' 00000 n \n');
-    put('trailer\n<</Size 28 /Root 1 0 R /Info 27 0 R>>\nstartxref\n' + xo + '\n%%EOF\n');
+    put('xref\n0 ' + NOBJ + '\n0000000000 65535 f \n');
+    for (var id = 1; id < NOBJ; id++) put(('0000000000' + offs[id]).slice(-10) + ' 00000 n \n');
+    put('trailer\n<</Size ' + NOBJ + ' /Root 1 0 R /Info 27 0 R>>\nstartxref\n' + xo + '\n%%EOF\n');
     var out = new Uint8Array(pos), at = 0;
     chunks.forEach(function (ch) { out.set(ch, at); at += ch.length; });
     return out;
