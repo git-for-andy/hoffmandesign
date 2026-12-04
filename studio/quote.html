@@ -185,6 +185,18 @@
   details.m-card summary::-webkit-details-marker { display: none; }
   details.m-card summary::after { content: "Edit"; font-size: 13px; font-weight: 600; color: var(--ink); }
   details.m-card[open] summary::after { content: "Done"; }
+
+  /* phone: dropdown of things you've used before, under a field */
+  .m-field { position: relative; }
+  .m-sug { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; margin-top: 4px; max-height: 260px; overflow-y: auto;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px -12px rgba(0,0,0,.3); padding: 4px; }
+  .m-sug-head { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-soft); }
+  .m-sug-row { display: flex; align-items: center; gap: 6px; border-radius: 8px; }
+  .m-sug-row:active, .m-sug-row:hover { background: #f2f2f2; }
+  .m-sug-pick { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 10px; font: 400 16px/1.25 var(--font); color: var(--ink); cursor: pointer; }
+  .m-sug-pick b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-sug-pick span { display: block; font-size: 13px; color: var(--ui-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-sug-del { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--ui-soft); font: 400 22px/1 var(--font); cursor: pointer; border-radius: 8px; }
   @media print { .mob { display: none !important; } body.is-mobile .stage { position: static !important; } }
 </style>
 </head>
@@ -844,7 +856,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
     mob.innerHTML =
       '<div class="mob-head"><a class="m-btn" href="./" aria-label="Back to home" style="text-decoration:none;padding:10px 14px">&#8249;</a><h1 style="flex:1">Quote <span id="m-no"></span></h1><button class="m-btn" type="button" id="m-new">New quote</button></div>' +
       '<div class="mob-form">' +
-        '<section class="m-card"><h2>Client</h2>' + fld('clientName', 'Name', { list: 'm-clients' }) + fld('clientCompany', 'Business') + '</section>' +
+        '<section class="m-card"><h2>Client</h2>' + fld('clientName', 'Name') + fld('clientCompany', 'Business') + '</section>' +
         '<section class="m-card"><h2>Quote details</h2><div class="m-row">' + fld('invNo', 'Quote number', { mode: 'numeric' }) +
           '<label class="m-field"><span>Pick a date</span><input type="date" id="m-date"></label></div>' +
           fld('dateText', 'Date issued (as printed)') + fld('validText', 'Valid until (30 days on when you pick a date)') + '</section>' +
@@ -878,7 +890,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
       var rows = readRows();
       itemsEl.innerHTML = rows.map(function (r, i) {
         return '<div class="m-item" data-i="' + i + '"><div class="m-item-top"><b>Line ' + (i + 1) + '</b><button class="m-del" type="button" data-del="' + i + '">Remove</button></div>' +
-          '<label class="m-field"><span>Description</span><input data-c="d" list="m-items-list" autocomplete="off" value="' + escA(r.d) + '"></label>' +
+          '<label class="m-field"><span>Description</span><input data-c="d" autocomplete="off" value="' + escA(r.d) + '"></label>' +
           '<div class="m-row"><label class="m-field"><span>Quantity</span><input data-c="q" inputmode="decimal" autocomplete="off" value="' + escA(r.q) + '"></label>' +
           '<label class="m-field"><span>Cost ($)</span><input data-c="c" inputmode="decimal" autocomplete="off" value="' + escA(r.c) + '"></label></div></div>';
       }).join('');
@@ -939,6 +951,79 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
       if (!t) { t = document.createElement('div'); t.className = 'm-toast'; t.setAttribute('role', 'status'); mob.appendChild(t); }
       t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(function () { if (t) t.remove(); }, 6000);
     }).observe(statusEl, { childList: true, characterData: true, subtree: true });
+
+    // ----- dropdown of things you've used before (clients, businesses, line items, references) -----
+    var sug = null;
+    function sugKind(el) {
+      if (!el || !mob.contains(el)) return null;
+      if (el.dataset.mk === 'clientName' || el.dataset.mk === 'clientCompany') return 'client';
+      if (el.dataset.mk === 'ref') return 'ref';
+      if (el.dataset.c === 'd') return 'item';
+      return null;
+    }
+    function sugList(kind, el) {
+      var t = el.value.trim().toLowerCase(), list = kind === 'client' ? saved.clients : kind === 'item' ? saved.items : saved.refs;
+      var label = function (e) { return kind === 'client' ? ((e.name || '') + ' ' + (e.company || '')) : kind === 'item' ? e.d : e.v; };
+      return list.filter(function (e) {
+        var l = (label(e) || '').toLowerCase();
+        if (!l.trim()) return false;
+        if (kind === 'client' && el.dataset.mk === 'clientName' && (e.name || '') === el.value) return false;   // already chosen
+        if (kind === 'client' && el.dataset.mk === 'clientCompany' && (e.company || '') === el.value) return false;
+        if (kind !== 'client' && label(e) === el.value) return false;
+        return !t || l.indexOf(t) >= 0;
+      }).slice(0, 12);
+    }
+    function closeSug() { if (sug) { sug.box.remove(); sug = null; } }
+    function openSug(el) {
+      var kind = sugKind(el); if (!kind) return;
+      var items = sugList(kind, el);
+      closeSug();
+      if (!items.length) return;
+      var box = document.createElement('div');
+      box.className = 'm-sug'; box.setAttribute('role', 'listbox');
+      box.innerHTML = '<div class="m-sug-head">' + (kind === 'client' ? 'Clients' : kind === 'item' ? 'Line items' : 'References') + ' you’ve used</div>' +
+        items.map(function (e, i) {
+          var main = kind === 'client' ? (el.dataset.mk === 'clientCompany' ? (e.company || e.name) : (e.name || e.company)) : kind === 'item' ? e.d : e.v;
+          var sub = kind === 'client' ? (el.dataset.mk === 'clientCompany' ? (e.company ? e.name : '') : (e.name ? e.company : '')) : kind === 'item' ? ['Qty ' + (e.q || '–'), e.c ? '$' + e.c : ''].filter(Boolean).join(' · ') : '';
+          return '<div class="m-sug-row" role="option"><button type="button" class="m-sug-pick" data-i="' + i + '"><b>' + escA(main) + '</b>' + (sub ? '<span>' + escA(sub) + '</span>' : '') + '</button>' +
+            '<button type="button" class="m-sug-del" data-x="' + i + '" aria-label="Forget ' + escA(main) + '">&times;</button></div>';
+        }).join('');
+      el.closest('.m-field').appendChild(box);
+      sug = { el: el, kind: kind, items: items, box: box };
+    }
+    function chooseSug(e) {
+      var el = sug.el, kind = sug.kind;
+      if (kind === 'client') {
+        setText(field('clientName'), e.name || ''); setText(field('clientCompany'), e.company || ''); changed();
+        mob.querySelector('[data-mk="clientName"]').value = e.name || ''; mob.querySelector('[data-mk="clientCompany"]').value = e.company || '';
+      } else if (kind === 'ref') {
+        el.value = e.v; setText(field('ref'), e.v); changed();
+      } else {
+        var card = el.closest('.m-item');
+        el.value = e.d; card.querySelector('[data-c="q"]').value = e.q || ''; card.querySelector('[data-c="c"]').value = e.c || '';
+        setRows(formRows()); changed(); totals();
+      }
+      $('m-fname').value = fname.value;
+      closeSug(); el.blur();
+    }
+    function forgetSug(e) {
+      var list = sug.kind === 'client' ? saved.clients : sug.kind === 'item' ? saved.items : saved.refs;
+      var at = list.indexOf(e); if (at >= 0) list.splice(at, 1);
+      persistSaved(); lists();
+      var el = sug.el; openSug(el); el.focus();
+    }
+    // tapping a suggestion must not blur the field first, or the list would vanish before the tap lands
+    mob.addEventListener('pointerdown', function (e) { if (e.target.closest('.m-sug')) e.preventDefault(); });
+    mob.addEventListener('click', function (e) {
+      if (!sug) return;
+      var pick = e.target.closest('.m-sug-pick'), del = e.target.closest('.m-sug-del');
+      if (pick) chooseSug(sug.items[+pick.dataset.i]);
+      else if (del) forgetSug(sug.items[+del.dataset.x]);
+    });
+    mob.addEventListener('focusin', function (e) { if (sugKind(e.target)) openSug(e.target); });
+    mob.addEventListener('input', function (e) { if (sugKind(e.target)) openSug(e.target); });
+    mob.addEventListener('focusout', function (e) { if (sug && e.target === sug.el) setTimeout(function () { if (sug && document.activeElement !== sug.el) closeSug(); }, 150); });
+
     function mode() { document.body.classList.toggle('is-mobile', MQ.matches); if (!MQ.matches) document.body.classList.remove('is-preview'); fit(); refresh(); }
     if (MQ.addEventListener) MQ.addEventListener('change', mode); else if (MQ.addListener) MQ.addListener(mode);
     window.__mobileMode = mode;
