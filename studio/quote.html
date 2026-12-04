@@ -303,26 +303,18 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   var datePick = document.getElementById('datePick');
   var fnameManual = false;
 
-  // ----- Quote numbers: a new number is claimed each time the template is opened -----
-  var NKEY = 'hoffman-quote-last-number';   // last number handed out (kept across visits)
-  var SKEY = 'hoffman-quote-this-tab';      // number for this tab, so a refresh does not skip one
+  // ----- Quote numbers: a number is only used up once a PDF of it is saved or shared -----
+  var NKEY = 'hoffman-quote-last-number';   // the last number saved or shared as a PDF
   var FIRST_NUMBER = 101;
-  function claimNumber(forceNew) {
-    try {
-      if (!forceNew) { var mine = sessionStorage.getItem(SKEY); if (mine) return mine; }
-      var last = parseInt(localStorage.getItem(NKEY), 10);
-      var n = isFinite(last) ? last + 1 : FIRST_NUMBER;
-      localStorage.setItem(NKEY, String(n));
-      sessionStorage.setItem(SKEY, String(n));
-      return String(n);
-    } catch (e) { return String(FIRST_NUMBER); }
+  function nextNumber() {
+    try { var last = parseInt(localStorage.getItem(NKEY), 10); return String(isFinite(last) ? last + 1 : FIRST_NUMBER); }
+    catch (e) { return String(FIRST_NUMBER); }
   }
-  // If the number is typed over by hand, carry on counting from that number.
-  function syncNumber() {
+  function numberUsed() {   // a PDF of this one was saved or shared: count on from its number
     var n = parseInt(text(field('invNo')), 10);
-    if (!isFinite(n)) return;
-    try { localStorage.setItem(NKEY, String(n)); sessionStorage.setItem(SKEY, String(n)); } catch (e) {}
+    if (isFinite(n)) { try { localStorage.setItem(NKEY, String(n)); } catch (e) {} }
   }
+  function syncNumber() {}   // typed numbers are kept on the draft and counted from once saved
 
   // Use plaintext-only editing where the browser supports it.
   var plainOK = (function () {
@@ -450,7 +442,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   });
 
   document.getElementById('newInv').addEventListener('click', function () {
-    setText(field('invNo'), claimNumber(true));
+    setText(field('invNo'), nextNumber());
     setText(field('dateText'), longDate(new Date()));
     setText(field('validText'), longDate(plusDays(new Date(), 30)));
     setText(field('clientName'), '');
@@ -596,7 +588,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
 
   var statusEl = document.getElementById('status'), statusTimer;
   new MutationObserver(function () {
-    if (/^Saved /.test(statusEl.textContent)) { try { localStorage.setItem(PDF_KEY, '1'); } catch (e) {} }
+    if (/^(Saved|Shared) /.test(statusEl.textContent)) { try { localStorage.setItem(PDF_KEY, '1'); } catch (e) {} numberUsed(); }
   }).observe(statusEl, { childList: true, characterData: true, subtree: true });
   function say(msg) { statusEl.textContent = msg; clearTimeout(statusTimer); statusTimer = setTimeout(function () { statusEl.textContent = ''; }, 6000); }
 
@@ -1065,11 +1057,16 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   // ----- Start up -----
   page.querySelectorAll('[data-key]').forEach(makeEditable);
   setRows(DEFAULT_ROWS);
-  if (!load()) {   // the very first time on this phone: date it today
+  var loaded = load();
+  if (!loaded) {   // the very first time on this phone: date it today
     setText(field('dateText'), longDate(new Date()));
     setText(field('validText'), longDate(plusDays(new Date(), 30)));
   }
-  setText(field('invNo'), claimNumber(false));
+  (function () {   // keep the number of an unsaved draft; after a saved one (or the first time), the next number
+    var savedLast = false;
+    try { savedLast = localStorage.getItem(PDF_KEY) === '1'; } catch (e) {}
+    if (!loaded || savedLast || !text(field('invNo'))) setText(field('invNo'), nextNumber());
+  })();
   datePick.valueAsDate = null;
   // the quote left open was already saved as a PDF, so this is a fresh start: date it today
   try {
