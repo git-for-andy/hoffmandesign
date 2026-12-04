@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoffman Studio</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HD Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --ink: #0A0A0A; --soft: #666666; --line: #E4E4E4; --desk: #F2F2F2; --brand: #625EFF; --font: -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 28px) max(18px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 40px) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  header img { width: 48px; height: 48px; border-radius: 12px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  header p { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+  .go { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 22px; border-radius: 20px; background: #fff; color: var(--ink); text-decoration: none; }
+  .go b { display: block; font-size: 26px; letter-spacing: -.03em; }
+  .go span { color: var(--soft); font-size: 14px; }
+  .go i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 22px; }
+  .go.brand { background: var(--brand); color: #fff; }
+  .go.brand span { color: rgba(255,255,255,.85); }
+  .go.brand i { background: #fff; color: var(--brand); }
+  details { background: #fff; border-radius: 20px; padding: 18px 20px; }
+  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 17px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "Edit"; font-size: 14px; font-weight: 600; color: var(--brand); }
+  details[open] summary::after { content: "Close"; }
+  form { display: grid; gap: 12px; margin-top: 14px; }
+  label { display: grid; gap: 5px; font-size: 13px; color: var(--soft); }
+  input { font: 400 16px var(--font); color: var(--ink); background: var(--desk); border: 1px solid transparent; border-radius: 10px; padding: 12px; width: 100%; }
+  input:focus { outline: none; border-color: var(--ink); background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: 700 16px var(--font); border: 0; border-radius: 999px; padding: 14px; background: var(--ink); color: #fff; cursor: pointer; }
+  .note { margin: 0; font-size: 13px; color: var(--soft); line-height: 1.4; }
+  .tip { background: #fff; border-radius: 20px; padding: 16px 20px; font-size: 14px; line-height: 1.45; }
+  .tip b { display: block; margin-bottom: 4px; }
+  .ok { color: var(--brand); font-weight: 600; font-size: 14px; min-height: 1.2em; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="icon-180.png" alt=""><div><h1>Hoffman Studio</h1><p>Quotes and invoices, on this phone</p></div></header>
+
+  <a class="go brand" href="quote.html"><div><b>Quote</b><span>Make, save or share a quote</span></div><i aria-hidden="true">&rarr;</i></a>
+  <a class="go" href="invoice.html"><div><b>Invoice</b><span>Make, save or share an invoice</span></div><i aria-hidden="true">&rarr;</i></a>
+
+  <details id="details">
+    <summary>Your details</summary>
+    <form id="f">
+      <p class="note">Added to every new invoice (bank details) and quote (ABN). Kept only on this phone, never sent anywhere.</p>
+      <label>Account name<input id="acctName" autocomplete="name"></label>
+      <label>Bank<input id="bank"></label>
+      <div class="row"><label>BSB<input id="bsb" inputmode="numeric"></label><label>Account number<input id="acct" inputmode="numeric"></label></div>
+      <label>ABN<input id="abn" inputmode="numeric"></label>
+      <button type="submit">Save my details</button>
+      <div class="ok" id="ok" role="status"></div>
+    </form>
+  </details>
+
+  <div class="tip" id="install" hidden><b>Add it to your home screen</b>In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. It then opens like an app and works with no internet.</div>
+  <p class="note" id="offline"></p>
+</div>
+<script>
+(function () {
+  var KEY = 'hd-my-details', F = ['acctName', 'bank', 'bsb', 'acct', 'abn'];
+  var d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  F.forEach(function (k) { document.getElementById(k).value = d[k] || ''; });
+  if (!F.some(function (k) { return d[k]; })) document.getElementById('details').open = true;   // first run: ask for them
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    F.forEach(function (k) { d[k] = document.getElementById(k).value.trim(); });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); document.getElementById('ok').textContent = 'Saved on this phone. New quotes and invoices will use these.'; }
+    catch (er) { document.getElementById('ok').textContent = 'Couldn’t save here. Check Safari isn’t in Private mode.'; }
+  });
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (!standalone) document.getElementById('install').hidden = false;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function () {
+      document.getElementById('offline').textContent = 'Ready to work offline.';
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

@@ -116,3 +116,10 @@
   to = "/#about"
   status = 301
   force = true
+
+# Hoffman Studio (the quotes and invoices phone app): private, never in search results
+[[headers]]
+  for = "/studio/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"

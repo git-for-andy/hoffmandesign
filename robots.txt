@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /admin/
+Disallow: /studio/
 
 Sitemap: https://hoffmandesign.com.au/sitemap.xml
