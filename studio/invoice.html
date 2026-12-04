@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice · Hoffman Design</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0F0F0F">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3Ny4wMzgxIDc3LjAzOTEiPjxzdHlsZT5wYXRoe2ZpbGw6IzAwMH1AbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOmRhcmspe3BhdGh7ZmlsbDojZmZmfX08L3N0eWxlPjxwYXRoIGQ9Ik0zOC41MTg2LDc3LjAzOTFDMTcuMjc5Myw3Ny4wMzkxLDAsNTkuNzU5OCwwLDM4LjUxOTVTMTcuMjc5MywwLDM4LjUxODYsMHMzOC41MTk1LDE3LjI3OTMsMzguNTE5NSwzOC41MTk1LTE3LjI3OTMsMzguNTE5NS0zOC41MTk1LDM4LjUxOTVaTTM4LjUxODYsNi44MDI3Yy0xNy40ODgzLDAtMzEuNzE1OCwxNC4yMjg1LTMxLjcxNTgsMzEuNzE2OHMxNC4yMjc1LDMxLjcxNjgsMzEuNzE1OCwzMS43MTY4LDMxLjcxNjgtMTQuMjI4NSwzMS43MTY4LTMxLjcxNjhTNTYuMDA2OCw2LjgwMjcsMzguNTE4Niw2LjgwMjdaIi8+PHBhdGggZD0iTTI2LjI3MjMsMjEuOTU4MWg3LjMwODh2MTIuMjk1OGg5Ljg3NTF2LTEyLjI5NThoNy4zMDg4djMzLjEyM2gtNy4zMDg4di0xMi44OTc0aC05Ljg3NTF2MTIuODk3NGgtNy4zMDg4VjIxLjk1ODFaIi8+PC9zdmc+">
@@ -193,6 +193,42 @@
   .m-sug-pick span { display: block; font-size: 13px; color: var(--ui-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .m-sug-del { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--ui-soft); font: 400 22px/1 var(--font); cursor: pointer; border-radius: 8px; }
   @media print { .mob { display: none !important; } body.is-mobile .stage { position: static !important; } }
+
+  /* ---------- Dark mode (app screens only: the quote/invoice sheet and its PDF stay white) ---------- */
+  :root { --d-bg: #0F0F0F; --d-card: #1C1C1E; --d-field: #2C2C2E; --d-line: #333336; --d-text: #F5F5F7; --d-soft: #A1A1A6; color-scheme: dark; }
+  html, body { background: var(--d-bg); }
+  .page { color-scheme: light; }
+  .toolbar { background: var(--d-card); border-bottom-color: var(--d-line); }
+  .toolbar label, .hint, #status { color: var(--d-soft) !important; }
+  .toolbar input { background: var(--d-field); color: var(--d-text); border-color: var(--d-line); }
+  button.btn { background: var(--d-card); color: var(--d-text); border-color: var(--d-text); }
+  button.btn:hover { background: var(--d-field); }
+  button.btn.primary { background: var(--d-text); color: #000; }
+  button.btn.primary:hover { background: #fff; }
+  .mob { color: var(--d-text); }
+  .mob-head { background: rgba(15,15,15,.94); border-bottom-color: var(--d-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .mob-head h1 span, .m-card h2, .m-field > span, .m-item-top b, .m-del, .m-sug-head, .m-sug-pick span, .m-sug-del { color: var(--d-soft); }
+  .m-card { background: var(--d-card); }
+  .m-field input, .m-field textarea { background: var(--d-field); color: var(--d-text); }
+  .m-field input:focus, .m-field textarea:focus { border-color: var(--d-text); background: #3A3A3C; }
+  .m-item { background: #242426; }
+  .m-item .m-field input { background: var(--d-field); }
+  .m-add { border-color: var(--d-soft); color: var(--d-text); }
+  .m-btn { background: transparent; color: var(--d-text); border-color: var(--d-text); }
+  .m-btn.primary { background: var(--d-text); color: #000; }
+  .mob-bar { background: rgba(15,15,15,.94); border-top-color: var(--d-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .m-toast { background: var(--d-text); color: #000; }
+  details.m-card summary::after { color: var(--d-text); }
+  .m-sug { background: var(--d-field); border-color: var(--d-line); box-shadow: 0 14px 34px -12px rgba(0,0,0,.8); }
+  .m-sug-row:active, .m-sug-row:hover { background: #3A3A3C; }
+  .m-sug-pick { color: var(--d-text); }
+  .m-sug-del:hover { color: var(--d-text); }
+  .s-chip, .s-pop { background: var(--d-field); color: var(--d-text); border-color: var(--d-line); }
+  .s-chip:hover, .s-item.on { background: #3A3A3C; }
+  .s-head, .s-sub, .s-empty, .s-del { color: var(--d-soft); }
+  .s-del:hover { background: #48484A; color: var(--d-text); }
+  .mob-form input[type="date"] { color-scheme: dark; }
+  @media print { html, body { background: #fff !important; } }
 </style>
 </head>
 <body>
