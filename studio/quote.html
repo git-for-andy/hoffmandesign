@@ -341,7 +341,7 @@
         </div>
         <div class="blk">
           <div class="lbl">To accept:</div>
-          <div class="val ed" data-key="accept" data-ph="How to accept">Reply to this email to say yes and I'll send the deposit invoice. Work starts once the deposit is paid. This quote is subject to my terms at hoffmandesign.com.au/terms</div>
+          <div class="val ed" data-key="accept" data-ph="How to accept">Reply to this email to say yes and I'll send the deposit invoice. Work starts once the deposit is paid. This quote is subject to my terms on page 2, also at hoffmandesign.com.au/terms</div>
         </div>
       </div>
     </div>
@@ -1218,6 +1218,11 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   page.querySelectorAll('[data-key]').forEach(makeEditable);
   setRows(DEFAULT_ROWS);
   var loaded = load();
+  // quotes saved before the terms page existed: point "To accept" at page 2 (only if it still has the old wording)
+  (function () {
+    var el = field('accept');
+    if (el && text(el) === "Reply to this email to say yes and I'll send the deposit invoice. Work starts once the deposit is paid. This quote is subject to my terms at hoffmandesign.com.au/terms") { setText(el, "Reply to this email to say yes and I'll send the deposit invoice. Work starts once the deposit is paid. This quote is subject to my terms on page 2, also at hoffmandesign.com.au/terms"); save(); }
+  })();
   if (!loaded) {   // the very first time on this phone: date it today
     setText(field('dateText'), longDate(new Date()));
     setText(field('validText'), longDate(plusDays(new Date(), 30)));
