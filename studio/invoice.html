@@ -227,7 +227,11 @@
   .s-chip:hover, .s-item.on { background: #3A3A3C; }
   .s-head, .s-sub, .s-empty, .s-del { color: var(--d-soft); }
   .s-del:hover { background: #48484A; color: var(--d-text); }
-  .mob-form input[type="date"] { color-scheme: dark; }
+  /* iPhone draws date boxes its own way (centred, wider than the column, taller): make it match the other fields */
+  .mob-form input[type="date"] { color-scheme: dark; -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-width: 0;
+    height: calc(16px * 1.3 + 24px); line-height: 1.3; text-align: left; margin: 0; }
+  .mob-form input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  .mob-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .7; }
   @media print { html, body { background: #fff !important; } }
 </style>
 </head>
