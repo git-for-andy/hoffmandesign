@@ -746,9 +746,24 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   }
   window.__makePdfBytes = makePdfBytes;   // used for testing
 
+  // a copy of each quote saved or shared, so the invoice screen can make its deposit and final invoices
+  var QUOTES_KEY = 'hd-quotes-v1';
+  function keepQuote() {
+    try {
+      var no = text(field('invNo')); if (!no) return;
+      var list = JSON.parse(localStorage.getItem(QUOTES_KEY) || '[]') || [], old = null;
+      list = list.filter(function (q) { if (q.no === no) { old = q; return false; } return true; });
+      var rows = readRows().filter(function (r) { return r.d || r.c; });
+      var total = rows.reduce(function (a, r) { return a + toCents(r.c); }, 0);
+      list.unshift({ no: no, date: text(field('dateText')), name: text(field('clientName')), company: text(field('clientCompany')),
+        rows: rows, total: total, deposit: Math.round(total / 2), depInv: old ? old.depInv || '' : '', at: Date.now() });
+      if (list.length > 60) list.length = 60;
+      localStorage.setItem(QUOTES_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
   var statusEl = document.getElementById('status'), statusTimer;
   new MutationObserver(function () {
-    if (/^(Saved|Shared) /.test(statusEl.textContent)) { try { localStorage.setItem(PDF_KEY, '1'); } catch (e) {} numberUsed(); }
+    if (/^(Saved|Shared) /.test(statusEl.textContent)) { try { localStorage.setItem(PDF_KEY, '1'); } catch (e) {} numberUsed(); keepQuote(); }
   }).observe(statusEl, { childList: true, characterData: true, subtree: true });
   function say(msg) { statusEl.textContent = msg; clearTimeout(statusTimer); statusTimer = setTimeout(function () { statusEl.textContent = ''; }, 6000); }
 
