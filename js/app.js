@@ -320,14 +320,14 @@ window.whenContent(function () {
       row.innerHTML =
         '<div class="project-text">' +
         '<span class="project-index">' + pad(i + 1) + '</span>' +
-        '<h3 class="project-name"><a href="#' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
+        '<h3 class="project-name"><a href="/work/' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
         '<p class="project-summary">' + esc(p.summary) + '</p>' +
-        '<a class="project-link" href="#' + esc(p.slug) + '">View project</a>' +
+        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project</a>' +
         '</div><div class="project-fan"></div>';
       list.appendChild(row);
       var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; }));   // every image the project has
       Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
-        return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '#' + p.slug };
+        return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '/work/' + p.slug };
       }), opt);
     });
     count.textContent = projects.length + ' projects';
@@ -378,6 +378,20 @@ window.whenContent(function () {
     if (!sec.querySelector('.sec-body')) return;
     setSection(sec, false);
     sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); });
+  });
+
+  // project links point at the real project pages (/work/<slug>) for Google and for sharing,
+  // but on the home page a normal click opens the project here instead, as before
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest('a[href^="/work/"]');
+    if (!a) return;
+    var slug = a.getAttribute('href').slice(6);
+    for (var i = 0; i < projects.length; i++) if (projects[i].slug === slug) {
+      e.preventDefault();
+      window.location.hash = slug;
+      return;
+    }
   });
 
   // any link to a section (nav, menu, footer) opens it, even if the address already points there

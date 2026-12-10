@@ -1,6 +1,8 @@
-# Plain static site: no build step, Netlify publishes this folder as it is.
+# Static site. The only build step makes the project pages (scripts/build-pages.js); everything else is published as it is.
 [build]
   publish = "."
+  # builds a page for each project at /work/<slug>, and sitemap.xml, from content/projects.json
+  command = "node scripts/build-pages.js"
 
 # Always fetch fresh content files, so edits made in the editor show up straight away
 [[headers]]
@@ -22,73 +24,13 @@
 # Old site addresses (still in Google) go to the same place on the new site.
 # Projects no longer shown fall back to the Work section.
 [[redirects]]
-  from = "/work/brightguard"
-  to = "/#brightguard"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/tapsquire"
-  to = "/#tapsquire"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/enhanced-car-detailing"
-  to = "/#enhanced-car-detailing"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/terrapotter-studios"
-  to = "/#terrapotter-studios"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/good-neighbour"
-  to = "/#good-neighbour"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/bird-wise-commercial"
-  to = "/#bird-wise-commercial"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/studio-3-espresso"
-  to = "/#studio-3-espresso"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/compostable-alternatives"
-  to = "/#compostable-alternatives"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/redtail-contracting"
-  to = "/#redtail-contracting"
-  status = 301
-  force = true
-
-[[redirects]]
   from = "/work/sandbox-cafe"
-  to = "/#sandbox"
+  to = "/work/sandbox"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work"
-  to = "/#work"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/work/*"
   to = "/#work"
   status = 301
   force = true
@@ -123,3 +65,71 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "no-cache"
+
+# Retired projects from the old site go to the Work section
+
+[[redirects]]
+  from = "/work/potters-hands"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/cc-c"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/homeslice"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/tsquat"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/round-round"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/subterrain"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/crew-burger"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/double-take-in-wood"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/the-bicycle-workshop"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/ludwig-will"
+  to = "/#work"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/michelle-limosani"
+  to = "/#work"
+  status = 301
+  force = true

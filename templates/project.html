@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <!-- Template for the project pages at /work/<slug>. Filled in by scripts/build-pages.js from content/projects.json on every publish. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{url}}">
+  <script>
+    (function () {
+      var t = 'dark';
+      try { t = localStorage.getItem('hd-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{og_title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{url}}">
+  <meta property="og:image" content="{{image}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/footer.css">
+  <style>
+    :root { --ink: #0A0A0A; --paper: #FFFFFF; --muted: #555555; --line: #E6E6E6; --brand: #625EFF;
+      --gl: max(16px, env(safe-area-inset-left, 0px), 2.4vw); --gr: max(16px, env(safe-area-inset-right, 0px), 2.4vw); }
+    html[data-theme="dark"] { --ink: #FFFFFF; --paper: #000000; --muted: #A3A3A3; --line: #262626; }
+    html[data-theme="dark"] #hoffman-footer { --hf-ink: #FFFFFF; --hf-bg: #000000; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); }
+    body { font-family: 'Epilogue', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    a { color: inherit; }
+    .t-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: clamp(18px, 2.4vw, 40px) var(--gr) 0 var(--gl); }
+    .t-logo svg { display: block; height: clamp(40px, 4.4vw, 76px); width: auto; fill: var(--ink); }
+    .t-back { display: inline-flex; align-items: center; gap: .45em; text-decoration: none; font-weight: 600; font-size: clamp(16px, 1.3vw, 22px);
+      background: var(--brand); color: #fff; border-radius: 999px; padding: .62em 1.1em .5em; transition: background .2s, color .2s; }
+    .t-back:hover { background: var(--ink); color: var(--paper); }
+    main { padding: clamp(56px, 8vw, 150px) var(--gr) clamp(80px, 10vw, 180px) var(--gl); }
+      font-size: .62em; letter-spacing: 0; padding-top: .12em; }
+    .scroll-progress { position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147483000; background: #625EFF; transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+    .hf-nav a[aria-current] { color: var(--brand); }
+
+    /* project page: same look as the project view on the home page */
+    :root { --t-label: clamp(14px, 1.05vw, 20px); --t-h2: clamp(40px, 5vw, 104px); --r: 22px; }
+    main { padding-top: clamp(32px, 5vw, 96px); }
+    .p-index { font-size: var(--t-label); font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+    .p-head { display: flex; flex-direction: column; gap: 16px; padding: 0 0 clamp(24px, 3vw, 56px); }
+    .p-title { margin: 0; font-size: clamp(56px, 11vw, 220px); font-weight: 800; line-height: .88; letter-spacing: -.055em; }
+    .p-hero { margin: 0; }
+    .p-hero img { display: block; width: 100%; max-height: 86vh; object-fit: cover; border-radius: 28px; }
+    .p-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 96px); padding: clamp(48px, 6vw, 120px) 0; }
+    .p-copy p { margin: 0 0 .8em; max-width: 34ch; font-size: clamp(22px, 2vw, 38px); font-weight: 400; line-height: 1.2; letter-spacing: -.015em; }
+    .p-copy p:first-child { font-weight: 500; }
+    .p-meta h2 { margin: 0 0 18px; font-size: var(--t-label); font-weight: 600; letter-spacing: 0; }
+    .deliverables { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+    .deliverables li { padding: .6em 1em .5em; border: 4px solid var(--ink); border-radius: 999px; font-size: clamp(16px, 1.2vw, 22px); font-weight: 500; line-height: 1.2; }
+    .p-gallery { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px) clamp(12px, 2vw, 32px); }
+    .p-gallery figure { margin: 0; }
+    .p-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--r); aspect-ratio: 4 / 3; }
+    .p-gallery figure:nth-child(4n+1) { grid-column: 1 / span 7; }
+    .p-gallery figure:nth-child(4n+2) { grid-column: 8 / span 5; margin-top: clamp(40px, 8vw, 160px); }
+    .p-gallery figure:nth-child(4n+2) img { aspect-ratio: 4 / 5; }
+    .p-gallery figure:nth-child(4n+3) { grid-column: 1 / span 5; }
+    .p-gallery figure:nth-child(4n+4) { grid-column: 6 / span 7; margin-top: clamp(24px, 5vw, 96px); }
+    .p-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: clamp(64px, 8vw, 160px);
+      padding: clamp(28px, 4vw, 64px); border-radius: 28px; background: var(--brand); color: #fff; }
+    .p-cta h2 { margin: 0; font-size: clamp(32px, 4vw, 80px); font-weight: 800; line-height: .95; letter-spacing: -.045em; max-width: 14ch; }
+    .p-cta a { display: inline-flex; align-items: center; gap: .5em; text-decoration: none; font-weight: 600; font-size: clamp(18px, 1.5vw, 26px);
+      background: #fff; color: #0A0A0A; border-radius: 999px; padding: .7em 1.2em .58em; transition: background .2s, color .2s; }
+    .p-cta a:hover { background: #0A0A0A; color: #fff; }
+    .p-pager { display: flex; justify-content: space-between; gap: 16px; padding: clamp(64px, 8vw, 160px) 0 0; }
+    .p-pager a { display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
+    .p-pager a.next { align-items: flex-end; text-align: right; }
+    .p-pager .dir { font-size: var(--t-label); font-weight: 600; }
+    .p-pager .name { font-size: var(--t-h2); font-weight: 700; line-height: .95; letter-spacing: -.045em; }
+    .p-pager a:hover .name { color: var(--brand); }
+    @media (max-width: 900px) {
+      .p-body { grid-template-columns: 1fr; }
+      .p-gallery figure:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
+      .p-gallery figure:nth-child(n) img { aspect-ratio: 4 / 3; }
+      .deliverables li { border-width: 3px; }
+      .p-pager .name { font-size: clamp(26px, 7vw, 40px); }
+    }
+  </style>
+  <!-- Google tag (Google Ads): measures enquiries that come from ads. The conversion fires in js/contact.js once a form has actually sent. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18623823182"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18623823182');
+  </script>
+  <script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+  <header class="t-head">
+    <a class="t-logo" href="/" aria-label="Hoffman Design, home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 387.3799 77.04" aria-hidden="true"><g><polygon points="43.4538 34.2547 33.5786 34.2547 33.5786 21.9589 26.2697 21.9589 26.2697 55.0819 33.5786 55.0819 33.5786 42.1845 43.4538 42.1845 43.4538 55.0819 50.7626 55.0819 50.7626 21.9589 43.4538 21.9589 43.4538 34.2547"/><path d="M253.6948,27.8885h-3.6133v21.2637h3.6133c3.6592,0,4.9102-4.4473,4.9102-10.6084s-1.251-10.6553-4.9102-10.6553Z"/><polygon points="207.5659 28.537 204.9252 42.203 210.2065 42.203 207.6118 28.537 207.5659 28.537"/><path d="M130.6479,27.4257c-4.0303,0-5.374,5.0957-5.374,11.0713,0,6.0225,1.3438,11.1182,5.374,11.1182s5.4199-5.0957,5.4199-11.1182c0-5.9756-1.3896-11.0713-5.4199-11.0713Z"/><path d="M348.1386,0H108.7487c-12.27,0-23.21,5.77-30.26,14.7301-2.6899,3.4199-6.96,3.5099-9.6401.0898C61.3388,5.2201,49.3786-.74,36.0986.08,16.9987,1.25,1.4487,16.64.0986,35.7301c-1.5898,22.5,16.26,41.3099,38.4202,41.3099,12.26,0,23.2-5.77,30.26-14.7301,2.74-3.48,6.97-3.48,9.71,0,7.0601,8.9601,18,14.7301,30.26,14.7301h240.1199c21.54,0,39.02-17.78,38.5-39.4501-.49-21.03-18.1899-37.59-39.23-37.59ZM38.5187,70.24c-17.49,0-31.72-14.23-31.72-31.72S21.0288,6.8,38.5187,6.8s31.71,14.23,31.71,31.72-14.22,31.72-31.71,31.72ZM118.0961,55.0819h-4.3086v-13.8975h-7.875v13.8975h-4.3086V21.9589h4.3086v13.2959h7.875v-13.2959h4.3086v33.123ZM130.6479,55.5448c-6.1611,0-9.7754-7.2266-9.7754-17.0479s3.6143-17.001,9.7754-17.001,9.8213,7.1807,9.8213,17.001-3.6602,17.0479-9.8213,17.0479ZM157.6987,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM174.0541,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM196.1538,55.0819h-4.0762v-22.5146h-.0928l-4.3086,22.5146h-3.1504l-4.3545-22.5146h-.0928v22.5146h-4.0762V21.9589h5.3271l4.7256,22.9316h.0459l4.7256-22.9316h5.3271v33.123ZM212.6616,55.0819l-1.3896-7.3193h-7.3662l-1.4355,7.3193h-4.5869l7.5049-33.123h4.4014l7.5508,33.123h-4.6787ZM235.6323,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM254.3432,55.0819h-8.5703V21.9589h8.3389c5.5586,0,8.8945,5.9297,8.8945,16.585s-3.1504,16.5381-8.6631,16.5381ZM280.8159,55.0819h-14.917V21.9589h14.6855v5.9297h-10.377v7.1807h9.0332v5.9297h-9.0332v8.1533h10.6084v5.9297ZM291.1254,55.5448c-5.1426,0-8.9414-4.3076-9.0342-11.6738h4.4014c.0459,3.8447,1.7607,5.8369,4.54,5.8369,2.3623,0,3.335-1.5752,3.335-3.6133,0-3.335-1.9912-4.0303-5.0488-5.4658-3.3359-1.6221-6.5322-3.6602-6.5322-9.6826,0-6.4854,3.1035-9.4502,7.4121-9.4502,4.5859,0,7.9678,3.8916,8.1533,10.4697h-4.3545c-.2314-2.9648-1.5293-4.6328-3.7988-4.6328-1.8535,0-3.0107,1.0195-3.0107,3.1035,0,2.7803,1.4824,3.5205,4.0303,4.7256,3.752,1.7598,7.5508,3.4277,7.5508,10.3301,0,5.9766-2.6865,10.0527-7.6436,10.0527ZM305.8354,55.0819h-4.3086V21.9589h4.3086v33.123ZM327.2592,55.0819h-3.0117l-.6016-4.3545h-.0469c-1.1113,2.9648-3.0107,4.8174-5.9756,4.8174-5.6514,0-8.9404-7.1797-8.9404-17.0479,0-9.8203,3.4277-17.001,9.4961-17.001,5.3281,0,8.2461,4.957,8.7559,11.1641h-4.4014c-.417-2.8252-1.6211-5.2344-4.4473-5.2344-3.6592,0-5.0488,5.0029-5.0488,11.0713,0,6.1152,1.2041,11.1182,5.1416,11.1182,2.6406,0,4.6328-2.7793,4.6787-6.6709h-4.54v-5.373h8.9414v17.5107ZM347.2514,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM356.4116,25.5721h-2.1309v9.2188h-2.4551v-9.2188h-2.1777v-3.6133h6.7637v3.6133ZM366.7885,34.7909h-2.2705v-8.3379h-.0459l-1.5293,8.3379h-1.7139l-1.4824-8.3379h-.0459v8.3379h-2.2705v-12.832h3.1973l1.4355,7.8291h.0469l1.4824-7.8291h3.1963v12.832Z"/></g></svg></a>
+    <a class="t-back" href="/#work"><span aria-hidden="true">&larr;</span> All work</a>
+  </header>
+
+  <main>
+{{content}}
+  </main>
+
+  <footer id="hoffman-footer">
+    <canvas id="hoffman-footer-canvas"></canvas>
+    <a id="social-link-ig" href="https://www.instagram.com/hoffmandesign_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"></a>
+    <a id="social-link-fb" href="https://www.facebook.com/andyhoffmandesign/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"></a>
+
+    <div class="hf-content">
+      <a class="hf-logo" href="/" aria-label="Hoffman Design home">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 387.3799 77.04" role="img" aria-label="Hoffman Design"><g><polygon points="43.4538 34.2547 33.5786 34.2547 33.5786 21.9589 26.2697 21.9589 26.2697 55.0819 33.5786 55.0819 33.5786 42.1845 43.4538 42.1845 43.4538 55.0819 50.7626 55.0819 50.7626 21.9589 43.4538 21.9589 43.4538 34.2547"/><path d="M253.6948,27.8885h-3.6133v21.2637h3.6133c3.6592,0,4.9102-4.4473,4.9102-10.6084s-1.251-10.6553-4.9102-10.6553Z"/><polygon points="207.5659 28.537 204.9252 42.203 210.2065 42.203 207.6118 28.537 207.5659 28.537"/><path d="M130.6479,27.4257c-4.0303,0-5.374,5.0957-5.374,11.0713,0,6.0225,1.3438,11.1182,5.374,11.1182s5.4199-5.0957,5.4199-11.1182c0-5.9756-1.3896-11.0713-5.4199-11.0713Z"/><path d="M348.1386,0H108.7487c-12.27,0-23.21,5.77-30.26,14.7301-2.6899,3.4199-6.96,3.5099-9.6401.0898C61.3388,5.2201,49.3786-.74,36.0986.08,16.9987,1.25,1.4487,16.64.0986,35.7301c-1.5898,22.5,16.26,41.3099,38.4202,41.3099,12.26,0,23.2-5.77,30.26-14.7301,2.74-3.48,6.97-3.48,9.71,0,7.0601,8.9601,18,14.7301,30.26,14.7301h240.1199c21.54,0,39.02-17.78,38.5-39.4501-.49-21.03-18.1899-37.59-39.23-37.59ZM38.5187,70.24c-17.49,0-31.72-14.23-31.72-31.72S21.0288,6.8,38.5187,6.8s31.71,14.23,31.71,31.72-14.22,31.72-31.71,31.72ZM118.0961,55.0819h-4.3086v-13.8975h-7.875v13.8975h-4.3086V21.9589h4.3086v13.2959h7.875v-13.2959h4.3086v33.123ZM130.6479,55.5448c-6.1611,0-9.7754-7.2266-9.7754-17.0479s3.6143-17.001,9.7754-17.001,9.8213,7.1807,9.8213,17.001-3.6602,17.0479-9.8213,17.0479ZM157.6987,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM174.0541,27.8885h-10.0986v8.2461h8.1992v5.9297h-8.1992v13.0176h-4.3086V21.9589h14.4072v5.9297ZM196.1538,55.0819h-4.0762v-22.5146h-.0928l-4.3086,22.5146h-3.1504l-4.3545-22.5146h-.0928v22.5146h-4.0762V21.9589h5.3271l4.7256,22.9316h.0459l4.7256-22.9316h5.3271v33.123ZM212.6616,55.0819l-1.3896-7.3193h-7.3662l-1.4355,7.3193h-4.5869l7.5049-33.123h4.4014l7.5508,33.123h-4.6787ZM235.6323,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM254.3432,55.0819h-8.5703V21.9589h8.3389c5.5586,0,8.8945,5.9297,8.8945,16.585s-3.1504,16.5381-8.6631,16.5381ZM280.8159,55.0819h-14.917V21.9589h14.6855v5.9297h-10.377v7.1807h9.0332v5.9297h-9.0332v8.1533h10.6084v5.9297ZM291.1254,55.5448c-5.1426,0-8.9414-4.3076-9.0342-11.6738h4.4014c.0459,3.8447,1.7607,5.8369,4.54,5.8369,2.3623,0,3.335-1.5752,3.335-3.6133,0-3.335-1.9912-4.0303-5.0488-5.4658-3.3359-1.6221-6.5322-3.6602-6.5322-9.6826,0-6.4854,3.1035-9.4502,7.4121-9.4502,4.5859,0,7.9678,3.8916,8.1533,10.4697h-4.3545c-.2314-2.9648-1.5293-4.6328-3.7988-4.6328-1.8535,0-3.0107,1.0195-3.0107,3.1035,0,2.7803,1.4824,3.5205,4.0303,4.7256,3.752,1.7598,7.5508,3.4277,7.5508,10.3301,0,5.9766-2.6865,10.0527-7.6436,10.0527ZM305.8354,55.0819h-4.3086V21.9589h4.3086v33.123ZM327.2592,55.0819h-3.0117l-.6016-4.3545h-.0469c-1.1113,2.9648-3.0107,4.8174-5.9756,4.8174-5.6514,0-8.9404-7.1797-8.9404-17.0479,0-9.8203,3.4277-17.001,9.4961-17.001,5.3281,0,8.2461,4.957,8.7559,11.1641h-4.4014c-.417-2.8252-1.6211-5.2344-4.4473-5.2344-3.6592,0-5.0488,5.0029-5.0488,11.0713,0,6.1152,1.2041,11.1182,5.1416,11.1182,2.6406,0,4.6328-2.7793,4.6787-6.6709h-4.54v-5.373h8.9414v17.5107ZM347.2514,55.0819h-4.4473l-7.7832-21.8193h-.0459v21.8193h-4.3086V21.9589h4.4473l7.7822,21.8193h.0469v-21.8193h4.3086v33.123ZM356.4116,25.5721h-2.1309v9.2188h-2.4551v-9.2188h-2.1777v-3.6133h6.7637v3.6133ZM366.7885,34.7909h-2.2705v-8.3379h-.0459l-1.5293,8.3379h-1.7139l-1.4824-8.3379h-.0459v8.3379h-2.2705v-12.832h3.1973l1.4355,7.8291h.0469l1.4824-7.8291h3.1963v12.832Z"/></g></svg>
+      </a>
+
+      <nav class="hf-nav" aria-label="Footer navigation">
+        <div class="hf-label">Navigation</div>
+        <a href="/#work">Work</a>
+        <a href="/#about">About</a>
+        <a href="/#contact">Contact</a>
+        <a href="/terms">Terms</a>
+      </nav>
+
+      <div class="hf-follow">
+        <div class="hf-label">Follow</div>
+        <a href="https://www.instagram.com/hoffmandesign_/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://www.facebook.com/andyhoffmandesign/" target="_blank" rel="noopener noreferrer">Facebook</a>
+      </div>
+
+      <div class="hf-copy">{{copyright}}</div>
+
+      <p class="hf-ack">{{acknowledgement}}</p>
+    </div>
+  </footer>
+
+<script src="/js/scroll-progress.js" defer></script>
+  <script src="/js/footer.js"></script>
+</body>
+</html>
