@@ -35,7 +35,17 @@ window.whenContent(function () {
   function send(endpoint, formData) {
     if (!endpoint) return Promise.resolve({ preview: true });
     return fetch(endpoint, { method: 'POST', body: formData, headers: { Accept: 'application/json' } })
-      .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return { preview: false }; });
+      .then(function (r) {
+        if (!r.ok) throw new Error('status ' + r.status);
+        adsConversion();
+        return { preview: false };
+      });
+  }
+  // Google Ads: count one 'Website enquiry' conversion, only after a form has really been sent
+  function adsConversion() {
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', 'conversion', { send_to: 'AW-18623823182/3L8wCO2ZiMkdEM76w7BF' });
+    } catch (e) {}
   }
   // a different subject line for every submission, so Gmail and others don't group them into one conversation
   function stamp() {
