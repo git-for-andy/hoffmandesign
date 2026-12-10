@@ -414,6 +414,8 @@ window.whenContent(function () {
       home.hidden = true; view.hidden = false;
       renderProject(projects[index], index);
       document.title = projects[index].title + ' · ' + BASE_TITLE;
+      // Analytics: count a project opened on the home page as a visit to its own page
+      try { if (typeof window.gtag === 'function') window.gtag('event', 'page_view', { send_to: 'G-WCEB1FLCP2', page_location: location.origin + '/work/' + projects[index].slug, page_title: document.title }); } catch (e) {}
       window.scrollTo(0, 0);
       return;
     }

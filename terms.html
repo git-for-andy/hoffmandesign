@@ -59,12 +59,13 @@
     .scroll-progress { position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147483000; background: #625EFF; transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
     .hf-nav a[aria-current] { color: var(--brand); }
   </style>
-  <!-- Google tag (Google Ads): measures enquiries that come from ads. The conversion fires in js/contact.js once a form has actually sent. -->
+  <!-- Google tag (Google Analytics 4 + Google Ads): counts visits, and enquiries that come from ads. The conversion fires in js/contact.js once a form has actually sent. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18623823182"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'G-WCEB1FLCP2');   // Google Analytics 4: visitor numbers and sources
     gtag('config', 'AW-18623823182');
   </script>
 </head>
@@ -165,7 +166,7 @@
 <section id="privacy">
 <h2><span class="n">12</span>Privacy</h2>
 <p>The contact forms on this site collect your name, email, project details and any files you send. They're used only to reply to you and prepare a quote. Submissions are emailed to me and stored by the services that run this site (Netlify for the forms, Resend for email). Your details are never sold or shared for marketing. Email me any time to have them deleted.</p>
-<p>This site also uses the Google tag (Google Ads). When you arrive from a Google ad, it sets cookies so Google can count whether you go on to send an enquiry. Your form answers aren't sent to Google. You can turn off personalised ads at <a href="https://adssettings.google.com">adssettings.google.com</a> or block cookies in your browser.</p>
+<p>This site also uses the Google tag (Google Analytics and Google Ads). It sets cookies so I can see how many people visit, how they found the site and which pages they look at, and so Google can count whether people who arrive from a Google ad go on to send an enquiry. Analytics reports are anonymous totals; I can't see who you are. Your form answers aren't sent to Google. You can turn off personalised ads at <a href="https://adssettings.google.com">adssettings.google.com</a> or block cookies in your browser.</p>
 </section>
 
 <section id="general">
