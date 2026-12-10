@@ -4,6 +4,9 @@
      - bold questions with answers, only the ones that were filled in
      - reference images attached as real files
      - Reply goes straight to the person who filled in the form
+   It also sends the person who filled in the form a short thank-you ("auto-reply") that says what happens next.
+   The auto-reply never repeats what they typed (apart from a tidied first name), so the form can't be used
+   to send someone else's words from your address.
 
    Settings (Netlify → Project configuration → Environment variables):
      RESEND_API_KEY   the key from resend.com (keep it secret, never in the code)
@@ -14,6 +17,9 @@
    Netlify still saves every submission under Forms, even if this email fails. */
 
 const BRAND = '#625EFF';
+
+// how soon you usually reply, shown in the thank-you email
+const REPLY_TIME = 'within one to two business days';
 
 // question wording, in brief order (kept in step with content/brief.json, which can override it)
 const QUESTIONS = [
@@ -103,6 +109,73 @@ function layout({ siteUrl, tag, heading, meta, chips, rows, replyTo, replyName }
     '</td></tr></table></body></html>';
 }
 
+/* ---------- thank-you email to the person who filled in the form ---------- */
+// a safe first name: letters only, no links, short; otherwise just "there"
+function firstName(raw) {
+  const first = String(raw || '').trim().split(/\s+/)[0] || '';
+  if (!first || first.length > 24 || /[^A-Za-zÀ-ÖØ-öø-ÿ'’-]/.test(first)) return 'there';
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+const validEmail = (e) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(e) && e.length <= 254;
+
+function thankYou({ siteUrl, kind, first }) {
+  const brief = kind === 'design-brief';
+  const steps = brief
+    ? [['I read your brief', 'I go through every answer and any reference files you sent, ' + REPLY_TIME + '.'],
+       ['We have a quick chat', 'I’ll reply with any questions and find a time to talk about your business and what you need.'],
+       ['You get a clear quote', 'Scope, timeline and price, all in writing, before any work starts.']]
+    : [['I read your message', 'Every message comes straight to me, and I reply ' + REPLY_TIME + '.'],
+       ['We work out the next step', 'Whether that’s a quick answer, a chat or a quote, I’ll let you know what makes sense.']];
+  const stepHtml = steps.map(([t, d], i) =>
+    '<tr><td style="padding:0 0 16px" valign="top">' +
+      '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+        '<td valign="top" style="padding:0 14px 0 0"><div style="width:30px;height:30px;border-radius:15px;background:' + BRAND + ';color:#ffffff;font-size:14px;font-weight:700;line-height:30px;text-align:center">' + (i + 1) + '</div></td>' +
+        '<td valign="top"><div style="font-size:16px;font-weight:700;color:#0a0a0a;margin:4px 0 2px">' + t + '</div>' +
+        '<div style="font-size:15px;line-height:1.5;color:#444444">' + d + '</div></td>' +
+      '</tr></table>' +
+    '</td></tr>'
+  ).join('');
+  const heading = brief ? 'Thanks, ' + esc(first) + '. Your brief is in.' : 'Thanks, ' + esc(first) + '. Your message is in.';
+  const intro = brief
+    ? 'Thanks for taking the time to fill in the design brief. It gives me a real head start on your project. Here’s what happens next:'
+    : 'Thanks for getting in touch. Here’s what happens next:';
+  const button = (href, label, solid) =>
+    '<a href="' + href + '" style="display:inline-block;margin:0 8px 8px 0;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:700;text-decoration:none;' +
+    (solid ? 'background:' + BRAND + ';color:#ffffff' : 'background:#ffffff;color:#0a0a0a;border:2px solid #0a0a0a') + '">' + label + '</a>';
+  const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
+    '<body style="margin:0;padding:24px 12px;background:#f3f2f7;font-family:Helvetica,Arial,sans-serif;color:#0a0a0a">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
+    '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4e1ee">' +
+      '<tr><td style="background:#000000;padding:22px 28px">' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+          '<td><a href="' + siteUrl + '"><img src="' + siteUrl + '/assets/email/logo-white.png" width="200" height="40" alt="Hoffman Design" style="display:block;border:0"></a></td>' +
+          '<td align="right"><span style="display:inline-block;background:' + BRAND + ';color:#ffffff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600">' + (brief ? 'Brief received' : 'Message received') + '</span></td>' +
+        '</tr></table>' +
+      '</td></tr>' +
+      '<tr><td style="padding:28px 28px 8px">' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
+          '<tr><td style="font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-0.5px;padding:0 0 14px">' + heading + '</td></tr>' +
+          '<tr><td style="font-size:16px;line-height:1.5;color:#0a0a0a;padding:0 0 22px">' + intro + '</td></tr>' +
+          stepHtml +
+          '<tr><td style="font-size:16px;line-height:1.5;padding:6px 0 18px">In the meantime, have a look through some recent work.</td></tr>' +
+          '<tr><td style="padding:0 0 18px">' + button(siteUrl + '/#work', 'See my work', true) + (brief ? '' : button(siteUrl + '/#contact', 'Fill in a design brief', false)) + '</td></tr>' +
+          '<tr><td style="border-top:1px solid #eeeeee;padding:18px 0 22px;font-size:16px;line-height:1.5">Cheers,<br><b>Andy</b><br><span style="color:#666666">Hoffman Design · Mid North Coast, NSW</span></td></tr>' +
+        '</table>' +
+      '</td></tr>' +
+    '</table>' +
+    '<p style="font-size:12px;line-height:1.5;color:#8a8899;margin:14px auto 0;max-width:600px;text-align:center">You’re getting this because you used the form on <a href="' + siteUrl + '" style="color:#8a8899">hoffmandesign.com.au</a>. Need to add something? Just hit Reply.</p>' +
+    '</td></tr></table></body></html>';
+  const text = (brief ? 'Thanks, ' + first + '. Your brief is in.' : 'Thanks, ' + first + '. Your message is in.') + '\n\n' + intro + '\n\n' +
+    steps.map(([t, d], i) => (i + 1) + '. ' + t + '\n   ' + d.replace(/’/g, "'")).join('\n\n') +
+    '\n\nIn the meantime, have a look through some recent work: ' + siteUrl + '/#work\n\nCheers,\nAndy\nHoffman Design · Mid North Coast, NSW\n\nNeed to add something? Just hit Reply.';
+  return {
+    subject: brief ? 'Thanks, ' + first + '. I’ve got your brief' : 'Thanks, ' + first + '. I’ve got your message',
+    html, text: text.replace(/’/g, "'")
+  };
+}
+
+exports.thankYou = thankYou;
+exports.firstName = firstName;
 exports.handler = async (event) => {
   const key = process.env.RESEND_API_KEY;
   const to = process.env.FORM_EMAIL_TO;
@@ -179,5 +252,20 @@ exports.handler = async (event) => {
   });
   const out = await res.text();
   console.log('Resend', res.status, out);
-  return { statusCode: 200, body: 'sent ' + res.status };
+
+  // thank-you email to the person who filled in the form (Netlify only runs this for submissions that passed its spam filter)
+  let auto = 'skipped';
+  if (email && validEmail(email)) {
+    try {
+      const ty = thankYou({ siteUrl, kind: form, first: firstName(d.name) });
+      const r2 = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [email], reply_to: to.split(',')[0].trim(), subject: ty.subject, html: ty.html, text: ty.text })
+      });
+      auto = String(r2.status);
+      console.log('Resend auto-reply', r2.status, await r2.text());
+    } catch (e) { console.log('Auto-reply failed', e && e.message); }
+  }
+  return { statusCode: 200, body: 'sent ' + res.status + ', auto-reply ' + auto };
 };
