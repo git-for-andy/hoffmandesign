@@ -159,7 +159,12 @@ function thankYou({ siteUrl, kind, first }) {
           stepHtml +
           '<tr><td style="font-size:16px;line-height:1.5;padding:6px 0 18px">In the meantime, have a look through some recent work.</td></tr>' +
           '<tr><td style="padding:0 0 18px">' + button(siteUrl + '/#work', 'See my work', true) + (brief ? '' : button(siteUrl + '/#contact', 'Fill in a design brief', false)) + '</td></tr>' +
-          '<tr><td style="border-top:1px solid #eeeeee;padding:18px 0 22px;font-size:16px;line-height:1.5">Cheers,<br><b>Andy</b><br><span style="color:#666666">Hoffman Design · Mid North Coast, NSW</span></td></tr>' +
+          '<tr><td style="border-top:1px solid #eeeeee;padding:18px 0 22px">' +
+            '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+              '<td valign="middle" style="padding:0 16px 0 0"><img src="' + siteUrl + '/assets/email/andy.jpg" width="64" height="64" alt="Andy" style="display:block;border:0;border-radius:32px;width:64px;height:64px"></td>' +
+              '<td valign="middle" style="font-size:16px;line-height:1.5">Cheers,<br><b>Andy</b><br><span style="color:#666666">Hoffman Design · Mid North Coast, NSW</span></td>' +
+            '</tr></table>' +
+          '</td></tr>' +
         '</table>' +
       '</td></tr>' +
     '</table>' +
