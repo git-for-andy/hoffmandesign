@@ -1,6 +1,6 @@
 {
-  "name": "Hoffman Studio",
-  "short_name": "HD Studio",
+  "name": "Quote & Invoice",
+  "short_name": "Quote & Invoice",
   "description": "Hoffman Design quotes and invoices",
   "start_url": "./",
   "scope": "./",
