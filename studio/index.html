@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preload" href="fonts/epilogue-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  try { if (sessionStorage.getItem('hd-return')) document.documentElement.classList.add('returning'); } catch (e) {}
+</script>
 <style>
   @font-face { font-family: 'Epilogue'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/epilogue-latin.woff2) format('woff2'); }
   :root { color-scheme: dark; --purple: #625EFF; --R: 44px; --btn: 58px; --font: 'Epilogue', -apple-system, system-ui, 'Helvetica Neue', Arial, sans-serif;
@@ -48,6 +51,9 @@
   .card .shade { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 18px 40px -10px rgba(0,0,0,.55); opacity: 0; }
   .clip { position: absolute; pointer-events: none; will-change: transform; overflow: visible; }
   .clip-hit { cursor: grab; }
+  .tw { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+  .tw > .card, .tw > .head { pointer-events: auto; }
+  html.returning .phone { visibility: hidden; }
 
   /* Your details sheet (the i button) */
   .sheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .3s; }
@@ -182,12 +188,13 @@
 
   // springs with Apple-style settings: response (seconds per swing) and damping (1 = no bounce)
   function Spring(x, response, damping) { this.x = x; this.v = 0; this.t = x; var w = 2 * Math.PI / response; this.k = w * w; this.c = 2 * (reduce ? 1 : damping) * w; }
+  Spring.prototype.set = function (response, damping) { var w = 2 * Math.PI / response; this.k = w * w; this.c = 2 * (reduce ? 1 : damping) * w; };
   Spring.prototype.step = function (dt) { var a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * dt; this.x += this.v * dt; };
   Spring.prototype.rest = function () { return Math.abs(this.x - this.t) < 1e-3 && Math.abs(this.v) < 1e-3; };
   var S = {
     qA: new Spring(0, .42, .62), qS: new Spring(1, .32, .7), qL: new Spring(0, .3, 1),
     iA: new Spring(0, .42, .62), iS: new Spring(1, .32, .7), iL: new Spring(0, .3, 1),
-    cA: new Spring(0, .55, .5), cX: new Spring(0, .5, .6), cF: new Spring(1, .28, .45), hY: new Spring(0, .45, .72)
+    cA: new Spring(0, .55, .5), cX: new Spring(0, .5, .6), cY: new Spring(0, .5, .6), cF: new Spring(1, .28, .45), hY: new Spring(0, .45, .72)
   };
   var HOLD = { quote: { q: -4.2, i: 1.4, c: -4 }, invoice: { q: -1.2, i: 5.2, c: 4.5 } };
 
@@ -231,11 +238,11 @@
     invoice.firstElementChild.style.opacity = Math.max(0, S.iL.x).toFixed(3);
     // the clip rides on the Quote card's top edge where it grips it
     var grip = L.cx + L.cw * .42, lift = Math.tan(S.qA.x * Math.PI / 180) * grip;
-    clip.style.transform = 'translate(' + S.cX.x + 'px,' + lift + 'px) rotate(' + (-8 + S.cA.x) + 'deg) scaleY(' + S.cF.x + ')';
+    clip.style.transform = 'translate(' + S.cX.x + 'px,' + (S.cY.x + lift) + 'px) rotate(' + (-8 + S.cA.x) + 'deg) scaleY(' + S.cF.x + ')';
     // where the paper's top edge crosses the clip, in the clip's own drawing units
     var th = (-8 + S.cA.x) * Math.PI / 180, f = S.cF.x, kk = L.cw / 80, ox = L.cw * .42, oy = L.ch * .24, a = S.qA.x * Math.PI / 180;
     function toLocal(px, py) {
-      var x = px - L.cx - ox - S.cX.x, y = py - L.cy - oy - lift, c = Math.cos(-th), sn = Math.sin(-th);
+      var x = px - L.cx - ox - S.cX.x, y = py - L.cy - oy - lift - S.cY.x, c = Math.cos(-th), sn = Math.sin(-th);
       return [((x * c - y * sn) + ox) / kk, ((x * sn + y * c) / f + oy) / kk];
     }
     var A = toLocal(-400 * Math.cos(a), L.qt - 400 * Math.sin(a)), B = toLocal(900 * Math.cos(a), L.qt + 900 * Math.sin(a));
@@ -252,16 +259,67 @@
   }
   function cardAt(x, y) { var el = document.elementFromPoint(x, y); return el ? el.closest('.card') : null; }
 
-  function go(card) {   // a small press, then open the page
+  // ===== Opening a card: the clip is pulled off, the card rises to fill the screen, then the form takes over =====
+  var W = {};
+  [['h', head], ['q', quote], ['i', invoice], ['c', clip]].forEach(function (pair) {
+    var w = document.createElement('div'); w.className = 'tw'; pair[1].parentNode.insertBefore(w, pair[1]); w.appendChild(pair[1]); W[pair[0]] = w;
+  });
+  function springEase(response, damping) {
+    if (!(window.CSS && CSS.supports && CSS.supports('animation-timing-function', 'linear(0, 1)'))) return 'cubic-bezier(.32,.72,0,1)';
+    var w = 2 * Math.PI / response, z = damping, wd = w * Math.sqrt(1 - z * z), pts = [];
+    for (var i = 0; i <= 48; i++) { var t = i / 48 * 1.6; pts.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))).toFixed(4)); }
+    pts[pts.length - 1] = '1'; return 'linear(' + pts.join(',') + ')';
+  }
+  var SPRING = springEase(.5, .78), OUT = 'cubic-bezier(.3,0,.2,1)', IN = 'cubic-bezier(.55,0,.75,.2)', anims = [];
+  function A(el, frames, opts) { var a = el.animate(frames, Object.assign({ fill: 'both' }, opts)); anims.push(a); return a; }
+  function clearAnims() { anims.forEach(function (a) { a.cancel(); }); anims = []; W.q.style.zIndex = ''; }
+  function clipOff(now) {   // pulled up and off the paper, along the clip's own angle
+    var d = L.ch * .85;
+    S.cY.set(.46, .92); S.cX.set(.46, .92); S.cA.set(.5, .8);
+    S.cY.t = -d; S.cX.t = -d * .14; S.cA.t = 4; S.cF.t = 1.02;
+    if (now) { S.cY.x = S.cY.t; S.cX.x = S.cX.t; S.cA.x = S.cA.t; }
+    kick();
+  }
+  function go(card) {
     if (leaving) return; leaving = true;
-    active = card; targets();
-    if (card === quote) S.qS.v -= .5; else S.iS.v -= .5;
-    S.cF.v += 1.2; kick();
-    setTimeout(function () { location.href = card.getAttribute('href'); }, 190);
+    var isQ = card === quote, k = isQ ? 'q' : 'i', ko = isQ ? 'i' : 'q', top = parseFloat(card.style.top);
+    active = null; targets(); clipOff(false);
+    A(W.c, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: 150, easing: 'cubic-bezier(.4,0,1,1)' });
+    A(W.h, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0 }], { duration: 360, easing: IN });
+    A(W[ko], [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-40%)', opacity: 0 }], { duration: 380, delay: 60, easing: IN });
+    card.style.height = (L.H + 240) + 'px';
+    if (isQ) setTimeout(function () { W.q.style.zIndex = '2'; }, 300);
+    A(W[k], [{ transform: 'none' }, { transform: 'translateY(' + (-top) + 'px)' }], { duration: 680, delay: 300, easing: SPRING });
+    A(card, [{ borderRadius: getComputedStyle(card).borderTopLeftRadius }, { borderRadius: '0px' }], { duration: 560, delay: 340, easing: OUT });
+    A(card.querySelector('.txt'), [{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 300 });
+    A(card.querySelector('.arrow'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 240, delay: 300 });
+    try { sessionStorage.setItem('hd-open', card.id); } catch (e) {}
+    setTimeout(function () { location.href = card.getAttribute('href'); }, 900);
+  }
+  // coming back from a form: start where the opening finished, and play it in reverse
+  function comeBack(id) {
+    var card = id === 'invoice' ? invoice : quote, isQ = card === quote, k = isQ ? 'q' : 'i', ko = isQ ? 'i' : 'q', top = parseFloat(card.style.top);
+    leaving = true;
+    clipOff(true);
+    card.style.height = (L.H + 240) + 'px';
+    if (isQ) W.q.style.zIndex = '2';
+    A(W[k], [{ transform: 'translateY(' + (-top) + 'px)' }, { transform: 'none' }], { duration: 640, delay: 40, easing: SPRING });
+    A(card, [{ borderRadius: '0px' }, { borderRadius: getComputedStyle(card).borderTopLeftRadius }], { duration: 520, delay: 60, easing: OUT });
+    A(card.querySelector('.txt'), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 260 });
+    A(card.querySelector('.arrow'), [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 260, easing: SPRING });
+    A(W.h, [{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 200, easing: SPRING });
+    A(W[ko], [{ transform: 'translateX(-40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 340, easing: SPRING });
+    A(W.c, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 520, easing: 'ease-out' });
+    setTimeout(function () { W.q.style.zIndex = ''; layout(); paint(); }, 330);   // card nearly home: the other card slides back over it
+    setTimeout(function () { S.cY.t = 0; S.cX.t = 0; S.cA.t = 0; S.cF.t = 1; kick(); }, 520);   // then the clip slides back onto the paper
+    setTimeout(function () { clearAnims(); S.cY.set(.5, .6); S.cX.set(.5, .6); S.cA.set(.55, .5); leaving = false; layout(); paint(); }, 1300);
   }
   [quote, invoice].forEach(function (c) {
     c.addEventListener('click', function (e) { e.preventDefault(); go(c); });   // keyboard and taps both arrive here
-    c.addEventListener('focus', function () { if (!down) { active = c; targets(); } });
+    c.addEventListener('focus', function () {   // keyboard only: a tap also focuses the card
+      var kb = true; try { kb = c.matches(':focus-visible'); } catch (e) {}
+      if (!down && !leaving && kb) { active = c; targets(); }
+    });
     c.addEventListener('blur', function () { if (!down) { active = null; targets(); } });
   });
   var suppressClick = false;
@@ -298,12 +356,18 @@
   phone.addEventListener('pointercancel', function () { down = null; active = null; S.hY.t = 0; S.cF.t = 1; targets(); });
   phone.addEventListener('pointerleave', function (e) { if (!down && e.pointerType === 'mouse') { active = null; targets(); } });
   // coming back from a quote or invoice: cards at rest
-  window.addEventListener('pageshow', function () { leaving = false; down = null; active = null; targets(); });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    clearAnims(); leaving = false; down = null; active = null; S.cY.t = 0; S.cX.t = 0; layout(); targets();
+  });
 
-  if (window.ResizeObserver) new ResizeObserver(function () { layout(); paint(); }).observe(phone);
-  else window.addEventListener('resize', function () { layout(); paint(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!leaving) { layout(); paint(); } }).observe(phone);
+  else window.addEventListener('resize', function () { if (!leaving) { layout(); paint(); } });
   layout(); paint();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); paint(); });
+  var back = null; try { back = sessionStorage.getItem('hd-return'); sessionStorage.removeItem('hd-return'); } catch (e) {}
+  if (back) comeBack(back);
+  document.documentElement.classList.remove('returning');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!leaving) { layout(); paint(); } });
 })();
 </script>
 </body>
