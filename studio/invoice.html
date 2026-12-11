@@ -212,6 +212,23 @@
   .t-foot { position: absolute; left: 69pt; right: 68pt; top: 800pt; display: flex; justify-content: space-between; font-size: 6.2pt; line-height: 9pt; font-weight: 300; }
   @media print { .page2 { margin-top: 0 !important; break-before: page; page-break-before: always; } .page { break-after: auto !important; } }
 
+  /* New invoice: blank, or from a saved quote */
+  .nq-back { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+  .nq { width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto; background: var(--d-card); color: var(--d-text); border-radius: 20px 20px 0 0;
+    padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(16px, env(safe-area-inset-left, 0px)); font-family: var(--font); display: grid; gap: 12px; }
+  @media (min-width: 761px) { .nq-back { align-items: center; } .nq { border-radius: 20px; } }
+  .nq h2 { margin: 0; font-size: 20px; }
+  .nq h3 { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d-soft); }
+  .nq p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--d-soft); }
+  .nq button { font: 700 15px var(--font); border-radius: 999px; padding: 13px 16px; cursor: pointer; border: 1px solid var(--d-text); background: transparent; color: var(--d-text); }
+  .nq button.fill { background: var(--d-text); color: #000; }
+  .nq-q { background: var(--d-field); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+  .nq-q b { font-size: 16px; }
+  .nq-q span { display: block; font-size: 13px; color: var(--d-soft); margin-top: 2px; }
+  .nq-q .nq-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nq-q .nq-btns button { padding: 11px 10px; font-size: 14px; }
+  .nq-q .nq-btns button small { display: block; font-weight: 400; font-size: 12px; opacity: .8; margin-top: 2px; }
+
   /* ---------- Dark mode (app screens only: the quote/invoice sheet and its PDF stay white) ---------- */
   :root { --d-bg: #0F0F0F; --d-card: #1C1C1E; --d-field: #2C2C2E; --d-line: #333336; --d-text: #F5F5F7; --d-soft: #A1A1A6; color-scheme: dark; }
   html, body { background: var(--d-bg); }
@@ -265,6 +282,7 @@
   <div class="btns">
     <button class="btn" id="addLine" type="button">Add line</button>
     <button class="btn" id="newInv" type="button">New invoice</button>
+    <button class="btn" id="fromQuote" type="button">From a quote</button>
     <button class="btn primary" id="savePdf" type="button">Save as PDF</button>
     <span id="status" role="status" aria-live="polite" style="align-self:center;font-size:12px;color:var(--ui-soft)"></span>
   </div>
@@ -791,7 +809,7 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
   function rememberEntries() {
     var n = text(field('clientName')), co = text(field('clientCompany'));
     if (n || co) upsert('client', { name: n, company: co });
-    readRows().reverse().forEach(function (r) { if (r.d) upsert('item', { d: r.d, q: r.q, c: r.c }); });
+    readRows().reverse().forEach(function (r) { if (r.d && !/^(50% deposit for Quote|Less deposit paid)/.test(r.d)) upsert('item', { d: r.d, q: r.q, c: r.c }); });
     var rf = text(field('ref'));
     if (rf) upsert('ref', { v: rf });
     persistSaved();
@@ -1061,7 +1079,8 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
       setRows(rows); changed(); renderItems(); totals();
     });
     $('m-add').addEventListener('click', function () { var rows = formRows(); rows.push({}); setRows(rows); changed(); renderItems(true); totals(); });
-    $('m-new').addEventListener('click', function () { document.getElementById('newInv').click(); window.scrollTo(0, 0); });
+    $('m-new').addEventListener('click', function () { if (window.__newInvoiceChooser) window.__newInvoiceChooser(); else { document.getElementById('newInv').click(); window.scrollTo(0, 0); } });
+    window.__mobileRefresh = function () { setTimeout(refresh, 0); };
     document.getElementById('newInv').addEventListener('click', function () { setTimeout(refresh, 0); });
     $('m-save').addEventListener('click', function () { window.__sharePdf(); setTimeout(lists, 300); });
     $('m-preview').addEventListener('click', function () {
@@ -1188,6 +1207,76 @@ var PDFDATA = {"fonts":[{"map":{"32":1,"33":2,"34":3,"35":4,"36":5,"37":6,"38":7
     });
   }
   document.getElementById('newInv').addEventListener('click', function () { applyMyDetails(true); save(); });
+
+  // ===== New invoice: blank, or a deposit / final balance invoice made from a saved quote =====
+  (function () {
+    var QUOTES_KEY = 'hd-quotes-v1', LINK_KEY = 'hd-invoice-link';
+    var newBtn = document.getElementById('newInv');
+    function quotes() { try { return JSON.parse(localStorage.getItem(QUOTES_KEY) || '[]') || []; } catch (e) { return []; } }
+    function cash(c) { return '$' + money(c, true); }
+    function plain(c) { return money(c, false); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function setLink(v) { try { if (v) localStorage.setItem(LINK_KEY, JSON.stringify(v)); else localStorage.removeItem(LINK_KEY); } catch (e) {} }
+
+    function make(q, kind) {
+      newBtn.click();   // next number, today's date, your bank details, empty client
+      setText(field('clientName'), q.name || ''); setText(field('clientCompany'), q.company || '');
+      if (kind === 'deposit') {
+        setRows([{ d: '50% deposit for Quote #' + q.no, q: '1', c: plain(q.deposit) }]);
+      } else {
+        var rows = (q.rows || []).map(function (r) { return { d: r.d, q: r.q, c: r.c }; });
+        rows.push({ d: 'Less deposit paid' + (q.depInv ? ' (Invoice #' + q.depInv + ')' : ''), q: '', c: '-' + plain(q.deposit) });
+        setRows(rows);
+      }
+      fnameManual = false;
+      changed();
+      setLink({ quote: q.no, kind: kind });
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (window.__mobileRefresh) window.__mobileRefresh();
+      window.scrollTo(0, 0);
+    }
+
+    function close() { var b = document.querySelector('.nq-back'); if (b) b.remove(); }
+    function open() {
+      close();
+      var list = quotes(), back = document.createElement('div');
+      back.className = 'nq-back';
+      back.innerHTML = '<div class="nq" role="dialog" aria-modal="true" aria-label="New invoice"><h2>New invoice</h2>' +
+        '<button type="button" class="fill" data-blank>Blank invoice</button>' +
+        '<h3>From a quote</h3>' +
+        (list.length ? list.map(function (q, i) {
+          var who = [q.name, q.company].filter(Boolean).join(', ') || 'No client name';
+          return '<div class="nq-q"><div><b>Quote #' + esc(q.no) + ' · ' + esc(cash(q.total)) + '</b><span>' + esc(who) + (q.date ? ' · ' + esc(q.date) : '') + '</span></div>' +
+            '<div class="nq-btns"><button type="button" data-q="' + i + '" data-k="deposit">Deposit<small>' + esc(cash(q.deposit)) + '</small></button>' +
+            '<button type="button" data-q="' + i + '" data-k="final">Final balance<small>' + esc(cash(q.total - q.deposit)) + (q.depInv ? ' · less #' + esc(q.depInv) : '') + '</small></button></div></div>';
+        }).join('') : '<p>Quotes you save or share will show up here, ready to turn into a deposit invoice or a final invoice.</p>') +
+        '<button type="button" data-cancel>Cancel</button></div>';
+      back.addEventListener('click', function (e) {
+        var t = e.target.closest('button');
+        if (e.target === back || (t && t.hasAttribute('data-cancel'))) { close(); return; }
+        if (!t) return;
+        if (t.hasAttribute('data-blank')) { close(); newBtn.click(); setLink(null); if (window.__mobileRefresh) window.__mobileRefresh(); window.scrollTo(0, 0); return; }
+        if (t.dataset.q != null) { var q = list[+t.dataset.q]; close(); if (q) make(q, t.dataset.k); }
+      });
+      document.body.appendChild(back);
+      var first = back.querySelector('button'); if (first) first.focus();
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    window.__newInvoiceChooser = open;
+    window.__makeFromQuote = function (no, kind) { var q = quotes().filter(function (x) { return x.no === String(no); })[0]; if (q) make(q, kind); };
+    newBtn.addEventListener('click', function () { setLink(null); });   // a plain new invoice isn't a deposit
+    var fq = document.getElementById('fromQuote'); if (fq) fq.addEventListener('click', open);
+
+    // once a deposit invoice is saved or shared, the quote remembers its number for the final invoice
+    new MutationObserver(function () {
+      if (!/^(Saved|Shared) /.test(statusEl.textContent)) return;
+      var link = null; try { link = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (e) {}
+      if (!link || link.kind !== 'deposit') return;
+      var list = quotes(), no = text(field('invNo'));
+      list.forEach(function (q) { if (q.no === link.quote) q.depInv = no; });
+      try { localStorage.setItem(QUOTES_KEY, JSON.stringify(list)); } catch (e) {}
+    }).observe(statusEl, { childList: true, characterData: true, subtree: true });
+  })();
 
   // ----- Start up -----
   page.querySelectorAll('[data-key]').forEach(makeEditable);
