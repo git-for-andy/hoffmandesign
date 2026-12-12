@@ -55,7 +55,7 @@ collections:
                 required: false
                 label_singular: "item"
                 field: { label: "Item", name: "item", widget: "string" }
-              - { label: "Main image", name: "hero", widget: "image", hint: "Shown at the top of the project page." }
+              - { label: "Main image", name: "hero", widget: "image", hint: "Shown at the top of the project page. Also add it to the images below to put it in the home page stack." }
               - label: "Gallery images"
                 name: "images"
                 widget: "list"

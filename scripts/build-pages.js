@@ -35,7 +35,7 @@ for (const f of fs.readdirSync(outDir)) if (f.endsWith('.html')) fs.unlinkSync(p
 projects.forEach((p, i) => {
   const prev = projects[i - 1], next = projects[i + 1];
   const url = `${SITE}/work/${p.slug}`;
-  const images = (p.images || []).filter(Boolean);
+  const images = (p.images || []).filter((s) => s && s !== p.hero);   // the main image is already at the top
   const paragraphs = (p.paragraphs || []).filter(Boolean);
   const deliverables = (p.deliverables || []).filter(Boolean);
   const alt = (k) => `${esc(p.title)} branding by Hoffman Design${k ? ', image ' + k : ''}`;

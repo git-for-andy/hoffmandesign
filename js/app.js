@@ -341,7 +341,7 @@ window.whenContent(function () {
       ? '<div class="project-meta"><h3 class="label">What we created</h3><ul class="deliverables">' +
         p.deliverables.map(function (d) { return '<li><span class="pt">' + esc(d) + '</span></li>'; }).join('') + '</ul></div>'
       : '';
-    var gallery = p.images.map(function (src, i) {
+    var gallery = p.images.filter(function (s) { return s && s !== p.hero; }).map(function (src, i) {   // the main image is already at the top
       return '<figure><img src="' + esc(src) + '" alt="' + esc(p.title) + ' branding by Hoffman Design, image ' + (i + 1) + '" loading="lazy" decoding="async"></figure>';
     }).join('');
     view.innerHTML =

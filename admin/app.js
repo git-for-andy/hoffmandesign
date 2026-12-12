@@ -331,7 +331,7 @@
       '<div class="group" data-i="' + i + '"><button type="button" class="block w-full text-left" data-act="open-project" data-i="' + i + '">' +
       '<div class="tile relative aspect-[4/5] rounded-2xl overflow-hidden bg-base-300 shadow-sm group-hover:shadow-md transition">' + (p.hero ? '<img src="' + esc(src(p.hero)) + '" alt="" draggable="false" loading="lazy">' : '<div class="w-full h-full flex items-center justify-center text-base-content/40">' + icon.photo + '</div>') +
       (projectEdited(p) ? '<span class="badge badge-primary badge-sm absolute top-2.5 left-2.5 font-semibold">Edited</span>' : '') + '</div>' +
-      '<div class="pt-2.5 px-0.5"><div class="font-bold text-[15px] leading-tight truncate">' + esc(p.title || 'Untitled project') + '</div><div class="text-[13px] text-base-content/55 mt-0.5">' + plural((p.images || []).filter(Boolean).length + (p.hero ? 1 : 0), 'photo') + '</div></div></button></div>').join('');
+      '<div class="pt-2.5 px-0.5"><div class="font-bold text-[15px] leading-tight truncate">' + esc(p.title || 'Untitled project') + '</div><div class="text-[13px] text-base-content/55 mt-0.5">' + plural(new Set((p.images || []).concat(p.hero || []).filter(Boolean)).size, 'photo') + '</div></div></button></div>').join('');
     return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Portfolio</h1>' +
       '<p class="text-[15px] text-base-content/60 mt-1">' + plural(list.length, 'project') + ' · drag to change the order</p></div>' +
       '<button class="btn btn-primary gap-1.5 shrink-0" data-act="add-project">' + icon.plus + '<span class="hidden sm:inline">Add project</span><span class="sm:hidden">Add</span></button></div>' +
@@ -343,6 +343,7 @@
     const base = 'projects.projects.' + i;
     const gallery = (p.images || []).map((img, j) =>
       '<div class="relative" data-j="' + j + '"><button type="button" class="tile block w-full aspect-square rounded-2xl overflow-hidden bg-base-200" data-act="img-pick" data-path="' + base + '.images.' + j + '" aria-label="Change photo ' + (j + 1) + '"><img src="' + esc(src(img)) + '" alt="" draggable="false" loading="lazy"></button>' +
+      (img && img === p.hero ? '<span class="badge badge-primary badge-sm absolute bottom-2 left-2 shadow pointer-events-none">Main image</span>' : '') +
       '<button type="button" class="btn btn-circle btn-xs absolute top-2 right-2 bg-white/95 border-0 shadow hover:bg-white hover:text-error" data-act="list-remove" data-path="' + base + '.images" data-i="' + j + '" aria-label="Remove photo ' + (j + 1) + '">' + icon.x + '</button></div>').join('');
     const addTile = '<button type="button" class="aspect-square rounded-2xl border-2 border-dashed border-base-300 flex flex-col items-center justify-center gap-1.5 text-base-content/55 hover:border-primary hover:text-primary" data-act="img-add" data-path="' + base + '.images">' + icon.plus + '<span class="text-sm font-semibold">Add photos</span></button>';
     return '<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5 break-words">' + esc(p.title || 'New project') + '</h1><div class="flex flex-col gap-4">' +
@@ -352,10 +353,10 @@
           'Lowercase words joined by hyphens. It becomes the project’s link, so avoid changing it once the project is live.') +
         field('Short summary', area(base + '.summary', 3), 'Shown on the home page.')) +
       card('Photos',
-        field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page.') +
+        field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. It’s also added to the gallery below, so you can choose where it sits in the home page stack.') +
         '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +
         '<div id="sort-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3">' + gallery + addTile + '</div>' +
-        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder; the home page stack shows them in this order.</p></div>') +
+        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder: the home page stack shows them in this order, and the project page shows them below the main image.</p></div>') +
       card('Project page text', textList(base + '.paragraphs', 'paragraph', true), 'Each box is one paragraph.') +
       card('What we created', textList(base + '.deliverables', 'item', false), 'Optional. Shown as a list on the project page.') +
       '<div class="flex justify-center pt-2 pb-4"><button class="btn btn-ghost text-error" data-act="delete-project" data-i="' + i + '">Delete this project</button></div></div>';
@@ -494,6 +495,21 @@
     uploads[path] = { dataUrl, base64: dataUrl.split(',')[1] };
     return path;
   }
+  // the main image also sits in the gallery, so its place in the home page stack can be chosen:
+  // setting a new main image swaps it in where the old one was (or adds it first),
+  // and changing the gallery photo that is the main image changes the main image too
+  function linkMain(path, oldV, newV) {
+    const m = path.match(/^projects\.projects\.(\d+)\.(hero|images\.(\d+))$/);
+    if (!m || !newV) return;
+    const p = data.projects.projects[+m[1]];
+    p.images = p.images || [];
+    if (m[2] === 'hero') {
+      const at = oldV ? p.images.indexOf(oldV) : -1;
+      if (at >= 0) p.images[at] = newV;
+      else if (p.images.indexOf(newV) < 0) p.images.unshift(newV);
+    } else if (oldV && oldV === p.hero) p.hero = newV;
+  }
+
   function pickFiles(multiple, done) {
     const f = document.createElement('input');
     f.type = 'file'; f.accept = 'image/*'; f.multiple = !!multiple;
@@ -606,7 +622,7 @@
     else if (act === 'confirm-delete') { data.projects.projects.splice(i, 1); closeModal(); view.project = null; render(); toast('Project deleted. Publish to make it final.'); }
     else if (act === 'list-add') { const arr = get(path) || []; arr.push(''); set(path, arr); render(true); const boxes = app.querySelectorAll('[data-path^="' + path + '."]'); const last = boxes[boxes.length - 1]; if (last) last.focus(); }
     else if (act === 'list-remove') { get(path).splice(i, 1); render(true); }
-    else if (act === 'img-pick') pickFiles(false, (ps) => { set(path, ps[0]); render(true); });
+    else if (act === 'img-pick') pickFiles(false, (ps) => { const old = get(path); set(path, ps[0]); linkMain(path, old, ps[0]); render(true); });
     else if (act === 'img-clear') { set(path, ''); render(true); }
     else if (act === 'img-add') pickFiles(true, (ps) => { const arr = get(path) || []; arr.push(...ps); set(path, arr); render(true); toast(plural(ps.length, 'photo') + ' added'); });
     else if (act === 'publish') publishSheet();
