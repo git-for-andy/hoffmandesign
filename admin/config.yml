@@ -55,12 +55,12 @@ collections:
                 required: false
                 label_singular: "item"
                 field: { label: "Item", name: "item", widget: "string" }
-              - { label: "Main image", name: "hero", widget: "image", hint: "Shown first in the stack and at the top of the project page." }
+              - { label: "Main image", name: "hero", widget: "image", hint: "Shown at the top of the project page." }
               - label: "Gallery images"
                 name: "images"
                 widget: "list"
                 label_singular: "image"
-                hint: "Drag to reorder. The first few also appear in the home page stack."
+                hint: "Drag to reorder. The home page stack shows them in this order."
                 field: { label: "Image", name: "image", widget: "image" }
 
       - name: "site"

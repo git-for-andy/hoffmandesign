@@ -325,7 +325,7 @@ window.whenContent(function () {
         '<a class="project-link" href="/work/' + esc(p.slug) + '">View project</a>' +
         '</div><div class="project-fan"></div>';
       list.appendChild(row);
-      var imgs = [p.hero].concat(p.images.filter(function (s) { return s !== p.hero; }));   // every image the project has
+      var imgs = p.images.length ? p.images.slice() : [p.hero];   // the gallery, in the order set in the editor (the main image is only for the project page)
       Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
         return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '/work/' + p.slug };
       }), opt);

@@ -335,10 +335,10 @@
           'Lowercase words joined by hyphens. It becomes the project’s link, so avoid changing it once the project is live.') +
         field('Short summary', area(base + '.summary', 3), 'Shown on the home page.')) +
       card('Photos',
-        field('Main image', imageField(base + '.hero'), 'Shown first in the stack and at the top of the project page.') +
+        field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page.') +
         '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +
         '<div id="sort-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3">' + gallery + addTile + '</div>' +
-        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder; the first few also appear in the home page stack.</p></div>') +
+        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder; the home page stack shows them in this order.</p></div>') +
       card('Project page text', textList(base + '.paragraphs', 'paragraph', true), 'Each box is one paragraph.') +
       card('What we created', textList(base + '.deliverables', 'item', false), 'Optional. Shown as a list on the project page.') +
       '<div class="flex justify-center pt-2 pb-4"><button class="btn btn-ghost text-error" data-act="delete-project" data-i="' + i + '">Delete this project</button></div></div>';
