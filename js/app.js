@@ -376,7 +376,7 @@ window.whenContent(function () {
   };
   Array.prototype.forEach.call(document.querySelectorAll('section'), function (sec) {
     if (!sec.querySelector('.sec-body')) return;
-    setSection(sec, false);
+    setSection(sec, sec.hasAttribute('data-open'));   // closed to start, unless the section is marked data-open (Kind words)
     sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); });
   });
 
