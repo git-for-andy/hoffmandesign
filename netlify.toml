@@ -14,6 +14,13 @@
 [functions]
   directory = "netlify/functions"
 
+# Netlify's default address forwards to the real domain (deploy previews use other addresses, so they still work)
+[[redirects]]
+  from = "https://hoffmandesign.netlify.app/*"
+  to = "https://hoffmandesign.com.au/:splat"
+  status = 301
+  force = true
+
 # The site is published from the repository root, so keep the function's source code from being served as a page
 [[redirects]]
   from = "/netlify/*"
