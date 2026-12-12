@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-AU" data-theme="hoffman">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0A0A0A">
+  <title>Hoffman Design · Editor</title>
+  <!-- the editor's tab icon is the reverse of the site's (purple ring and H on white), so the two tabs are easy to tell apart -->
+  <link rel="icon" href="/admin/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/admin/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- built from admin/src (Tailwind + daisyUI); see admin-new/src/README.md -->
+  <link rel="stylesheet" href="/admin-new/editor.css">
+</head>
+<body class="bg-base-200 font-sans">
+  <!-- Hoffman Design's own content editor. It edits the files in /content and commits them to GitHub;
+       Netlify then republishes the site. On trial: the current editor (Decap CMS) is still at /admin/. -->
+  <div id="app" class="min-h-screen">
+    <p class="p-6 text-base">Loading your editor…</p>
+  </div>
+  <dialog id="modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box rounded-t-3xl sm:rounded-3xl" id="modal-box"></div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+  <div id="toasts" class="toast toast-top toast-center z-50"></div>
+  <script src="/admin-new/vendor/Sortable.min.js"></script>
+  <script src="/admin-new/app.js"></script>
+</body>
+</html>

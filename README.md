@@ -12,6 +12,7 @@ A static website with a built-in content editor (Decap CMS). There's no build st
 | Project images | `assets/work/<project>/` |
 | Images uploaded in the editor | `assets/uploads/` |
 | Editor settings | `admin/config.yml` |
+| New editor, on trial (publishes to the same content files) | `admin-new/` (styles: `admin-new/src`) |
 | Design and behaviour | `css/`, `js/`, `index.html` |
 
 You don't need to touch the content files by hand. Edit them at `/admin` once the site is live.
