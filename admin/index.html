@@ -1,16 +1,35 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en-AU" data-theme="hoffman">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Hoffman Design · Content</title>
-  <!-- the editor's tab icon is the reverse of the site's (purple ring and H on white), so the two tabs are easy to tell apart -->
+  <meta name="theme-color" content="#0A0A0A">
+  <title>Hoffman Design · Editor</title>
+  <!-- the editor's icon is the site's logo with a pen badge. The tab icon switches with light/dark mode;
+       the home screen icon (apple-touch-icon) is the dark version, since saved icons can't switch -->
   <link rel="icon" href="/admin/favicon-32.png" sizes="32x32">
   <link rel="icon" href="/admin/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/admin/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Editor">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- built from admin/src (Tailwind + daisyUI); see admin/src/README.md -->
+  <link rel="stylesheet" href="/admin/editor.css">
 </head>
-<body>
-  <!-- Decap CMS: edits the files in /content and commits them to GitHub; Netlify then republishes the site -->
-  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+<body class="bg-base-200 font-sans">
+  <!-- Hoffman Design's own content editor. It edits the files in /content and commits them to GitHub;
+       Netlify then republishes the site. The old editor (Decap CMS) is kept as a backup at /admin-old/. -->
+  <div id="app" class="min-h-screen">
+    <p class="p-6 text-base">Loading your editor…</p>
+  </div>
+  <dialog id="modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box rounded-t-3xl sm:rounded-3xl" id="modal-box"></div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+  <div id="toasts" class="toast toast-top toast-center z-50"></div>
+  <script src="/admin/vendor/Sortable.min.js"></script>
+  <script src="/admin/app.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# Decap CMS settings. Open the editor at https://YOUR-SITE/admin
+# Decap CMS settings. Backup editor: open it at https://YOUR-SITE/admin-old (the main editor is /admin)
 #
 # Login: GitHub, through Netlify.
 # then in Netlify add a GitHub OAuth app (Site configuration > Access & security > OAuth).
@@ -8,7 +8,7 @@ backend:
   branch: main
 
 # For trying the editor on your own computer: run `npx decap-server` in this folder,
-# serve the site (for example `npx serve .`), then open /admin. No login needed locally.
+# serve the site (for example `npx serve .`), then open /admin-old. No login needed locally.
 local_backend: true
 
 site_url: https://hoffmandesign.com.au

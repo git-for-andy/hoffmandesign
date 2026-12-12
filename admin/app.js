@@ -3,7 +3,7 @@
    - Reads content/projects.json, content/site.json and content/brief.json from the repository.
    - Publish = one commit with every changed file and new photo, straight to the main branch.
      Netlify then rebuilds the site (project pages and sitemap included) in about a minute.
-   Plain JavaScript, no build step except the stylesheet (admin-new/src). */
+   Plain JavaScript, no build step except the stylesheet (admin/src). */
 {
   const REPO = 'git-for-andy/hoffmandesign';
   const BRANCH = 'main';
@@ -197,7 +197,7 @@
 
   function loginScreen(msg) {
     app.innerHTML = '<div class="min-h-screen bg-neutral text-neutral-content flex flex-col items-center justify-center gutter py-12">' +
-      '<img src="/admin-new/logo-white.svg" alt="Hoffman Design" class="h-8 w-auto mb-10">' +
+      '<img src="/admin/logo-white.svg" alt="Hoffman Design" class="h-8 w-auto mb-10">' +
       '<div class="card bg-base-100 text-base-content w-full max-w-sm rounded-3xl shadow-xl"><div class="card-body p-7 gap-4 items-center text-center">' +
       '<h1 class="text-2xl font-extrabold tracking-tight">Website editor</h1>' +
       '<p class="text-[15px] text-base-content/65">Log in with the GitHub account that looks after hoffmandesign.com.au.</p>' +
@@ -287,14 +287,14 @@
     let left;
     if (view.project != null) left = '<button class="btn btn-ghost btn-sm text-white px-2 -ml-2 gap-1" data-act="back">' + icon.back + 'Portfolio</button>';
     else if (view.step != null) left = '<button class="btn btn-ghost btn-sm text-white px-2 -ml-2 gap-1" data-act="back">' + icon.back + 'Questions</button>';
-    else left = '<img src="/admin-new/logo-white.svg" alt="Hoffman Design" class="h-6 w-auto">';
+    else left = '<img src="/admin/logo-white.svg" alt="Hoffman Design" class="h-6 w-auto">';
     const tabs = [['portfolio', 'Portfolio'], ['site', 'Page text'], ['brief', 'Brief questions']].map(([k, l]) =>
       '<button class="tab h-9 text-[15px] font-semibold ' + (view.tab === k ? 'tab-active !bg-white !text-black' : 'text-white/70') + '" data-act="tab" data-tab="' + k + '">' + l + '</button>').join('');
     const menu = '<div class="dropdown dropdown-end"><div tabindex="0" role="button" class="btn btn-ghost btn-circle btn-sm text-white" aria-label="Account">' +
       (user && user.avatar_url ? '<img src="' + esc(user.avatar_url) + '" alt="" class="w-8 h-8 rounded-full">' : icon.user) + '</div>' +
       '<ul tabindex="0" class="dropdown-content menu bg-base-100 text-base-content rounded-2xl z-40 mt-3 w-56 p-2 shadow-lg">' +
       '<li><a href="/" target="_blank" rel="noopener">View website</a></li>' +
-      '<li><a href="/admin/">Current editor</a></li>' +
+      '<li><a href="/admin-old/">Old editor (backup)</a></li>' +
       '<li><button data-act="logout">Log out</button></li></ul></div>';
     return '<header class="sticky top-0 z-30 bg-neutral text-neutral-content safe-top"><div class="navbar min-h-0 h-16 gutter max-w-5xl mx-auto gap-3">' +
       '<div class="flex-1 min-w-0">' + left + '</div>' +
