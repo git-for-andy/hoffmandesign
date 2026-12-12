@@ -1,6 +1,6 @@
 /* Hoffman Design editor.
    - Logs in with GitHub through Netlify (the same login the old Decap editor used).
-   - Reads content/projects.json, content/site.json and content/brief.json from the repository.
+   - Reads content/projects.json, content/site.json, content/brief.json and content/testimonials.json from the repository.
    - Publish = one commit with every changed file and new photo, straight to the main branch.
      Netlify then rebuilds the site (project pages and sitemap included) in about a minute.
    Plain JavaScript, no build step except the stylesheet (admin/src). */
@@ -12,7 +12,7 @@
   const AUTH_ORIGIN = 'https://api.netlify.com';
   const GH = 'https://api.github.com';
   const TOKEN_KEY = 'hd-editor-token';
-  const FILES = { projects: 'content/projects.json', site: 'content/site.json', brief: 'content/brief.json' };
+  const FILES = { projects: 'content/projects.json', site: 'content/site.json', brief: 'content/brief.json', testimonials: 'content/testimonials.json' };
   const UPLOAD_DIR = 'assets/uploads';
   const MAX_EDGE = 2400;                         // new photos are resized to this many pixels on the long edge
 
@@ -21,7 +21,7 @@
   const modalBox = document.getElementById('modal-box');
 
   let token = null, user = null;
-  let data = null;            // { projects: {projects:[...]}, site: {...}, brief: {steps:[...]} }
+  let data = null;            // { projects: {projects:[...]}, site: {...}, brief: {steps:[...]}, testimonials: {title, intro, style, items:[...]} }
   let orig = null;            // JSON text of each part as last loaded or published
   let origText = {};          // JSON text of each whole file as last loaded or published
   let fileSha = {};           // content file -> blob sha it was loaded at (to spot edits made elsewhere)
@@ -30,7 +30,7 @@
   let origOrder = [];
   const uploads = {};         // '/assets/uploads/x.jpg' -> { dataUrl, base64 }
   const fresh = new WeakSet();
-  let view = { tab: 'portfolio', project: null, step: null };
+  let view = { tab: 'portfolio', project: null, step: null, quote: null };
   let busy = false;
 
   /* ---------- helpers ---------- */
@@ -51,6 +51,9 @@
     ask: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4"/></svg>',
     photo: '<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>',
     chev: '<svg viewBox="0 0 24 24" class="w-5 h-5 opacity-40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    quote: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M10 6.5C6.6 7.4 4.5 10 4.5 13.6V18h5.3v-5.3H7.2c.2-2 1.4-3.4 3.3-4zM19.5 6.5c-3.4.9-5.5 3.5-5.5 7.1V18h5.3v-5.3h-2.6c.2-2 1.4-3.4 3.3-4z"/></svg>',
+    up: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     user: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.4-3 4-4.5 7-4.5s5.6 1.5 7 4.5"/></svg>'
   };
 
@@ -111,8 +114,8 @@
     baseline();
   }
   function baseline() {
-    orig = { projects: JSON.stringify(data.projects), site: JSON.stringify(data.site), brief: data.brief.steps.map((s) => JSON.stringify(s)) };
-    origText = { projects: orig.projects, site: orig.site, brief: JSON.stringify(data.brief) };
+    orig = { projects: JSON.stringify(data.projects), site: JSON.stringify(data.site), brief: data.brief.steps.map((s) => JSON.stringify(s)), testimonials: JSON.stringify(data.testimonials) };
+    origText = { projects: orig.projects, site: orig.site, brief: JSON.stringify(data.brief), testimonials: orig.testimonials };
     data.projects.projects.forEach((p) => origProject.set(p, JSON.stringify(p)));
     origOrder = data.projects.projects.slice();
   }
@@ -124,6 +127,10 @@
     out.projects.projects.forEach((p) => { ['paragraphs', 'deliverables', 'images'].forEach((k) => { p[k] = trim(p[k]) || []; }); p.title = String(p.title || '').trim(); p.slug = String(p.slug || '').trim(); });
     out.site.brief_chips = trim(out.site.brief_chips);
     out.brief.steps.forEach((s) => { if ('options' in s) s.options = trim(s.options); });
+    // kind words: tidy spaces, keep blank lines between paragraphs, drop quotes left completely empty
+    const tidy = (v) => String(v || '').replace(/\r/g, '').split(/\n\s*\n/).map((par) => par.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n\n');
+    out.testimonials.items = (out.testimonials.items || []).map((t) => Object.assign(t, { quote: tidy(t.quote), short: tidy(t.short), name: String(t.name || '').trim(), business: String(t.business || '').trim() }))
+      .filter((t) => t.quote || t.name || t.short || t.business);
     return out;
   }
 
@@ -235,6 +242,7 @@
     if (kept.some((p, i) => p !== was[i])) out.push('Project order changed');
     if (JSON.stringify(data.site) !== orig.site) out.push('Page text edited');
     data.brief.steps.forEach((s, i) => { if (JSON.stringify(s) !== orig.brief[i]) out.push('Brief question ' + (i + 1) + ' edited'); });
+    if (JSON.stringify(data.testimonials) !== orig.testimonials) out.push('Kind words edited');
     const photos = Object.keys(uploads).filter((p) => !existingUploads.has(p)).length;
     if (photos) out.push(plural(photos, 'new photo') + ' to upload');
     return out;
@@ -252,6 +260,14 @@
       if (!p.hero) out.push(name + ': add a main image.');
     });
     if (!data.site.about_photo) out.push('Page text: add an About photo.');
+    data.testimonials.items.forEach((t, i) => {
+      const empty = !String(t.quote || '').trim() && !String(t.name || '').trim() && !String(t.short || '').trim() && !String(t.business || '').trim();
+      if (empty) return;   // an untouched new quote is simply left out
+      const who = String(t.name || '').trim() || 'Quote ' + (i + 1);
+      if (!String(t.quote || '').trim()) out.push('Kind words: ' + who + ' has no quote.');
+      if (!String(t.name || '').trim()) out.push('Kind words: quote ' + (i + 1) + ' needs a name.');
+      if ((String(t.quote || '').match(/\*\*/g) || []).length % 2) out.push('Kind words: ' + who + ' has an unpaired ** in the quote.');
+    });
     return out;
   }
 
@@ -287,8 +303,9 @@
     let left;
     if (view.project != null) left = '<button class="btn btn-ghost btn-sm text-white px-2 -ml-2 gap-1" data-act="back">' + icon.back + 'Portfolio</button>';
     else if (view.step != null) left = '<button class="btn btn-ghost btn-sm text-white px-2 -ml-2 gap-1" data-act="back">' + icon.back + 'Questions</button>';
+    else if (view.quote != null) left = '<button class="btn btn-ghost btn-sm text-white px-2 -ml-2 gap-1" data-act="back">' + icon.back + 'Kind words</button>';
     else left = '<img src="/admin/logo-white.svg" alt="Hoffman Design" class="h-6 w-auto">';
-    const tabs = [['portfolio', 'Portfolio'], ['site', 'Page text'], ['brief', 'Brief questions']].map(([k, l]) =>
+    const tabs = [['portfolio', 'Portfolio'], ['site', 'Page text'], ['kind', 'Kind words'], ['brief', 'Brief questions']].map(([k, l]) =>
       '<button class="tab h-9 text-[15px] font-semibold ' + (view.tab === k ? 'tab-active !bg-white !text-black' : 'text-white/70') + '" data-act="tab" data-tab="' + k + '">' + l + '</button>').join('');
     const menu = '<div class="dropdown dropdown-end"><div tabindex="0" role="button" class="btn btn-ghost btn-circle btn-sm text-white" aria-label="Account">' +
       (user && user.avatar_url ? '<img src="' + esc(user.avatar_url) + '" alt="" class="w-8 h-8 rounded-full">' : icon.user) + '</div>' +
@@ -303,7 +320,7 @@
   }
 
   function bottomNav() {
-    const items = [['portfolio', 'Portfolio', icon.grid], ['site', 'Page text', icon.text], ['brief', 'Questions', icon.ask]];
+    const items = [['portfolio', 'Portfolio', icon.grid], ['site', 'Page text', icon.text], ['kind', 'Kind words', icon.quote], ['brief', 'Questions', icon.ask]];
     return '<nav class="btm-nav btm-nav-md md:hidden bg-base-100 border-t border-base-300 safe-bottom h-auto pt-2 z-30">' + items.map(([k, l, ic]) =>
       '<button class="' + (view.tab === k ? 'text-primary' : 'text-base-content/50') + ' bg-transparent border-0" data-act="tab" data-tab="' + k + '">' + ic + '<span class="btm-nav-label text-xs font-semibold mt-0.5">' + l + '</span></button>').join('') + '</nav>';
   }
@@ -372,6 +389,51 @@
     return '<p class="text-sm font-semibold text-primary mb-1">Question ' + (i + 1) + ' of ' + data.brief.steps.length + '</p><h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-5 break-words">' + esc(s.question) + '</h1>' + card('Wording', body);
   }
 
+  /* ---------- Kind words (testimonials) ---------- */
+  const LAYOUTS = [['a', 'Big quote', 'One quote at a time, in big type. Moves on by itself.'],
+    ['b', 'Speech bubbles', 'Tilted chat bubbles you can see all at once.'],
+    ['c', 'Ticker', 'Short lines slide past; click one to read it in full.']];
+  const tmEdited = (t, i) => { try { return JSON.stringify(t) !== JSON.stringify(JSON.parse(orig.testimonials).items[i]); } catch (e) { return true; } };
+  const preview = (s) => String(s || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  function kindList() {
+    const T = data.testimonials; const items = T.items;
+    const rows = items.map((t, i) =>
+      '<div class="flex items-center ' + (i ? 'border-t border-base-200' : '') + '">' +
+      '<button type="button" class="min-w-0 flex-1 text-left flex items-center gap-4 pl-5 pr-2 py-4 hover:bg-base-200/60" data-act="open-quote" data-i="' + i + '">' +
+      '<span class="w-10 h-10 rounded-full bg-secondary text-secondary-content font-bold text-sm flex items-center justify-center shrink-0"><span class="pt">' + esc((String(t.name || '?').trim()[0] || '?').toUpperCase()) + '</span></span>' +
+      '<span class="min-w-0 flex-1"><span class="block font-bold text-[15px] leading-snug">' + esc(t.name || 'New quote') + (tmEdited(t, i) ? ' · <span class="text-primary font-semibold">Edited</span>' : '') + '</span>' +
+      '<span class="block text-[13px] text-base-content/55 font-semibold truncate">' + esc(t.business || '') + '</span>' +
+      '<span class="text-[14px] text-base-content/75 leading-snug mt-1 line-clamp-2">“' + esc(preview(t.quote) || '…') + '”</span></span>' + icon.chev + '</button>' +
+      '<div class="flex flex-col gap-1 pr-3 shrink-0"><button type="button" class="btn btn-ghost btn-xs btn-circle" data-act="tm-move" data-i="' + i + '" data-d="-1" aria-label="Move up"' + (i ? '' : ' disabled') + '>' + icon.up + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-xs btn-circle" data-act="tm-move" data-i="' + i + '" data-d="1" aria-label="Move down"' + (i < items.length - 1 ? '' : ' disabled') + '>' + icon.down + '</button></div></div>').join('');
+    const layout = '<div class="grid sm:grid-cols-3 gap-2.5">' + LAYOUTS.map(([k, l, d]) =>
+      '<button type="button" class="text-left rounded-2xl border-2 p-4 ' + (T.style === k ? 'border-primary bg-secondary' : 'border-base-300 hover:border-primary/50') + '" data-act="tm-style" data-style="' + k + '" aria-pressed="' + (T.style === k) + '">' +
+      '<span class="block font-bold text-[15px]">' + l + '</span><span class="block text-[13px] text-base-content/60 leading-snug mt-1">' + d + '</span></button>').join('') + '</div>';
+    return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Kind words</h1>' +
+      '<p class="text-[15px] text-base-content/60 mt-1">' + plural(items.length, 'quote') + ' · shown in this order</p></div>' +
+      '<button class="btn btn-primary gap-1.5 shrink-0" data-act="add-quote">' + icon.plus + '<span class="hidden sm:inline">Add quote</span><span class="sm:hidden">Add</span></button></div>' +
+      '<div class="flex flex-col gap-4">' +
+      (items.length ? '<section class="card bg-base-100 shadow-sm rounded-box overflow-hidden">' + rows + '</section>'
+        : '<section class="card bg-base-100 shadow-sm rounded-box"><div class="card-body p-6 text-center text-base-content/60">No quotes yet. The section stays hidden on the website until you add one.</div></section>') +
+      card('Layout', layout, 'How the quotes are shown on the website.') +
+      card('Section text', field('Heading', input('testimonials.title')) + field('Intro', area('testimonials.intro', 2))) + '</div>';
+  }
+  function quote(i) {
+    const t = data.testimonials.items[i]; const base = 'testimonials.items.' + i;
+    const projects = data.projects.projects.filter((p) => p.slug);
+    const sel = '<select class="select select-bordered w-full bg-base-100 focus:select-primary" data-path="' + base + '.project"><option value="">No project</option>' +
+      projects.map((p) => '<option value="' + esc(p.slug) + '"' + (t.project === p.slug ? ' selected' : '') + '>' + esc(p.title || p.slug) + '</option>').join('') + '</select>';
+    return '<p class="text-sm font-semibold text-primary mb-1">Quote ' + (i + 1) + ' of ' + data.testimonials.items.length + '</p><h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-5 break-words">' + esc(t.name || 'New quote') + '</h1><div class="flex flex-col gap-4">' +
+      card('Their words',
+        field('Quote', area(base + '.quote', 8), 'Paste it exactly as the client wrote it. Wrap words in <b>**double stars**</b> to highlight them in purple, e.g. **great communicator**. Leave a blank line to start a new paragraph.') +
+        field('Short version', input(base + '.short', 'e.g. He always delivers on time and within budget.'), 'One line taken from the quote, used by the Ticker layout.')) +
+      card('Who said it',
+        field('Name', input(base + '.name', 'e.g. Maree')) +
+        field('Business and town', input(base + '.business', 'e.g. The Highwire Group, Port Macquarie')) +
+        field('Linked project', sel, 'Optional. Adds a “See the project” link under the quote.')) +
+      '<div class="flex justify-center pt-2 pb-4"><button class="btn btn-ghost text-error" data-act="delete-quote" data-i="' + i + '">Delete this quote</button></div></div>';
+  }
+
   /* ---------- render ---------- */
   function centreText(root) {   // optically centred words on buttons, tabs and badges (same rule as the website)
     root.querySelectorAll('.btn, .tab, .badge').forEach((el) => {
@@ -389,7 +451,9 @@
     let main;
     if (view.project != null) main = project(view.project);
     else if (view.step != null) main = step(view.step);
+    else if (view.quote != null) main = quote(view.quote);
     else if (view.tab === 'site') main = sitePage();
+    else if (view.tab === 'kind') main = kindList();
     else if (view.tab === 'brief') main = briefList();
     else main = portfolio();
     app.innerHTML = topBar() + '<main class="max-w-3xl mx-auto gutter pt-6 pb-28 md:pb-12">' + main + '</main>' + bottomNav();
@@ -501,6 +565,7 @@
       const h = app.querySelector('main h1'); if (h) h.textContent = el.value || 'New project';
     }
     if (path.endsWith('.slug')) fresh.delete(get(path.replace(/\.slug$/, '')));
+    if (/^testimonials\.items\.\d+\.name$/.test(path)) { const h = app.querySelector('main h1'); if (h) h.textContent = el.value || 'New quote'; }
     clearTimeout(barTimer); barTimer = setTimeout(refreshBar, 250);
   });
 
@@ -519,10 +584,19 @@
       else { signOut(); loginScreen(); }
     }
     else if (act === 'do-logout') { closeModal(); Object.keys(uploads).forEach((k) => delete uploads[k]); data = null; signOut(); loginScreen(); }
-    else if (act === 'tab') { view = { tab: b.dataset.tab, project: null, step: null }; render(); }
+    else if (act === 'tab') { view = { tab: b.dataset.tab, project: null, step: null, quote: null }; render(); }
+    else if (act === 'open-quote') { view.quote = i; render(); }
+    else if (act === 'add-quote') {
+      data.testimonials.items.unshift({ quote: '', short: '', name: '', business: '', project: '', sample: false }); view.quote = 0; render();
+      const q = app.querySelector('[data-path="testimonials.items.0.quote"]'); if (q) q.focus();
+    }
+    else if (act === 'tm-move') { const d = +b.dataset.d; const arr = data.testimonials.items; if (arr[i + d]) { move(arr, i, i + d); render(true); } }
+    else if (act === 'tm-style') { data.testimonials.style = b.dataset.style; render(true); }
+    else if (act === 'delete-quote') openModal('<h3 class="text-xl font-bold">Delete ' + esc(data.testimonials.items[i].name ? data.testimonials.items[i].name + '’s quote' : 'this quote') + '?</h3><p class="text-[15px] text-base-content/65 mt-2">It comes off the website when you publish. Until then you can discard the change.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="confirm-delete-quote" data-i="' + i + '">Delete</button></div>');
+    else if (act === 'confirm-delete-quote') { data.testimonials.items.splice(i, 1); closeModal(); view.quote = null; render(); toast('Quote deleted. Publish to make it final.'); }
     else if (act === 'open-project') { view.project = i; render(); }
     else if (act === 'open-step') { view.step = i; render(); }
-    else if (act === 'back') { view.project = null; view.step = null; render(); }
+    else if (act === 'back') { view.project = null; view.step = null; view.quote = null; render(); }
     else if (act === 'add-project') {
       const p = { title: '', slug: '', summary: '', paragraphs: [''], deliverables: [], hero: '', images: [] };
       fresh.add(p); data.projects.projects.unshift(p); view.project = 0; render();
@@ -539,8 +613,8 @@
     else if (act === 'close-modal') closeModal();
     else if (act === 'discard') openModal('<h3 class="text-xl font-bold">Discard all changes?</h3><p class="text-[15px] text-base-content/65 mt-2">Everything goes back to how it is on your website now.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="do-discard">Discard</button></div>');
     else if (act === 'do-discard') {
-      data.projects = JSON.parse(orig.projects); data.site = JSON.parse(orig.site); data.brief.steps = orig.brief.map((s) => JSON.parse(s));
-      Object.keys(uploads).forEach((k) => { if (!existingUploads.has(k)) delete uploads[k]; }); baseline(); closeModal(); view.project = null; view.step = null; render(); toast('Changes discarded');
+      data.projects = JSON.parse(orig.projects); data.site = JSON.parse(orig.site); data.brief.steps = orig.brief.map((s) => JSON.parse(s)); data.testimonials = JSON.parse(orig.testimonials);
+      Object.keys(uploads).forEach((k) => { if (!existingUploads.has(k)) delete uploads[k]; }); baseline(); closeModal(); view.project = null; view.step = null; view.quote = null; render(); toast('Changes discarded');
     }
     else if (act === 'do-publish') doPublish();
   });

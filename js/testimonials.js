@@ -1,5 +1,5 @@
 /* Kind words (testimonials). Content and the chosen layout come from content/testimonials.json,
-   which is edited at /admin under "Testimonials (Kind words)". Layouts: a = big quote,
+   which is edited at /admin on the "Kind words" tab. Layouts: a = big quote,
    b = speech bubbles, c = ticker. window.setTestimonialStyle('a'|'b'|'c') switches on the fly. */
 (function () {
   'use strict';
