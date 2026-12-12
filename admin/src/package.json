@@ -1,0 +1,7 @@
+{
+  "name": "hoffman-editor-styles",
+  "private": true,
+  "description": "Builds admin/editor.css (Tailwind + daisyUI). Run: npm install && npm run build",
+  "scripts": { "build": "tailwindcss -c tailwind.config.js -i input.css -o ../editor.css --minify" },
+  "devDependencies": { "tailwindcss": "3.4.17", "daisyui": "4.12.24" }
+}

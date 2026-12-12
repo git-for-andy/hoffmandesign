@@ -116,6 +116,13 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 }
 .hero > :not(.hero-gl) { position: relative; z-index: 0; }
 .hero-gl { position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; }   /* pinned to the screen; the script moves the torus (see hero-torus.js) */
+/* Where supported, the browser lifts the canvas as part of scrolling: it scrolls with the hero and rises one extra
+   pixel per pixel scrolled (twice the page's speed), so the shape can't stutter against the page. */
+.hero-gl.is-sda {
+  position: absolute; will-change: transform;
+  animation: hero-lift linear both; animation-timeline: scroll(root block); animation-range: 0px var(--lift-range, 1000px);
+}
+@keyframes hero-lift { from { transform: translateY(0); } to { transform: translateY(calc(-1 * var(--lift-range, 1000px))); } }
 
 .hero-intro {
   margin: 0;

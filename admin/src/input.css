@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #F3F2F7; color: #0A0A0A; }
+body { font-family: Epilogue, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.input, .textarea { font-size: 16px; }
+.textarea { line-height: 1.5; }
+.sortable-ghost { opacity: .35; }
+.sortable-chosen { transform: scale(1.02); }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
+.safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+#toasts:empty { display: none; }
+.input, .select { border-radius: 0.875rem; }
+.textarea { border-radius: 1rem; }
+.input-bordered, .textarea-bordered { border-color: #E2E1EA; border-width: 1.5px; }
+/* Optically centred button text, same rule as the website:
+   Epilogue's capitals sit .095em above the middle of a 1em line box, so nudge text down by that. */
+@layer components {
+  .pt { display: inline-block; line-height: 1; position: relative; top: .095em; }
+  .btn, .tab, .badge { line-height: 1; }
+}

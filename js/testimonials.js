@@ -11,8 +11,12 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
-  function rich(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>'); }
-  function plain(s) { return String(s || '').replace(/\*\*/g, ''); }
+  // **words** become a purple highlight; a blank line starts a new paragraph
+  function rich(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>')
+      .replace(/\s*\n\s*\n\s*/g, '<span class="tm-pb"></span>').replace(/\s*\n\s*/g, ' ');
+  }
+  function plain(s) { return String(s || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); }
   function initials(n) {
     var w = String(n || '').replace(/&/g, ' ').split(/\s+/).filter(Boolean);
     return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();
@@ -55,6 +59,7 @@
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
       var box = document.createElement('div'); box.innerHTML = html; var n = 0, out = '';
       Array.prototype.forEach.call(box.childNodes, function (node) {
+        if (node.nodeType === 1 && node.classList.contains('tm-pb')) { out += '<span class="tm-pb"></span>'; return; }
         var isHl = node.nodeType === 1, text = node.textContent;
         text.split(/(\s+)/).forEach(function (w) {
           if (!w) return;
@@ -111,7 +116,7 @@
     // a gentle scatter, the same every visit, like the project fans
     var R = [-3.2, 2.4, -1.6, 2.8, -2.4, 1.8], Y = [0, 46, 14, 30, 0, 52];
     root.innerHTML = (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
-      '<div class="tm-b" tabindex="-1">' + items.map(function (t, k) {
+      '<div class="tm-b' + (items.length < 3 ? ' is-few' : '') + '" tabindex="-1">' + items.map(function (t, k) {
         return '<figure class="tm-b-item' + (k % 3 === 1 ? ' is-purple' : '') + (isLong(t) ? ' is-long' : '') + '" style="--r:' + R[k % R.length] + 'deg;--y:' + Y[k % Y.length] + 'px"><div class="tm-b-move">' +
           '<blockquote class="tm-b-bubble">' + rich(t.quote) + '</blockquote>' +
           '<figcaption class="tm-b-who"><span class="tm-b-face" aria-hidden="true">' + esc(initials(t.name)) + '</span>' +

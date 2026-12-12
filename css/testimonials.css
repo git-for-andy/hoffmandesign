@@ -73,6 +73,9 @@
   box-shadow: 0 28px 50px -30px rgba(0, 0, 0, .55);
 }
 .tm-b-item.is-long { grid-column: span 2; }   /* a long quote gets a wider bubble instead of a tall thin one */
+/* with only one or two quotes they sit side by side, half the width each */
+.tm-b.is-few { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tm-b.is-few .tm-b-item.is-long { grid-column: auto; }
 .tm-b-item.is-purple .tm-b-bubble { background: var(--brand); color: #fff; }
 .tm-b-item.is-purple .tm-b-bubble .hl { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .15em; }
 /* the tail, pointing down to the person */
@@ -143,3 +146,6 @@
   .tm-c-rows { -webkit-mask-image: none; mask-image: none; margin: 0; }
   .tm-b-move { transition: none; }
 }
+
+/* a blank line in a quote starts a new paragraph */
+.tm-pb { display: block; height: .55em; }

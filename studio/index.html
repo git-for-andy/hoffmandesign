@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoffman Studio</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quote &amp; Invoice">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/epilogue-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  try { if (sessionStorage.getItem('hd-return')) document.documentElement.classList.add('returning'); } catch (e) {}
+</script>
+<style>
+  @font-face { font-family: 'Epilogue'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/epilogue-latin.woff2) format('woff2'); }
+  :root { color-scheme: dark; --purple: #625EFF; --R: 44px; --btn: 58px; --font: 'Epilogue', -apple-system, system-ui, 'Helvetica Neue', Arial, sans-serif;
+    --card: #1C1C1E; --field: #2C2C2E; --line: #333336; --soft: #A1A1A6; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; margin: 0; background: #000; }
+  body { color: #fff; font: 16px/1.45 var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .phone { position: relative; width: 100%; max-width: 520px; height: 100%; margin: 0 auto; overflow: hidden; background: #000;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+  /* header */
+  .head { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 12px; will-change: transform;
+    padding: calc(env(safe-area-inset-top, 0px) + 34px) max(20px, env(safe-area-inset-right, 0px)) 0 max(22px, env(safe-area-inset-left, 0px)); }
+  .logo { flex: none; width: 50px; height: 50px; }
+  .head h1 { margin: 0; font-size: clamp(21px, 6.4vw, 26px); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+  .head p { margin: 4px 0 0; font-size: clamp(12px, 3.4vw, 15px); color: #e8e8ea; white-space: nowrap; }
+  .info { position: relative; margin-left: auto; flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: none; color: #fff;
+    font: 700 19px/1 Georgia, serif; font-style: italic; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .info.todo::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--purple); box-shadow: 0 0 0 2px #000; }
+
+  /* cards */
+  .card { position: absolute; left: 0; right: 0; display: block; color: inherit; text-decoration: none; border-radius: var(--R) var(--R) 0 0;
+    transform-origin: 0 0; will-change: transform; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .card .txt { position: absolute; left: 30px; top: 26px; right: calc(var(--btn) + 30px); }
+  .card b { display: block; font-size: 31px; line-height: 1.05; font-weight: 800; letter-spacing: -.025em; }
+  .card span { display: block; margin-top: 5px; font-size: 15.5px; letter-spacing: -.005em; }
+  .arrow { position: absolute; top: calc(var(--R) - var(--btn) / 2); right: calc(var(--R) - var(--btn) / 2); width: var(--btn); height: var(--btn); border-radius: 50%; display: grid; place-items: center; }
+  .arrow svg { width: 28px; height: 28px; }
+  .quote { background: #fff; color: var(--purple); }
+  .quote .arrow { background: var(--purple); color: #fff; }
+  .invoice { background: var(--purple); color: #fff; box-shadow: 0 -1px 0 rgba(255,255,255,.08); }
+  .invoice .arrow { background: #fff; color: var(--purple); }
+  .card .shade { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 18px 40px -10px rgba(0,0,0,.55); opacity: 0; }
+  .clip { position: absolute; pointer-events: none; will-change: transform; overflow: visible; }
+  .clip-hit { cursor: grab; }
+  .tw { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+  .tw > .card, .tw > .head { pointer-events: auto; }
+  html.returning .phone { visibility: hidden; }
+
+  /* Your details sheet (the i button) */
+  .sheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .sheet { position: fixed; z-index: 51; left: 50%; bottom: 0; width: 100%; max-width: 520px; max-height: 88%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    transform: translate(-50%, 104%); transition: transform .5s cubic-bezier(.2, .9, .25, 1); touch-action: pan-y;
+    background: var(--card); border-radius: 26px 26px 0 0; padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px));
+    display: grid; gap: 14px; user-select: text; -webkit-user-select: text; }
+  body.sheet-on .sheet-back { opacity: 1; pointer-events: auto; }
+  body.sheet-on .sheet { transform: translate(-50%, 0); }
+  .grab { justify-self: center; width: 38px; height: 5px; border-radius: 3px; background: #48484A; }
+  .sheet-top { display: flex; align-items: center; justify-content: space-between; }
+  .sheet h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .done { border: 0; background: none; color: #A9A6FF; font: 700 16px var(--font); padding: 8px 4px; cursor: pointer; }
+  form { display: grid; gap: 12px; }
+  label { display: grid; gap: 5px; font-size: 13px; color: var(--soft); }
+  input { font: 400 16px var(--font); color: #fff; background: var(--field); border: 1px solid transparent; border-radius: 12px; padding: 12px; width: 100%; }
+  input:focus { outline: none; border-color: #fff; background: #3A3A3C; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .save { font: 700 16px var(--font); border: 0; border-radius: 999px; padding: 14px; background: #fff; color: #000; cursor: pointer; }
+  .note { margin: 0; font-size: 13px; color: var(--soft); line-height: 1.4; }
+  .ok { color: #A9A6FF; font-weight: 600; font-size: 14px; min-height: 1.2em; }
+  .tip { background: var(--field); border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+  .tip b { display: block; margin-bottom: 4px; }
+  :focus-visible { outline: 3px solid #A9A6FF; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <header class="head">
+    <svg class="logo" viewBox="0 0 77.04 77.04" aria-hidden="true"><circle cx="38.52" cy="38.52" r="35.1" fill="none" stroke="#fff" stroke-width="6.8"/><polygon fill="#fff" points="43.45 34.25 33.58 34.25 33.58 21.96 26.27 21.96 26.27 55.08 33.58 55.08 33.58 42.18 43.45 42.18 43.45 55.08 50.76 55.08 50.76 21.96 43.45 21.96"/></svg>
+    <div><h1>Hoffman Studio</h1><p>Quotes and invoices, on this phone</p></div>
+    <button class="info" id="info" type="button" aria-label="Your details and help" aria-haspopup="dialog">i</button>
+  </header>
+
+  <a class="card quote" id="quote" href="quote.html" aria-label="Quote: make, save or share a quote">
+    <div class="shade"></div>
+    <div class="txt"><b>Quote</b><span>Make, save or share a quote</span></div>
+    <div class="arrow"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14h18M15.5 6.5 23 14l-7.5 7.5"/></svg></div>
+  </a>
+  <a class="card invoice" id="invoice" href="invoice.html" aria-label="Invoice: make, save or share an invoice">
+    <div class="shade"></div>
+    <div class="txt"><b>Invoice</b><span>Make, save or share an invoice</span></div>
+    <div class="arrow"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14h18M15.5 6.5 23 14l-7.5 7.5"/></svg></div>
+  </a>
+
+  <svg class="clip" id="clip" viewBox="0 0 80 250" aria-hidden="true">
+    <defs>
+      <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="250">
+        <stop offset="0" stop-color="#2c3036"/><stop offset=".12" stop-color="#5b626b"/><stop offset=".2" stop-color="#eef2f6"/><stop offset=".27" stop-color="#3d434b"/>
+        <stop offset=".42" stop-color="#1e2227"/><stop offset=".52" stop-color="#a9b1ba"/><stop offset=".6" stop-color="#2a2f35"/>
+        <stop offset=".76" stop-color="#4f565f"/><stop offset=".84" stop-color="#f4f6f9"/><stop offset=".9" stop-color="#3a4048"/><stop offset="1" stop-color="#22262b"/>
+      </linearGradient>
+      <!-- the inner loop is hidden below the paper's top edge, so it looks tucked behind the cards -->
+      <clipPath id="belowEdge" clipPathUnits="userSpaceOnUse"><polygon id="edgePoly" points="-50 60 150 60 150 400 -50 400"/></clipPath>
+      <mask id="frontOnly" maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="400">
+        <rect x="-50" y="-50" width="200" height="400" fill="#fff"/>
+        <path d="M31 70V190a10 10 0 0 0 20 0V40" fill="none" stroke="#000" stroke-width="10.5" clip-path="url(#belowEdge)"/>
+      </mask>
+    </defs>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 5)">
+      <path id="wireShadow" d="M15 62V208a26 26 0 0 0 52 0V72"/>
+      <use href="#wireShadow" stroke="rgba(0,0,0,.1)" stroke-width="11"/>
+      <use href="#wireShadow" stroke="rgba(0,0,0,.16)" stroke-width="6.6"/>
+    </g>
+    <g fill="none" stroke-linecap="butt" stroke-linejoin="round" mask="url(#frontOnly)">
+      <path id="wire" d="M31 78V190a10 10 0 0 0 20 0V40a18 18 0 0 0-36 0V208a26 26 0 0 0 52 0V72"/>
+      <use href="#wire" stroke="#15181c" stroke-width="6.8"/>
+      <use href="#wire" stroke="url(#steel)" stroke-width="5.2"/>
+      <use href="#wire" stroke="#f2f5f8" stroke-width="1.2" transform="translate(-1.2 -.8)"/>
+      <use href="#wire" stroke="#80878f" stroke-width=".8" transform="translate(1.7 1.1)"/>
+    </g>
+    <path class="clip-hit" d="M15 120V208a26 26 0 0 0 52 0V120" fill="none" stroke="transparent" stroke-width="26" stroke-linecap="round" pointer-events="stroke"/>
+    <g fill="none" stroke-linecap="round">
+      <path id="wireEnd" d="M67 73V72"/>
+      <use href="#wireEnd" stroke="#15181c" stroke-width="6.8"/>
+      <use href="#wireEnd" stroke="url(#steel)" stroke-width="5.2"/>
+      <use href="#wireEnd" stroke="#f2f5f8" stroke-width="1.2" transform="translate(-1.2 -.8)"/>
+    </g>
+  </svg>
+</div>
+
+<div class="sheet-back" id="sheetBack"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-top"><h2 id="sheetTitle">Your details</h2><button class="done" id="done" type="button">Done</button></div>
+  <form id="f">
+    <p class="note">Added to every new invoice (bank details) and quote (ABN). Kept only on this phone, never sent anywhere.</p>
+    <label>Account name<input id="acctName" autocomplete="name"></label>
+    <label>Bank<input id="bank"></label>
+    <div class="row"><label>BSB<input id="bsb" inputmode="numeric"></label><label>Account number<input id="acct" inputmode="numeric"></label></div>
+    <label>ABN<input id="abn" inputmode="numeric"></label>
+    <button class="save" type="submit">Save my details</button>
+    <div class="ok" id="ok" role="status"></div>
+  </form>
+  <div class="tip" id="install" hidden><b>Add it to your home screen</b>In Safari or Chrome, tap the Share button, then <strong>Add to Home Screen</strong>. It then opens like an app and works with no internet.</div>
+  <p class="note" id="offline"></p>
+</section>
+
+<script>
+(function () {
+  // ===== Your details (kept only on this phone) =====
+  var KEY = 'hd-my-details', F = ['acctName', 'bank', 'bsb', 'acct', 'abn'], d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  F.forEach(function (k) { document.getElementById(k).value = d[k] || ''; });
+  var info = document.getElementById('info');
+  function badge() { info.classList.toggle('todo', !F.some(function (k) { return d[k]; })); }
+  badge();
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    F.forEach(function (k) { d[k] = document.getElementById(k).value.trim(); });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); document.getElementById('ok').textContent = 'Saved on this phone. New quotes and invoices will use these.'; }
+    catch (er) { document.getElementById('ok').textContent = 'Couldn’t save here. Check you’re not in a private window.'; }
+    badge();
+  });
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (!standalone) document.getElementById('install').hidden = false;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function () { document.getElementById('offline').textContent = 'Ready to work offline.'; }).catch(function () {});
+  }
+  var sheet = document.getElementById('sheet');
+  function openSheet() { document.body.classList.add('sheet-on'); sheet.setAttribute('aria-hidden', 'false'); document.getElementById('ok').textContent = ''; setTimeout(function () { document.getElementById('done').focus(); }, 300); }
+  function closeSheet() { document.body.classList.remove('sheet-on'); sheet.setAttribute('aria-hidden', 'true'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  info.addEventListener('click', openSheet);
+  document.getElementById('done').addEventListener('click', closeSheet);
+  document.getElementById('sheetBack').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  // ===== Card menu: Quote and Invoice held by a paper clip, fanning on their corner =====
+  var head = document.querySelector('.head'), phone = document.getElementById('phone'), quote = document.getElementById('quote'), invoice = document.getElementById('invoice');
+  var clip = document.getElementById('clip'), edgePoly = document.getElementById('edgePoly'), steel = document.getElementById('steel');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // springs with Apple-style settings: response (seconds per swing) and damping (1 = no bounce)
+  function Spring(x, response, damping) { this.x = x; this.v = 0; this.t = x; var w = 2 * Math.PI / response; this.k = w * w; this.c = 2 * (reduce ? 1 : damping) * w; }
+  Spring.prototype.set = function (response, damping) { var w = 2 * Math.PI / response; this.k = w * w; this.c = 2 * (reduce ? 1 : damping) * w; };
+  Spring.prototype.step = function (dt) { var a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * dt; this.x += this.v * dt; };
+  Spring.prototype.rest = function () { return Math.abs(this.x - this.t) < 1e-3 && Math.abs(this.v) < 1e-3; };
+  var S = {
+    qA: new Spring(0, .42, .62), qS: new Spring(1, .32, .7), qL: new Spring(0, .3, 1),
+    iA: new Spring(0, .42, .62), iS: new Spring(1, .32, .7), iL: new Spring(0, .3, 1),
+    cA: new Spring(0, .55, .5), cX: new Spring(0, .5, .6), cY: new Spring(0, .5, .6), cF: new Spring(1, .28, .45), hY: new Spring(0, .45, .72)
+  };
+  var HOLD = { quote: { q: -4.2, i: 1.4, c: -4 }, invoice: { q: -1.2, i: 5.2, c: 4.5 } };
+
+  var L = {};
+  function layout() {
+    var W = phone.clientWidth, H = phone.clientHeight;
+    var hb = head.offsetTop + head.offsetHeight;   // the clip's top loop stays clear of the title
+    var cw = Math.min(118, W * .3, Math.max(84, (H - hb) * .2)), ch = cw * 250 / 80;
+    var qt = Math.max(hb + 14 + ch * .2, Math.round(H * .3)), it = qt + 106;
+    quote.style.top = qt + 'px'; quote.style.height = (H - qt + 120) + 'px';
+    invoice.style.top = it + 'px'; invoice.style.height = (H - it + 120) + 'px';
+    clip.style.width = cw + 'px'; clip.style.height = ch + 'px';
+    L = { W: W, H: H, qt: qt, cw: cw, ch: ch, cx: W * .2, cy: qt - ch * .24 };
+    clip.style.left = L.cx + 'px'; clip.style.top = L.cy + 'px';
+    clip.style.transformOrigin = (cw * .42) + 'px ' + (ch * .24) + 'px';
+  }
+
+  var active = null, down = null, dragging = false, leaving = false;
+  function targets() {
+    var h = active ? HOLD[active.id] : null;
+    S.qA.t = h ? h.q : 0; S.iA.t = h ? h.i : 0; S.cA.t = h ? h.c : 0;
+    S.qL.t = active === quote ? 1 : 0; S.iL.t = active === invoice ? 1 : 0;
+    S.cF.t = active ? 1.015 : 1;
+    S.cX.t = active === invoice ? 3 : active === quote ? -2 : 0;
+    kick();
+  }
+  var raf = 0, last = 0;
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function frame(now) {
+    var dt = Math.min(.034, (now - last) / 1000), k, i, moving = false; last = now;
+    for (k in S) for (i = 0; i < 4; i++) S[k].step(dt / 4);
+    paint();
+    for (k in S) if (!S[k].rest()) { moving = true; break; }
+    raf = moving ? requestAnimationFrame(frame) : 0;
+  }
+  function paint() {
+    head.style.transform = 'translateY(' + S.hY.x + 'px)';
+    quote.style.transform = 'rotate(' + S.qA.x + 'deg) scale(' + S.qS.x + ')';
+    invoice.style.transform = 'rotate(' + S.iA.x + 'deg) scale(' + S.iS.x + ')';
+    quote.firstElementChild.style.opacity = Math.max(0, S.qL.x).toFixed(3);
+    invoice.firstElementChild.style.opacity = Math.max(0, S.iL.x).toFixed(3);
+    // the clip rides on the Quote card's top edge where it grips it
+    var grip = L.cx + L.cw * .42, lift = Math.tan(S.qA.x * Math.PI / 180) * grip;
+    clip.style.transform = 'translate(' + S.cX.x + 'px,' + (S.cY.x + lift) + 'px) rotate(' + (-8 + S.cA.x) + 'deg) scaleY(' + S.cF.x + ')';
+    // where the paper's top edge crosses the clip, in the clip's own drawing units
+    var th = (-8 + S.cA.x) * Math.PI / 180, f = S.cF.x, kk = L.cw / 80, ox = L.cw * .42, oy = L.ch * .24, a = S.qA.x * Math.PI / 180;
+    function toLocal(px, py) {
+      var x = px - L.cx - ox - S.cX.x, y = py - L.cy - oy - lift - S.cY.x, c = Math.cos(-th), sn = Math.sin(-th);
+      return [((x * c - y * sn) + ox) / kk, ((x * sn + y * c) / f + oy) / kk];
+    }
+    var A = toLocal(-400 * Math.cos(a), L.qt - 400 * Math.sin(a)), B = toLocal(900 * Math.cos(a), L.qt + 900 * Math.sin(a));
+    edgePoly.setAttribute('points', [A[0], A[1], B[0], B[1], B[0], 900, A[0], 900].map(function (v) { return v.toFixed(2); }).join(' '));
+    // the light slides along the steel as it turns
+    var g = S.cA.x * 7;
+    steel.setAttribute('x1', g.toFixed(2)); steel.setAttribute('x2', (80 - g).toFixed(2));
+    steel.setAttribute('y1', (g * .6).toFixed(2)); steel.setAttribute('y2', (250 + g * .6).toFixed(2));
+  }
+
+  function clipAngle(e) {
+    var r = phone.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + L.cy + L.ch * .24), e.clientX - (r.left + L.cx + L.cw * .42)) * 180 / Math.PI;
+  }
+  function cardAt(x, y) { var el = document.elementFromPoint(x, y); return el ? el.closest('.card') : null; }
+
+  // ===== Opening a card: the clip is pulled off, the card rises to fill the screen, then the form takes over =====
+  var W = {};
+  [['h', head], ['q', quote], ['i', invoice], ['c', clip]].forEach(function (pair) {
+    var w = document.createElement('div'); w.className = 'tw'; pair[1].parentNode.insertBefore(w, pair[1]); w.appendChild(pair[1]); W[pair[0]] = w;
+  });
+  function springEase(response, damping) {
+    if (!(window.CSS && CSS.supports && CSS.supports('animation-timing-function', 'linear(0, 1)'))) return 'cubic-bezier(.32,.72,0,1)';
+    var w = 2 * Math.PI / response, z = damping, wd = w * Math.sqrt(1 - z * z), pts = [];
+    for (var i = 0; i <= 48; i++) { var t = i / 48 * 1.6; pts.push((1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t))).toFixed(4)); }
+    pts[pts.length - 1] = '1'; return 'linear(' + pts.join(',') + ')';
+  }
+  var SPRING = springEase(.5, .78), OUT = 'cubic-bezier(.3,0,.2,1)', IN = 'cubic-bezier(.55,0,.75,.2)', anims = [];
+  function A(el, frames, opts) { var a = el.animate(frames, Object.assign({ fill: 'both' }, opts)); anims.push(a); return a; }
+  function clearAnims() { anims.forEach(function (a) { a.cancel(); }); anims = []; W.q.style.zIndex = ''; }
+  function clipOff(now) {   // pulled up and off the paper, along the clip's own angle
+    var d = L.ch * .85;
+    S.cY.set(.46, .92); S.cX.set(.46, .92); S.cA.set(.5, .8);
+    S.cY.t = -d; S.cX.t = -d * .14; S.cA.t = 4; S.cF.t = 1.02;
+    if (now) { S.cY.x = S.cY.t; S.cX.x = S.cX.t; S.cA.x = S.cA.t; }
+    kick();
+  }
+  function go(card) {
+    if (leaving) return; leaving = true;
+    var isQ = card === quote, k = isQ ? 'q' : 'i', ko = isQ ? 'i' : 'q', top = parseFloat(card.style.top);
+    active = null; targets(); clipOff(false);
+    A(W.c, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: 150, easing: 'cubic-bezier(.4,0,1,1)' });
+    A(W.h, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0 }], { duration: 360, easing: IN });
+    A(W[ko], [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-40%)', opacity: 0 }], { duration: 380, delay: 60, easing: IN });
+    card.style.height = (L.H + 240) + 'px';
+    if (isQ) setTimeout(function () { W.q.style.zIndex = '2'; }, 300);
+    A(W[k], [{ transform: 'none' }, { transform: 'translateY(' + (-top) + 'px)' }], { duration: 680, delay: 300, easing: SPRING });
+    A(card, [{ borderRadius: getComputedStyle(card).borderTopLeftRadius }, { borderRadius: '0px' }], { duration: 560, delay: 340, easing: OUT });
+    A(card.querySelector('.txt'), [{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 300 });
+    A(card.querySelector('.arrow'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 240, delay: 300 });
+    try { sessionStorage.setItem('hd-open', card.id); } catch (e) {}
+    setTimeout(function () { location.href = card.getAttribute('href'); }, 900);
+  }
+  // coming back from a form: start where the opening finished, and play it in reverse
+  function comeBack(id) {
+    var card = id === 'invoice' ? invoice : quote, isQ = card === quote, k = isQ ? 'q' : 'i', ko = isQ ? 'i' : 'q', top = parseFloat(card.style.top);
+    leaving = true;
+    clipOff(true);
+    card.style.height = (L.H + 240) + 'px';
+    if (isQ) W.q.style.zIndex = '2';
+    A(W[k], [{ transform: 'translateY(' + (-top) + 'px)' }, { transform: 'none' }], { duration: 640, delay: 40, easing: SPRING });
+    A(card, [{ borderRadius: '0px' }, { borderRadius: getComputedStyle(card).borderTopLeftRadius }], { duration: 520, delay: 60, easing: OUT });
+    A(card.querySelector('.txt'), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 260 });
+    A(card.querySelector('.arrow'), [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 260, easing: SPRING });
+    A(W.h, [{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 200, easing: SPRING });
+    A(W[ko], [{ transform: 'translateX(-40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 340, easing: SPRING });
+    A(W.c, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 520, easing: 'ease-out' });
+    setTimeout(function () { W.q.style.zIndex = ''; layout(); paint(); }, 330);   // card nearly home: the other card slides back over it
+    setTimeout(function () { S.cY.t = 0; S.cX.t = 0; S.cA.t = 0; S.cF.t = 1; kick(); }, 520);   // then the clip slides back onto the paper
+    setTimeout(function () { clearAnims(); S.cY.set(.5, .6); S.cX.set(.5, .6); S.cA.set(.55, .5); leaving = false; layout(); paint(); }, 1300);
+  }
+  [quote, invoice].forEach(function (c) {
+    c.addEventListener('click', function (e) { e.preventDefault(); go(c); });   // keyboard and taps both arrive here
+    c.addEventListener('focus', function () {   // keyboard only: a tap also focuses the card
+      var kb = true; try { kb = c.matches(':focus-visible'); } catch (e) {}
+      if (!down && !leaving && kb) { active = c; targets(); }
+    });
+    c.addEventListener('blur', function () { if (!down) { active = null; targets(); } });
+  });
+  var suppressClick = false;
+  document.addEventListener('click', function (e) { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+
+  phone.addEventListener('pointerdown', function (e) {
+    suppressClick = false;
+    if (e.target.closest('.info') || leaving) return;
+    if (e.target.closest('.clip-hit')) { down = { clip: true, a0: clipAngle(e) }; S.cF.t = 1.02; kick(); capture(e); return; }
+    var c = cardAt(e.clientX, e.clientY);
+    if (!c) { down = { x: e.clientX, y: e.clientY, pull: true }; capture(e); return; }
+    down = { x: e.clientX, y: e.clientY, card: c }; dragging = false; active = c; targets(); capture(e);
+  });
+  function capture(e) { try { phone.setPointerCapture(e.pointerId); } catch (er) {} }
+  phone.addEventListener('pointermove', function (e) {
+    if (leaving) return;
+    if (!down) { if (e.pointerType === 'mouse') { var h = cardAt(e.clientX, e.clientY); if (h !== active) { active = h; targets(); } } return; }
+    if (down.clip) { var d2 = clipAngle(e) - down.a0; if (d2 > 180) d2 -= 360; if (d2 < -180) d2 += 360; S.cA.t = 11 * Math.tanh(d2 / 11); kick(); return; }
+    var dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (down.pull) { S.hY.t = dy < 0 ? -70 * Math.tanh(-dy / 110) : 16 * Math.tanh(dy / 70); kick(); return; }
+    if (Math.hypot(dx, dy) > 8) dragging = true;
+    var c = cardAt(e.clientX, e.clientY);
+    if (c && c !== active) { active = c; down.card = c; targets(); }   // thumb slides onto the other card
+  });
+  phone.addEventListener('pointerup', function (e) {
+    if (!down) return;
+    var was = down; down = null;
+    if (was.pull) { S.hY.t = 0; kick(); suppressClick = true; return; }
+    if (was.clip) { S.cA.t = 0; S.cF.t = 1; kick(); suppressClick = true; return; }
+    suppressClick = true;                // the click that follows is handled here
+    if (!dragging && was.card) { go(was.card); return; }   // a tap opens the card
+    active = e.pointerType === 'mouse' ? cardAt(e.clientX, e.clientY) : null; targets();
+  });
+  phone.addEventListener('pointercancel', function () { down = null; active = null; S.hY.t = 0; S.cF.t = 1; targets(); });
+  phone.addEventListener('pointerleave', function (e) { if (!down && e.pointerType === 'mouse') { active = null; targets(); } });
+  // coming back from a quote or invoice: cards at rest
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    clearAnims(); leaving = false; down = null; active = null; S.cY.t = 0; S.cX.t = 0; layout(); targets();
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!leaving) { layout(); paint(); } }).observe(phone);
+  else window.addEventListener('resize', function () { if (!leaving) { layout(); paint(); } });
+  layout(); paint();
+  var back = null; try { back = sessionStorage.getItem('hd-return'); sessionStorage.removeItem('hd-return'); } catch (e) {}
+  if (back) comeBack(back);
+  document.documentElement.classList.remove('returning');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!leaving) { layout(); paint(); } });
+})();
+</script>
+</body>
+</html>

@@ -11,7 +11,8 @@ A static website with a built-in content editor (Decap CMS). There's no build st
 | Design brief questions | `content/brief.json` |
 | Project images | `assets/work/<project>/` |
 | Images uploaded in the editor | `assets/uploads/` |
-| Editor settings | `admin/config.yml` |
+| Editor (Hoffman Design's own) | `admin/` (styles: `admin/src`) |
+| Backup editor (Decap CMS) and its settings | `admin-old/`, `admin-old/config.yml` |
 | Design and behaviour | `css/`, `js/`, `index.html` |
 
 You don't need to touch the content files by hand. Edit them at `/admin` once the site is live.
@@ -21,7 +22,7 @@ You don't need to touch the content files by hand. Edit them at `/admin` once th
 These steps happen during deployment.
 
 1. Put this folder in a GitHub repository.
-2. `admin/config.yml` points at `git-for-andy/hoffmandesign`. Change it there if the repository moves.
+2. `admin/app.js` (and the backup `admin-old/config.yml`) point at `git-for-andy/hoffmandesign`. Change it there if the repository moves.
 3. Connect the repository to Netlify (Add new site → Import from Git). The publish directory is `.`, which `netlify.toml` already sets.
 4. Let Netlify handle the GitHub login for the editor:
    - Create a GitHub OAuth app whose callback URL is `https://api.netlify.com/auth/done`.

@@ -1,0 +1,97 @@
+/* Builds a page for each project at /work/<slug> (work/<slug>.html), plus sitemap.xml.
+   Netlify runs this on every publish (see netlify.toml), so edits made in /admin update the pages too.
+   Run it locally with:  node scripts/build-pages.js
+   No packages needed. The generated files are not kept in git (see .gitignore). */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const SITE = 'https://hoffmandesign.com.au';
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const abs = (src) => (/^https?:/.test(src) ? src : SITE + (src.startsWith('/') ? '' : '/') + src);
+const slugOk = (s) => /^[a-z0-9-]+$/.test(s || '');
+
+// a search-friendly description: the summary, trimmed to about 155 characters at a word break
+function describe(p) {
+  const text = String(p.summary || (p.paragraphs || [])[0] || '').replace(/\s+/g, ' ').trim();
+  if (text.length <= 155) return text;
+  return text.slice(0, 152).replace(/\s+\S*$/, '') + '…';
+}
+
+const template = read('templates/project.html');
+const site = JSON.parse(read('content/site.json'));
+const projects = (JSON.parse(read('content/projects.json')).projects || []).filter((p) => slugOk(p.slug));
+
+const outDir = path.join(ROOT, 'work');
+fs.mkdirSync(outDir, { recursive: true });
+// clear pages from an earlier run (e.g. a project that has since been removed)
+for (const f of fs.readdirSync(outDir)) if (f.endsWith('.html')) fs.unlinkSync(path.join(outDir, f));
+
+projects.forEach((p, i) => {
+  const prev = projects[i - 1], next = projects[i + 1];
+  const url = `${SITE}/work/${p.slug}`;
+  const images = (p.images || []).filter(Boolean);
+  const paragraphs = (p.paragraphs || []).filter(Boolean);
+  const deliverables = (p.deliverables || []).filter(Boolean);
+  const alt = (k) => `${esc(p.title)} branding by Hoffman Design${k ? ', image ' + k : ''}`;
+
+  const content = [
+    `    <div class="p-head"><span class="p-index">${pad(i + 1)} / ${pad(projects.length)}</span>`,
+    `    <h1 class="p-title">${esc(p.title)}</h1></div>`,
+    p.hero ? `    <figure class="p-hero"><img src="${esc(p.hero)}" alt="${alt(0)}"></figure>` : '',
+    `    <div class="p-body"><div class="p-copy">${paragraphs.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`,
+    deliverables.length
+      ? `    <div class="p-meta"><h2>What we created</h2><ul class="deliverables">${deliverables.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>`
+      : '',
+    '    </div>',
+    images.length
+      ? `    <div class="p-gallery">${images.map((src, k) => `<figure><img src="${esc(src)}" alt="${alt(k + 1)}" loading="lazy" decoding="async"></figure>`).join('')}</div>`
+      : '',
+    '    <aside class="p-cta"><h2>Got a project in mind?</h2><a href="/#contact">Start a project <span aria-hidden="true">&rarr;</span></a></aside>',
+    '    <nav class="p-pager" aria-label="Project navigation">' +
+      (prev ? `<a href="/work/${prev.slug}"><span class="dir">&larr; Previous</span><span class="name">${esc(prev.title)}</span></a>` : '<span></span>') +
+      (next ? `<a class="next" href="/work/${next.slug}"><span class="dir">Next &rarr;</span><span class="name">${esc(next.title)}</span></a>` : '<span></span>') +
+      '</nav>'
+  ].filter(Boolean).join('\n');
+
+  const jsonld = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: p.title,
+    headline: `${p.title}: branding by Hoffman Design`,
+    description: describe(p),
+    url,
+    image: [p.hero].concat(images).filter(Boolean).map(abs),
+    creator: { '@type': 'Organization', name: 'Hoffman Design', url: SITE + '/' },
+    keywords: deliverables.join(', ')
+  }).replace(/</g, '\\u003c');
+
+  const fill = {
+    title: esc(`${p.title} · Branding by Hoffman Design`),
+    og_title: esc(`${p.title} · Hoffman Design`),
+    description: esc(describe(p)),
+    url,
+    image: esc(abs(p.hero || '/assets/social/preview.jpg')),
+    jsonld,
+    content,
+    copyright: esc(site.copyright || ''),
+    acknowledgement: esc(site.acknowledgement || '')
+  };
+  const html = template.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in fill ? fill[k] : m));
+  fs.writeFileSync(path.join(outDir, p.slug + '.html'), html);
+});
+
+// sitemap: home, terms and every project page
+const urls = [[SITE + '/', 'monthly'], [SITE + '/terms', 'yearly']]
+  .concat(projects.map((p) => [`${SITE}/work/${p.slug}`, 'monthly']));
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  urls.map(([loc, f]) => `  <url>\n    <loc>${loc}</loc>\n    <changefreq>${f}</changefreq>\n  </url>`).join('\n') +
+  '\n</urlset>\n');
+
+console.log(`Built ${projects.length} project pages and sitemap.xml`);

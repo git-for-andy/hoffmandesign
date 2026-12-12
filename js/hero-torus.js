@@ -1,4 +1,5 @@
-/* Hero torus: a glossy, purple-tinted glass torus turning over the hero text.
+/* Hero shape: a glossy, purple-tinted glass shape turning over the hero text. Each visit picks the torus,
+   a half sphere, or a rounded tetrahedron, cuboid or cylinder at random (see SHAPES below).
    The hero text is painted into the WebGL scene from its exact on-page layout, and a custom
    shader bends that text through the torus (screen-space refraction), tints it with the brand
    colour and adds sharp studio highlights. The HTML text stays in place for screen readers and
@@ -21,6 +22,11 @@ window.whenContent(function () {
   renderer.setClearColor(0x000000, 0);              // transparent: only the torus is drawn, the page text shows through
   var canvas = renderer.domElement;
   canvas.className = 'hero-gl';
+  // Where the browser can move the canvas itself as part of scrolling (CSS scroll-driven animation: Safari 26+,
+  // Chrome, Edge), let it: the shape then rides the page's own scroll and can't stutter, even in iOS momentum
+  // scrolling. Elsewhere the canvas stays pinned and the script moves the shape each frame.
+  var SDA = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+  if (SDA) canvas.classList.add('is-sda');
   canvas.setAttribute('aria-hidden', 'true');
   hero.appendChild(canvas);
 
@@ -107,8 +113,97 @@ window.whenContent(function () {
     ].join('\n')
   });
 
-  var torus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
+  /* The shape. Same glass, same refraction, same spin; only the geometry changes.
+     'torus' (the original) or 'dome': a half sphere with a flat cut face, lying on its side so the
+     flat face swings round to face you and away again as it turns. */
+  var EDGE = 1.36 * 0.12;                            // the rounded-edge radius every shape with edges shares (the half sphere's rim)
+  // A shape with rounded edges: a sharp core grown outward by EDGE in every direction. support(n, out) gives the
+  // core's farthest point in direction n; a finely divided sphere supplies the directions, and each becomes the
+  // surface point facing that way, with an exact normal. Flat faces stay flat; every edge and corner gets the same curve.
+  function rounded(support, tilt) {
+    var geo = new THREE.IcosahedronGeometry(1, 48);
+    var pos = geo.attributes.position, nor = new Float32Array(pos.count * 3), n = new THREE.Vector3(), c = new THREE.Vector3();
+    for (var q = 0; q < pos.count; q++) {
+      n.fromBufferAttribute(pos, q).normalize();
+      support(n, c);
+      pos.setXYZ(q, c.x + EDGE * n.x, c.y + EDGE * n.y, c.z + EDGE * n.z);
+      nor[q * 3] = n.x; nor[q * 3 + 1] = n.y; nor[q * 3 + 2] = n.z;
+    }
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    var m = new THREE.Mesh(geo, glass);
+    if (tilt) m.rotation.set(tilt[0], tilt[1], tilt[2]);
+    var hold = new THREE.Group(); hold.add(m);
+    return hold;
+  }
+  function makeShape(kind) {
+    if (kind === 'dome') {
+      var r = 1.36;                                   // about the same visual size as the torus (outer radius 1.48)
+      var b = EDGE;                                   // the rounded rim where the flat face meets the dome
+      // the dome's profile, turned around its axis: flat base, a rounded rim, then the curve up to the top
+      var cx = Math.sqrt((r - b) * (r - b) - b * b);  // the rim's curve sits snug inside the sphere and on the flat face
+      var a0 = Math.atan2(b, cx);                      // where the rim hands over to the dome
+      var pts = [], i;
+      for (i = 0; i <= 12; i++) pts.push(new THREE.Vector2(cx * i / 12, 0));
+      for (i = 1; i <= 24; i++) { var t = -Math.PI / 2 + (a0 + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(cx + b * Math.cos(t), b + b * Math.sin(t))); }
+      for (i = 1; i <= 64; i++) { var u = a0 + (Math.PI / 2 - a0) * i / 64; pts.push(new THREE.Vector2(r * Math.cos(u), r * Math.sin(u))); }
+      pts[pts.length - 1].x = 0;
+      var g = new THREE.Mesh(new THREE.LatheGeometry(pts, 160), glass);
+      g.rotation.z = Math.PI / 2;                     // lie it on its side: the axis points sideways, so the spin shows the cut face
+      g.position.x = r * 0.375;                       // the half sphere's centre of mass sits 3/8 r from the cut: spin about that
+      var holder = new THREE.Group(); holder.add(g);
+      return holder;
+    }
+    if (kind === 'ellipsoid') {
+      // a smooth glass egg, about 1.45 times as long as it is tall: a wide oval side-on, a circle end-on as it turns
+      var e = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 100), glass);
+      e.scale.set(1.5, 1.04, 1.04);
+      var eh = new THREE.Group(); eh.add(e);
+      return eh;
+    }
+    if (kind === 'tetra') {
+      var k = (1.28 - EDGE) / Math.sqrt(3);            // the sharp core's corners, so it fills about the torus's space
+      var V = [new THREE.Vector3(k, k, k), new THREE.Vector3(k, -k, -k), new THREE.Vector3(-k, k, -k), new THREE.Vector3(-k, -k, k)];
+      return rounded(function (n, out) {
+        var best = V[0], bd = -1e9;
+        for (var j = 0; j < 4; j++) { var d = V[j].dot(n); if (d > bd) { bd = d; best = V[j]; } }
+        out.copy(best);
+      }, [0.3, 0, 0.62]);                              // tipped so a corner and a face both show as it turns
+    }
+    if (kind === 'cuboid') {
+      // a long, flat bar, like a stick of butter
+      var hx = 1.36 - EDGE, hy = 0.36 - EDGE, hz = 0.66 - EDGE;
+      return rounded(function (n, out) { out.set(n.x >= 0 ? hx : -hx, n.y >= 0 ? hy : -hy, n.z >= 0 ? hz : -hz); }, [0.42, 0, 0.12]);
+    }
+    if (kind === 'cylinder') {
+      // a can: a little taller than it is wide
+      var cr = 0.78 - EDGE, ch = 0.94 - EDGE;
+      return rounded(function (n, out) {
+        var l = Math.sqrt(n.x * n.x + n.z * n.z);
+        out.set(l > 1e-6 ? cr * n.x / l : 0, n.y >= 0 ? ch : -ch, l > 1e-6 ? cr * n.z / l : 0);
+      }, [0.38, 0, 0.1]);                              // tipped toward you so the top's oval shows
+    }
+    return new THREE.Mesh(new THREE.TorusGeometry(1, 0.48, 96, 220), glass);
+  }
+  // Each visit gets one of the three shapes at random, never the same one twice in a row for the same visitor.
+  // <html data-hero-shape="torus|dome|tetra|cuboid|cylinder|ellipsoid"> pins one (handy for testing).
+  var SHAPES = ['torus', 'dome', 'tetra', 'cuboid', 'cylinder', 'ellipsoid'];
+  var SHAPE = document.documentElement.getAttribute('data-hero-shape');
+  if (SHAPES.indexOf(SHAPE) < 0) {
+    var last = null;
+    try { last = localStorage.getItem('hd-shape'); } catch (e) {}
+    var pool = SHAPES.filter(function (x) { return x !== last; });
+    SHAPE = pool[Math.floor(Math.random() * pool.length)];
+    try { localStorage.setItem('hd-shape', SHAPE); } catch (e) {}
+  }
+  var torus = makeShape(SHAPE);
   scene.add(torus);
+  // lets a page swap the shape on the fly (used by the preview's switch)
+  window.setHeroShape = function (kind) {
+    var next = makeShape(kind);
+    next.position.copy(torus.position); next.scale.copy(torus.scale); next.rotation.copy(torus.rotation);
+    scene.remove(torus); torus = next; scene.add(torus);
+    render(performance.now());
+  };
 
   var W = 0, H = 0;
 
@@ -175,6 +270,7 @@ window.whenContent(function () {
     if (!W || !H) return;
     renderer.setSize(W, H, false);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    canvas.style.setProperty('--lift-range', H + 'px');   // how far the scroll-driven lift runs (see .hero-gl.is-sda)
     var dpr = renderer.getPixelRatio();
     uniforms.uRes.value.set(W * dpr, H * dpr);
 
@@ -220,6 +316,13 @@ window.whenContent(function () {
   var cy0 = 0, kz = 1;
   function place() {
     var y = Math.max(0, window.scrollY);
+    if (SDA) {
+      // the canvas scrolls with the page and the browser lifts it a further pixel per pixel scrolled:
+      // the shape stays put inside it, and the headline copy is read from the matching offset
+      torus.position.y = (H / 2 - cy0) * kz;
+      uniforms.uScroll.value = -Math.min(y, H) * SPEED * renderer.getPixelRatio();
+      return;
+    }
     var lift = y * (1 + SPEED);                        // the page's own movement plus the extra lift
     torus.position.y = (H / 2 - (cy0 - lift)) * kz;
     uniforms.uScroll.value = y * renderer.getPixelRatio();

@@ -1,4 +1,4 @@
-# Decap CMS settings. Open the editor at https://YOUR-SITE/admin
+# Decap CMS settings. Backup editor: open it at https://YOUR-SITE/admin-old (the main editor is /admin)
 #
 # Login: GitHub, through Netlify.
 # then in Netlify add a GitHub OAuth app (Site configuration > Access & security > OAuth).
@@ -8,7 +8,7 @@ backend:
   branch: main
 
 # For trying the editor on your own computer: run `npx decap-server` in this folder,
-# serve the site (for example `npx serve .`), then open /admin. No login needed locally.
+# serve the site (for example `npx serve .`), then open /admin-old. No login needed locally.
 local_backend: true
 
 site_url: https://hoffmandesign.com.au
@@ -55,12 +55,12 @@ collections:
                 required: false
                 label_singular: "item"
                 field: { label: "Item", name: "item", widget: "string" }
-              - { label: "Main image", name: "hero", widget: "image", hint: "Shown first in the stack and at the top of the project page." }
+              - { label: "Main image", name: "hero", widget: "image", hint: "Shown at the top of the project page." }
               - label: "Gallery images"
                 name: "images"
                 widget: "list"
                 label_singular: "image"
-                hint: "Drag to reorder. The first few also appear in the home page stack."
+                hint: "Drag to reorder. The home page stack shows them in this order."
                 field: { label: "Image", name: "image", widget: "image" }
 
       - name: "site"

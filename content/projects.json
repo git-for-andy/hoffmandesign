@@ -20,7 +20,9 @@
         "/assets/work/studio-3-espresso/02.jpg",
         "/assets/work/studio-3-espresso/03.jpg",
         "/assets/work/studio-3-espresso/04.jpg",
-        "/assets/work/studio-3-espresso/05.jpg"
+        "/assets/uploads/le-cup-saucer-mockup.jpg",
+        "/assets/uploads/le-mug-stack-mockup.jpg",
+        "/assets/uploads/s3-bike.jpg"
       ]
     },
     {
@@ -49,10 +51,13 @@
         "I developed a bold, cohesive logo system for four services, each with its own colour: green for Car Detailing, blue for Express, yellow for Fleet Care and purple for Truck Care. The shared typography and graphic elements keep everything consistent, while the distinct colours give each division its own identity. The result is a flexible branding system that works across the business as it continues to expand."
       ],
       "deliverables": [],
-      "hero": "/assets/work/enhanced-car-detailing/hero.jpg",
+      "hero": "/assets/uploads/enhanced-pen.jpg",
       "images": [
         "/assets/work/enhanced-car-detailing/01.jpg",
-        "/assets/work/enhanced-car-detailing/02.jpg"
+        "/assets/work/enhanced-car-detailing/02.jpg",
+        "/assets/uploads/enhanced-bottle.jpg",
+        "/assets/uploads/enhanced-pen.jpg",
+        "/assets/uploads/enhanced-hangtag.jpg"
       ]
     },
     {
@@ -199,8 +204,8 @@
       ],
       "hero": "/assets/work/redtail-contracting/hero.jpg",
       "images": [
-        "/assets/work/redtail-contracting/01.jpg",
-        "/assets/work/redtail-contracting/02.jpg"
+        "/assets/uploads/redtail1b.png",
+        "/assets/uploads/redtail1c.png"
       ]
     }
   ]
