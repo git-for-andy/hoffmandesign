@@ -35,7 +35,7 @@
 
   /* ---------- a: Big quote ---------- */
   function bigQuote(items) {
-    var i = 0, timer = 0, t0 = 0, raf = 0, paused = false, HOLD = 7000;
+    var i = 0, timer = 0, t0 = 0, raf = 0, paused = false, HOLD = 10000;   // each quote stays up for 10 seconds
     root.innerHTML = '<div class="tm-a">' +
       (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
       '<div class="tm-a-stage" aria-live="polite"><span class="tm-a-mark" aria-hidden="true">“</span>' +
