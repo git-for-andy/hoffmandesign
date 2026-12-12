@@ -87,13 +87,14 @@ function layout({ siteUrl, tag, heading, meta, chips, rows, replyTo, replyName }
   const reply = replyTo
     ? '<tr><td style="padding:18px 0 6px;font-size:14px;color:#666666">Hit <b style="color:#0a0a0a">Reply</b> to answer ' + esc(replyName) + ' directly at ' + esc(replyTo) + '.</td></tr>'
     : '';
+  // logo-badge.png is the white logo on its own black pill, so it still shows when an email app's dark mode turns the header white
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
     '<body style="margin:0;padding:24px 12px;background:#f3f2f7;font-family:Helvetica,Arial,sans-serif;color:#0a0a0a">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
     '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4e1ee">' +
-      '<tr><td style="background:#000000;padding:22px 28px">' +
+      '<tr><td style="background:#000000;padding:10px 28px 10px 10px">' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
-          '<td><img src="' + siteUrl + '/assets/email/logo-white.png" width="200" height="40" alt="Hoffman Design" style="display:block;border:0"></td>' +
+          '<td><img src="' + siteUrl + '/assets/email/logo-badge.png" width="236" height="64" alt="Hoffman Design" style="display:block;border:0"></td>' +
           '<td align="right"><span style="display:inline-block;background:' + BRAND + ';color:#ffffff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600">' + esc(tag) + '</span></td>' +
         '</tr></table>' +
       '</td></tr>' +
@@ -146,9 +147,9 @@ function thankYou({ siteUrl, kind, first }) {
     '<body style="margin:0;padding:24px 12px;background:#f3f2f7;font-family:Helvetica,Arial,sans-serif;color:#0a0a0a">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
     '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4e1ee">' +
-      '<tr><td style="background:#000000;padding:22px 28px">' +
+      '<tr><td style="background:#000000;padding:10px 28px 10px 10px">' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
-          '<td><a href="' + siteUrl + '"><img src="' + siteUrl + '/assets/email/logo-white.png" width="200" height="40" alt="Hoffman Design" style="display:block;border:0"></a></td>' +
+          '<td><a href="' + siteUrl + '"><img src="' + siteUrl + '/assets/email/logo-badge.png" width="236" height="64" alt="Hoffman Design" style="display:block;border:0"></a></td>' +
           '<td align="right"><span style="display:inline-block;background:' + BRAND + ';color:#ffffff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600">' + (brief ? 'Brief received' : 'Message received') + '</span></td>' +
         '</tr></table>' +
       '</td></tr>' +
