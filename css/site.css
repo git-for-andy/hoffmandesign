@@ -716,3 +716,9 @@ html.menu-open #hoffman-footer #hoffman-footer-canvas, html.menu-open #hoffman-f
 }
 @media (max-width: 767px) { #hoffman-footer { --hf-pad-x: 34px; } }
 body .tm-intro { font-size: min(var(--t-body), calc((100vw - var(--gl) - var(--gr) - 4px) / 22)); }   /* still one line inside the wider gutters */
+/* phone header sits a further 10px in from the border: logo 36px from the top and left, menu lines 36px from the right */
+@media (max-width: 760px) {
+  .site-header { padding-top: calc(var(--gl) + 10px); padding-left: calc(var(--gl) + 10px); padding-right: calc(var(--gr) + 10px); }
+  .site-header .brand { --hoffman-logo-height: min(64px, calc((100vw - 164px) / 5.03)); }
+  .site-header.is-scrolled .brand { --hoffman-logo-height: min(52px, calc((100vw - 164px) / 5.03)); }
+}
