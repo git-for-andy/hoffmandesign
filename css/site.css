@@ -739,3 +739,10 @@ body .contact-lede { margin-top: calc(var(--sec-gap) - 6px); }
 /* Page scrollbar hidden (Andy, 14 Dec): it sat on top of the border text. Scrolling still works as normal. */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Desktop only (Andy, 14 Dec): the logo and the WORK / ABOUT / KIND WORDS / CONTACT pills at two-thirds size */
+@media (min-width: 761px) {
+  .brand { --hoffman-logo-height: clamp(43px, 5.87vw, 123px); }
+  .site-header.is-scrolled .brand { --hoffman-logo-height: clamp(35px, 3.33vw, 64px); }
+  body .sh { font-size: calc(var(--t-h2) * 2 / 3); --pad: clamp(4px, .47vw, 8px); gap: clamp(9px, 1.33vw, 29px); }
+}
