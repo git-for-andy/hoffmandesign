@@ -16,6 +16,20 @@
   var NS = 'http://www.w3.org/2000/svg';
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* Its own styles, so it works on pages that don't load site.css (project pages, Terms).
+     Footer floaters drift over it; while the phone menu is open they drop back under the menu. */
+  var css = document.createElement('style');
+  css.textContent =
+    '.border-text{position:fixed;left:0;top:0;z-index:2147483001;pointer-events:none;overflow:visible}' +
+    ".border-text text{fill:var(--brand,#625EFF);font-family:'Hoffman Sans Semi Squeezed','Hoffman Sans',sans-serif;font-weight:700;text-transform:uppercase}" +
+    '@media print{.border-text{display:none}}' +
+    '#hoffman-footer #hoffman-footer-canvas{z-index:2147483002}' +
+    '#hoffman-footer #social-link-ig,#hoffman-footer #social-link-fb{z-index:2147483003}' +
+    '#hoffman-footer .hf-content{z-index:2147483004}' +
+    'html.menu-open #hoffman-footer #hoffman-footer-canvas,html.menu-open #hoffman-footer #social-link-ig,html.menu-open #hoffman-footer #social-link-fb,html.menu-open #hoffman-footer .hf-content{z-index:auto}' +
+    '.scroll-progress{display:none!important}';
+  document.head.appendChild(css);
+
   var svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'border-text');
   svg.setAttribute('aria-hidden', 'true');
