@@ -664,3 +664,24 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
   pointer-events: none; will-change: transform;
 }
 @media print { .scroll-progress { display: none; } }
+
+/* ================= Border text: tiny words running round the edge of the screen (js/border-text.js) ================= */
+.border-text {
+  position: fixed; left: 0; top: 0; z-index: 2147483001;   /* above the header, menu and progress bar */
+  pointer-events: none; overflow: visible;
+}
+.border-text text {
+  fill: var(--ink); font-family: 'Hoffman Sans Semi Squeezed', var(--font); font-weight: 700;
+  text-transform: uppercase;
+}
+@media print { .border-text { display: none; } }
+
+/* Light mode on phones: white header and menu, so the black border text shows over them */
+@media (max-width: 760px) {
+  html[data-theme="light"] .site-header { background: #FFFFFF; }
+  html[data-theme="light"] .site-header hoffman-logo { --hoffman-logo-color: #0A0A0A; color: #0A0A0A; }
+  html[data-theme="light"] .menu-line { background: #0A0A0A; }
+  html[data-theme="light"] .mobile-menu { background: #FFFFFF; }
+  html[data-theme="light"] .mobile-menu a { color: #0A0A0A; }
+  html[data-theme="light"] .mobile-menu a:hover, html[data-theme="light"] .mobile-menu a:active { color: var(--brand); }
+}

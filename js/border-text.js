@@ -1,0 +1,102 @@
+/* Border text: a line of tiny text that runs slowly round the edge of the screen,
+   "HOFFMAN DESIGN + HOFFMAN DESIGN + …", in Hoffman Sans Semi Squeezed Bold.
+
+   It is one SVG fixed over the page (it never catches clicks). The text sits on a rounded
+   rectangle just inside the screen edge. On phones the corners follow the circle in the logo:
+   each corner is a quarter circle with the same centre as the logo's circle, so the text wraps
+   round the H at top left and the other three corners match it.
+
+   To loop without a jump, the text is scaled a hair so a whole number of repeats fits the
+   border exactly, and the path goes round twice so the text can slide along it seamlessly. */
+(function () {
+  var WORDS = 'HOFFMAN\u00a0DESIGN\u00a0+\u00a0';   // non-breaking spaces so the last one isn't dropped
+  var SPEED = 16;                       // px per second
+  var NS = 'http://www.w3.org/2000/svg';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'border-text');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  var path = document.createElementNS(NS, 'path');
+  path.setAttribute('id', 'border-text-path');
+  path.setAttribute('fill', 'none');
+  var text = document.createElementNS(NS, 'text');
+  var tp = document.createElementNS(NS, 'textPath');
+  tp.setAttribute('href', '#border-text-path');
+  tp.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#border-text-path');
+  text.appendChild(tp);
+  svg.appendChild(path);
+  svg.appendChild(text);
+  document.body.appendChild(svg);
+
+  var unit = 0, offset = 0, last = 0, perim = 0;
+
+  function phone() { return window.matchMedia('(max-width: 760px)').matches; }
+
+  function build() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var fs = phone() ? 9 : 11;                  // tiny text
+    var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
+    var r = 22;                                 // desktop corners: slightly rounded
+    if (phone()) {
+      var logo = document.querySelector('.site-header hoffman-logo');
+      var b = logo && logo.getBoundingClientRect();
+      if (b && b.height) r = Math.max(12, b.left + b.height / 2 - d);   // concentric with the logo's circle
+    }
+    r = Math.min(r, (w - 2 * d) / 2, (h - 2 * d) / 2);
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    text.setAttribute('font-size', fs);
+    text.setAttribute('dy', (fs * 0.36).toFixed(2));   // centre the capitals on the line
+    // clockwise from the middle of the top edge
+    var L = d, T = d, R = w - d, B = h - d, mx = w / 2;
+    var lap =
+      ' H' + (R - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + R + ' ' + (T + r) +
+      ' V' + (B - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (R - r) + ' ' + B +
+      ' H' + (L + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + L + ' ' + (B - r) +
+      ' V' + (T + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (L + r) + ' ' + T + ' H' + mx;
+    // measure one lap, then draw the path as two laps: the text is exactly one lap long and slides
+    // along it, so wherever it starts, its end meets its beginning with no gap and no overlap
+    path.setAttribute('d', 'M' + mx + ' ' + T + lap);
+    perim = path.getTotalLength();
+    path.setAttribute('d', 'M' + mx + ' ' + T + lap + lap);
+    // measure one repeat, then scale the text a hair (under 3%) so a whole number of repeats fills one lap
+    text.removeAttribute('textLength');
+    tp.textContent = WORDS;
+    var u = text.getComputedTextLength();
+    var k = Math.max(1, Math.round(perim / u));
+    var fs2 = fs * (perim / k) / u;
+    text.setAttribute('font-size', fs2.toFixed(4));
+    text.setAttribute('dy', (fs2 * 0.36).toFixed(2));
+    tp.textContent = new Array(k + 1).join(WORDS);
+    unit = perim / k;
+    // and pin the total length to exactly one lap, so the join has no gap from rounding
+    text.setAttribute('textLength', perim.toFixed(3));
+    text.setAttribute('lengthAdjust', 'spacing');
+    place();
+  }
+
+  // the text moves anticlockwise (leftwards along the top), one repeat per cycle
+  function place() { tp.setAttribute('startOffset', (unit - offset % unit).toFixed(2)); }
+
+  function frame(t) {
+    if (!last) last = t;
+    var dt = Math.min(0.1, (t - last) / 1000); last = t;
+    if (unit) {
+      offset = (offset + SPEED * dt) % unit;
+      place();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function ready() {
+    build();
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  var timer;
+  window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(build, 120); });
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('700 11px "Hoffman Sans Semi Squeezed"').then(ready, ready);
+  } else ready();
+})();

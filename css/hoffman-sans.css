@@ -70,3 +70,6 @@ body .project-name a { padding: .17em .3em; line-height: 1; }   /* about .4em of
 
 /* Homepage headline: tracking -25 (-0.025em), as set in design apps */
 body .hero-intro { letter-spacing: -.025em !important; }
+
+/* Semi Squeezed Bold, for the moving border text */
+@font-face { font-family: 'Hoffman Sans Semi Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldSemiSqueezed.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
