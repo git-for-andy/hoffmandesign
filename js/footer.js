@@ -126,7 +126,10 @@
         omega: (Math.random() - 0.5) * 1.2 * P.spin,
         invMass: 1 / m,
         invI: 1 / (0.5 * m * r * r),
-        hovered: false, frozen: false, touch: false, follower: false
+        hovered: false, frozen: false, touch: false, follower: false,
+        // the Instagram icon is a rounded square, so it bumps and rests as one:
+        // k = half-width of its straight sides, rc = corner radius (matches the drawn outline)
+        box: type === "instagram", k: size * 0.2, rc: size * 0.265
       };
     }
     const list = [make("instagram", true), make("facebook", true)];
@@ -172,6 +175,38 @@
     if (a > Math.PI) a -= Math.PI * 2;
     if (a < -Math.PI) a += Math.PI * 2;
     return a;
+  }
+
+  // how far a shape reaches from its centre along the x or y axis (a tilted square reaches further)
+  function reach(b) {
+    if (!b.box) return b.r;
+    return b.k * (Math.abs(Math.cos(b.angle)) + Math.abs(Math.sin(b.angle))) + b.rc;
+  }
+  function outer(b) { return b.box ? b.k * Math.SQRT2 + b.rc : b.r; }
+
+  // contact between two shapes: normal (from a to b), overlap depth, and each one's lever arm, or null
+  function contact(a, b) {
+    if (!a.box && !b.box) {
+      const dx = b.x - a.x, dy = b.y - a.y, rs = a.r + b.r, d2 = dx * dx + dy * dy;
+      if (d2 >= rs * rs) return null;
+      let d = Math.sqrt(d2), nx = 1, ny = 0;
+      if (d > 1e-4) { nx = dx / d; ny = dy / d; } else { d = 0; }
+      return { nx, ny, depth: rs - d, la: a.r, lb: b.r };
+    }
+    if (a.box && b.box) return null;   // only one square, never two
+    const flip = !a.box, sq = flip ? b : a, c = flip ? a : b;
+    const cs = Math.cos(sq.angle), sn = Math.sin(sq.angle);
+    const wx = c.x - sq.x, wy = c.y - sq.y;
+    const lx = wx * cs + wy * sn, ly = -wx * sn + wy * cs;          // circle centre in the square's own frame
+    const qx = Math.max(-sq.k, Math.min(sq.k, lx)), qy = Math.max(-sq.k, Math.min(sq.k, ly));
+    let ex = lx - qx, ey = ly - qy, d = Math.hypot(ex, ey);
+    const rs = sq.rc + c.r;
+    if (d >= rs) return null;
+    if (d > 1e-4) { ex /= d; ey /= d; } else { const ax = Math.abs(lx) > Math.abs(ly); ex = ax ? Math.sign(lx) || 1 : 0; ey = ax ? 0 : Math.sign(ly) || 1; d = 0; }
+    let nx = ex * cs - ey * sn, ny = ex * sn + ey * cs;              // back to the page's frame, square → circle
+    if (flip) { nx = -nx; ny = -ny; }
+    const arm = Math.hypot(qx, qy) + sq.rc;
+    return { nx, ny, depth: rs - d, la: flip ? c.r : arm, lb: flip ? arm : c.r };
   }
 
   // g = gravity for this run, extraDamp = extra air resistance, live = pointer input on/off
@@ -230,17 +265,16 @@
         const a = bodies[i];
         for (let j = i + 1; j < n; j++) {
           const b = bodies[j];
-          const dx = b.x - a.x, dy = b.y - a.y, rs = a.r + b.r;
+          const dx = b.x - a.x, dy = b.y - a.y, rs = outer(a) + outer(b);
           if (dx >= rs || dx <= -rs || dy >= rs || dy <= -rs) continue;
-          const d2 = dx * dx + dy * dy;
-          if (d2 >= rs * rs) continue;
-          let d = Math.sqrt(d2), nx = 1, ny = 0;
-          if (d > 1e-4) { nx = dx / d; ny = dy / d; } else { d = 0; }
+          const ct = contact(a, b);
+          if (!ct) continue;
+          const nx = ct.nx, ny = ct.ny, la = ct.la, lb = ct.lb;
           const iA = a.frozen ? 0 : a.invMass, iB = b.frozen ? 0 : b.invMass;
           const sum = iA + iB;
           if (sum === 0) continue;
 
-          const corr = Math.max(rs - d - SLOP, 0) * CORRECT / sum;
+          const corr = Math.max(ct.depth - SLOP, 0) * CORRECT / sum;
           a.x -= nx * corr * iA; a.y -= ny * corr * iA;
           b.x += nx * corr * iB; b.y += ny * corr * iB;
           a.touch = b.touch = true;
@@ -255,14 +289,14 @@
             // friction along the contact, which also makes touching shapes roll against each other
             const tx = -ny, ty = nx;
             const iIa = a.frozen ? 0 : a.invI, iIb = b.frozen ? 0 : b.invI;
-            const vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty - b.omega * b.r - a.omega * a.r;
-            const eff = sum + a.r * a.r * iIa + b.r * b.r * iIb;
+            const vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty - b.omega * lb - a.omega * la;
+            const eff = sum + la * la * iIa + lb * lb * iIb;
             const maxF = P.friction * jn;
             const jt = Math.max(-maxF, Math.min(maxF, -vt / eff));
             a.vx -= jt * tx * iA; a.vy -= jt * ty * iA;
             b.vx += jt * tx * iB; b.vy += jt * ty * iB;
-            a.omega -= a.r * jt * iIa;
-            b.omega -= b.r * jt * iIb;
+            a.omega -= la * jt * iIa;
+            b.omega -= lb * jt * iIb;
           }
         }
       }
@@ -270,7 +304,7 @@
       for (let i = 0; i < n; i++) {
         const b = bodies[i];
         if (b.frozen) continue;
-        const r = b.r;
+        const r = reach(b);
         if (b.y + r > height) {
           b.y = height - r; b.touch = true;
           if (b.vy > 0) {
