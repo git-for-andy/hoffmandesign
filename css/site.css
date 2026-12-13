@@ -685,6 +685,7 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
   html[data-theme="light"] .mobile-menu { background: #FFFFFF; }
   html[data-theme="light"] .mobile-menu a { color: #0A0A0A; }
   html[data-theme="light"] .mobile-menu a:hover, html[data-theme="light"] .mobile-menu a:active { color: var(--brand); }
+  html[data-theme="light"] .mm-theme { color: #0A0A0A; }   /* the Dark / Light switch turns black on the white menu */
 }
 
 /* Draft: the purple scroll progress bar is hidden while the border text is tried out */
