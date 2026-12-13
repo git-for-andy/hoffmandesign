@@ -11,6 +11,8 @@
 (function () {
   var WORDS = 'HOFFMAN\u00a0DESIGN\u00a0+\u00a0';   // non-breaking spaces so the last one isn't dropped
   var SPEED = 16;                       // px per second
+  var SCROLL = 1;                       // while scrolling, the text moves 1px along the border per 1px scrolled (back when scrolling up)
+  var REST = 0.15, EASE = 0.6;          // after scrolling stops: wait 0.15s, then ease back to SPEED over 0.6s
   var NS = 'http://www.w3.org/2000/svg';
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -92,7 +94,18 @@
   }
 
   // the text moves anticlockwise (leftwards along the top), one repeat per cycle
-  function place() { tp.setAttribute('startOffset', (unit - offset % unit).toFixed(2)); }
+  function place() { var o = ((offset % unit) + unit) % unit; tp.setAttribute('startOffset', (unit - o).toFixed(2)); }
+
+  /* Scrolling or swiping drives the text directly, forwards or backwards with the page;
+     once the page stops moving (finger lifted and any glide finished) it eases back to its own pace. */
+  var lastY = window.scrollY, lastScroll = -1e9;
+  function onScroll() {
+    var y = window.scrollY, dy = y - lastY; lastY = y;
+    if (!unit || reduce || !dy) return;
+    offset += dy * SCROLL; lastScroll = performance.now();
+    place();
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   /* Footer floaters sit above the border text but must stay under the phone's black header bar.
      The bar is opaque, so trimming them at its bottom edge looks exactly like passing underneath it,
@@ -115,7 +128,9 @@
     follow();
     tuckUnderHeader();
     if (unit) {
-      offset = (offset + SPEED * dt) % unit;
+      var idle = (t - lastScroll) / 1000 - REST;                // seconds since the page stopped moving
+      var k = idle <= 0 ? 0 : idle >= EASE ? 1 : (1 - Math.cos(Math.PI * idle / EASE)) / 2;
+      offset = (offset + SPEED * k * dt) % unit;
       place();
     }
     requestAnimationFrame(frame);
