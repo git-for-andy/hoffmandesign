@@ -34,12 +34,12 @@ body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
 
 /* Project titles always on one line. The text column is a little wider (4 : 7 instead of 3 : 8),
    and every title shares one size, small enough for the longest ("Compostable Alternatives",
-   about 16.7em wide with its pill, in capitals) to fit the column, with a little room for longer names. */
+   about 10.9em wide with its pill, in Squeezed capitals) to fit the column, with a little room for longer names. */
 body .project { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
 body .project.is-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
 @media (max-width: 860px) { body .project, body .project.is-flip { grid-template-columns: 1fr; } }
 body .project-text { container-type: inline-size; }
-body .project-name { font-size: min(var(--t-h3), calc((100cqi - 10px) / 17.6)); }
+body .project-name { font-size: min(calc(var(--t-h3) * 1.25), calc((100cqi - 10px) / 11.5)); }   /* Squeezed is narrow, so a touch larger */
 body .project-name a { white-space: nowrap; }
 
 /* Kind words: the quote runs wider across the page, so it takes fewer lines */
@@ -53,5 +53,6 @@ body .sh { gap: clamp(14px, 2vw, 44px); }   /* narrower letters need less space 
    The Squeezed titles sit within .01em of centre and need nothing. */
 body .pt, body .tm-c-chip .pt { top: -.074em; }
 
-/* Project titles in capitals, like the navigation */
-body .project-name { text-transform: uppercase; }
+/* Project titles in Squeezed capitals, like the navigation and section titles */
+body .project-name { text-transform: uppercase; font-family: 'Hoffman Sans Squeezed', var(--font); }
+body .project-name .pt { top: 0; }
