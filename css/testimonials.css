@@ -149,3 +149,14 @@
 
 /* a blank line in a quote starts a new paragraph */
 .tm-pb { display: block; height: .55em; }
+
+/* intro line underlined (Andy, 14 Dec) */
+.tm-intro { text-decoration: underline; text-decoration-thickness: max(1px, .07em); text-underline-offset: .2em; }
+/* equal visible space above and below the intro line: KIND WORDS pill → intro text, underline → quote mark
+   (measured from the drawn letters, not the boxes) */
+.kind .tm { margin-top: 6.4vw; }
+.kind .tm-intro { margin-bottom: 1.53vw; }
+@media (max-width: 760px) {
+  .kind .tm { margin-top: 32px; }
+  .kind .tm-intro { margin-bottom: 36px; }
+}
