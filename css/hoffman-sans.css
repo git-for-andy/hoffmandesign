@@ -67,3 +67,6 @@ body .p-cta a { padding: .56em 1.2em .72em; }
 body h2 .n { padding-top: 0; padding-bottom: .15em; }
 /* Project title pills: half the space between the title and the pill's edge (was .42em .72em) */
 body .project-name a { padding: .17em .3em; line-height: 1; }   /* about .4em of space around the capitals, half the old .8em */
+
+/* Homepage headline: tracking -25 (-0.025em), as set in design apps */
+body .hero-intro { letter-spacing: -.025em !important; }
