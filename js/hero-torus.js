@@ -358,6 +358,7 @@ window.whenContent(function () {
   canvas.addEventListener('webglcontextrestored', function () { layout(); }, false);
   window.addEventListener('pageshow', function () { layout(); });
   window.addEventListener('load', refresh);
+  document.addEventListener('herotextchange', function () { refresh(); });   // optical kerning moved the letters
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
   setTimeout(refresh, 800); setTimeout(refresh, 2500);   // late font or image loads on slow connections
   document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { refresh(); start(); } });

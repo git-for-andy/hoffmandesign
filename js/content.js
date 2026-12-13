@@ -23,6 +23,7 @@
     if (!s) return;
     // line breaks in the headline become <br>; **word** in the About quote becomes bold
     if (s.hero_title) setHTML('#hero-title', String(s.hero_title).split(/\r?\n/).map(esc).join('<br>'));
+    if (s.hero_title && window.opticalKern) window.opticalKern($('#hero-title'));
     setText('.hero-sub', s.hero_intro);
     if (s.about_quote) setHTML('.about blockquote', esc(s.about_quote).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>'));
     var img = $('.about-photo img');
