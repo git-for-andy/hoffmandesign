@@ -13,7 +13,7 @@
   --paper: #FFFFFF;
   --brand: #625EFF;          /* Hoffman Design purple: cursor, hovers, focus */
   --hush: #F2F2F2;
-  --font: 'Epilogue', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Hoffman Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gl: max(16px, env(safe-area-inset-left, 0px), 2.4vw);
   --gr: max(16px, env(safe-area-inset-right, 0px), 2.4vw);
   --r: 22px;
@@ -46,7 +46,7 @@ h1, h2, h3 { text-wrap: balance; }
    Epilogue's capitals sit .095em above the middle of a 1em line box (measured from the font's
    ascent 0.79, descent 0.24, cap height 0.74), so the text is nudged down by exactly that.
    Same result in every browser, no reliance on text-box support. */
-.pt { display: inline-block; line-height: 1; position: relative; top: .095em; }
+.pt { display: inline-block; line-height: 1; position: relative; top: 0; }   /* Hoffman Sans capitals sit dead centre in a 1em line box (measured), so no nudge is needed */
 
 /* ---------- Cursor: 30px brand circle, follows the pointer 1:1 ---------- */
 .cursor {

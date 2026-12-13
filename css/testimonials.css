@@ -108,7 +108,7 @@
   font: 700 clamp(22px, 2.3vw, 46px)/1 var(--font); letter-spacing: -.04em; white-space: nowrap;
   transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }
-.tm-c-chip .pt { top: .09em; }
+.tm-c-chip .pt { top: 0; }
 .tm-c-chip .who { display: grid; place-items: center; width: 1.9em; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: .4em; letter-spacing: -.02em; line-height: 1; padding-top: .14em; }
 .tm-c-chip:hover, .tm-c-chip.is-on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .tm-c-chip:hover .who, .tm-c-chip.is-on .who { background: #fff; color: var(--brand); }

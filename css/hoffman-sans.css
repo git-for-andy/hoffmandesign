@@ -1,0 +1,26 @@
+/* Hoffman Sans (Andy's own typeface), Squeezed width.
+   Four weights so far; the site's weights map onto them:
+   300-400 Book, 500-600 Medium, 700-900 Bold, italic Regular Italic. */
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-BookSqueezed.woff2') format('woff2'); font-weight: 100 449; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-MediumSqueezed.woff2') format('woff2'); font-weight: 450 649; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldSqueezed.woff2') format('woff2'); font-weight: 650 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-RegularSqueezedItalic.woff2') format('woff2'); font-weight: 100 1000; font-style: italic; font-display: swap; }
+
+/* The site's tracking was tuned for Epilogue, a wide face, and pulls letters tightly together.
+   Hoffman Sans Squeezed is already narrow, so it is set at its natural spacing everywhere. */
+body, body * { letter-spacing: 0 !important; }
+/* the font's tabular figures aren't drawn yet, so use its normal numbers */
+body, body * { font-variant-numeric: normal !important; font-feature-settings: normal !important; }
+
+/* Squeezed letters are much narrower than Epilogue's, so the same size reads smaller.
+   Sizes go up: body text about a quarter, headlines about a sixth. */
+:root:root {
+  --t-hero: clamp(min(69px, 15.9vw), 10.05vw, 222px);
+  --t-h2: clamp(46px, 5.75vw, 120px);
+  --t-h3: clamp(32px, 3.2vw, 64px);
+  --t-lead: clamp(35px, 4.15vw, 87px);
+  --t-body: clamp(24px, 2.06vw, 40px);
+  --t-nav: clamp(22px, 2.1vw, 41px);
+  --t-label: clamp(17px, 1.3vw, 25px);
+}
+.site-nav .site-nav a, body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
