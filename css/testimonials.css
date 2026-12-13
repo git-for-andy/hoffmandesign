@@ -155,4 +155,4 @@
 .kind .tm { margin-top: 2.9vw; }
 @media (max-width: 760px) { .kind .tm { margin-top: 63px; } }
 /* the 01 / 02 counter between the arrows: Squeezed, twice the size (Andy, 14 Dec) */
-.tm-count { font-family: 'Hoffman Sans Squeezed', var(--font); font-size: calc(var(--t-label) * 4); letter-spacing: 0; font-variant-numeric: normal; }   /* the Squeezed cut's fixed-width figures don't draw properly */
+.tm-count { font-family: 'Hoffman Sans Extra Squeezed', var(--font); font-weight: 500; font-size: calc(var(--t-label) * 4); letter-spacing: 0; font-variant-numeric: normal; }   /* the Squeezed cut's fixed-width figures don't draw properly */

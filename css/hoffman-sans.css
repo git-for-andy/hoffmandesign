@@ -18,6 +18,7 @@
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSqueezed.woff2') format('woff2'); font-weight: 550 649; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldSqueezed.woff2') format('woff2'); font-weight: 650 1000; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-RegularSqueezedItalic.woff2') format('woff2'); font-weight: 100 1000; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans Extra Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-MediumExtraSqueezed.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
 
 /* The site's tracking was tuned for Epilogue, a wide face, and pulls letters tightly together.
    Hoffman Sans is already narrow, so it is set at its natural spacing everywhere. */
