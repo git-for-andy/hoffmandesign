@@ -35,3 +35,17 @@ body, body * { font-variant-numeric: normal !important; font-feature-settings: n
 body .site-nav a, body .mobile-menu a, body button.sh, body .sh, body .sh-text { font-family: 'Hoffman Sans Squeezed', var(--font); }
 body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
 :root:root { --t-nav: clamp(22px, 2.1vw, 41px); }
+
+/* Project titles always on one line. The text column is a little wider (4 : 7 instead of 3 : 8),
+   and every title shares one size, small enough for the longest ("Compostable Alternatives",
+   about 11.1em wide with its pill) to fit the column, with a little room for longer names. */
+body .project { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+body .project.is-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+@media (max-width: 860px) { body .project, body .project.is-flip { grid-template-columns: 1fr; } }
+body .project-text { container-type: inline-size; }
+body .project-name { font-size: min(var(--t-h3), calc((100cqi - 10px) / 12)); }
+body .project-name a { white-space: nowrap; }
+
+/* Kind words: the quote runs wider across the page, so it takes fewer lines */
+body .tm-a-quote { max-width: 34ch; }
+body .tm-a-quote.is-long { max-width: 48ch; }
