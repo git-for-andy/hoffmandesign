@@ -331,6 +331,27 @@ window.whenContent(function () {
       }), opt);
     });
     count.textContent = projects.length + ' projects';
+    measureWorkLead();
+  }
+
+  /* The first project row centres its text against the tall fan, so its first visible
+     thing (the number or the cards) sits well below the row's top. Measure that drop and
+     hand it to the CSS, so the gap under the WORK button matches the other sections. */
+  function measureWorkLead() {
+    var go = function () {
+      var row = list.querySelector('.project');
+      if (!row) return;
+      var top = row.getBoundingClientRect().top;
+      var first = row.querySelector('.project-text').getBoundingClientRect().top;
+      row.querySelectorAll('.fan-card').forEach(function (c) { first = Math.min(first, c.getBoundingClientRect().top); });
+      list.style.setProperty('--wk-lead', Math.max(0, Math.round(first - top)) + 'px');
+    };
+    requestAnimationFrame(go); setTimeout(go, 400); setTimeout(go, 1500);
+    if (!measureWorkLead.ro && window.ResizeObserver) {
+      var last = 0;
+      measureWorkLead.ro = new ResizeObserver(function () { var w = innerWidth; if (w !== last) { last = w; requestAnimationFrame(go); setTimeout(go, 400); } });
+      measureWorkLead.ro.observe(list);
+    }
   }
 
   /* ---------- project page ---------- */

@@ -722,3 +722,16 @@ body .tm-intro { font-size: min(var(--t-body), calc((100vw - var(--gl) - var(--g
   .site-header .brand { --hoffman-logo-height: min(64px, calc((100vw - 164px) / 5.03)); }
   .site-header.is-scrolled .brand { --hoffman-logo-height: min(52px, calc((100vw - 164px) / 5.03)); }
 }
+
+/* Even spacing under the WORK / ABOUT / KIND WORDS / CONTACT buttons (Andy, 14 Dec).
+   --sec-gap is the space from the bottom of a button's outline to the first thing drawn under it.
+   Each section's own offset (line spacing above the letters, a centred first row) is taken off. */
+:root { --sec-gap: 40px; }
+@media (min-width: 761px) { :root { --sec-gap: 5.4vw; } }
+body .work-list { margin-top: calc(var(--sec-gap) - var(--wk-lead, 0px) - 5px); }
+body .about-body { margin-top: calc(var(--sec-gap) - 9px); }
+@media (min-width: 861px) { body .about-body { margin-top: calc(var(--sec-gap) + .92vw); } }
+body .kind .tm { margin-top: calc(var(--sec-gap) + 24px); }
+@media (min-width: 761px) { body .kind .tm { margin-top: calc(var(--sec-gap) - 2.5vw); } }
+body .contact-lede { margin-top: calc(var(--sec-gap) - 6px); }
+@media (min-width: 761px) { body .contact-lede { margin-top: calc(var(--sec-gap) - .8vw); } }
