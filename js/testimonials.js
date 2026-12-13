@@ -71,7 +71,7 @@
         text.split(/(\s+)/).forEach(function (w) {
           if (!w) return;
           if (/^\s+$/.test(w)) { close(); out += ' '; return; }
-          var span = '<span class="w" style="transition-delay:' + (n++ * 32) + 'ms">' + esc(w) + '</span>';
+          var span = '<span class="w" style="--d:' + (n++ * 200) + 'ms">' + esc(w) + '</span>';
           run.push(isHl ? '<em class="hl">' + span + '</em>' : span);
         });
       });
@@ -90,12 +90,13 @@
       };
       if (instant || reduce) { put(); if (reduce) q.classList.add('is-in'); }
       else { q.classList.add('is-out'); who.classList.add('is-out'); setTimeout(put, 320); }
-      t0 = performance.now();
+      // the 10 seconds start once the last word has landed
+      t0 = performance.now() + (reduce ? 0 : (instant ? 0 : 320) + Math.max(0, plain(t.quote).split(' ').length - 1) * 200 + 700);
     }
     function tick(now) {
       raf = requestAnimationFrame(tick);
-      if (paused || !sectionOpen() || document.hidden) { t0 = now - (bar._p || 0) * HOLD; return; }
-      var p = Math.min(1, (now - t0) / HOLD); bar._p = p;
+      if (paused || !sectionOpen() || document.hidden) { if (now >= t0) t0 = now - (bar._p || 0) * HOLD; return; }   // while words are still landing, leave the start time alone
+      var p = Math.max(0, Math.min(1, (now - t0) / HOLD)); bar._p = p;
       bar.style.transform = 'scaleX(' + p + ')';
       if (p >= 1) show(i + 1);
     }
