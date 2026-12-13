@@ -55,4 +55,15 @@ body .pt, body .tm-c-chip .pt { top: -.074em; }
 
 /* Project titles in Squeezed capitals, like the navigation and section titles */
 body .project-name { text-transform: uppercase; font-family: 'Hoffman Sans Squeezed', var(--font); }
-body .project-name .pt { top: 0; }
+body .project-name .pt, body .sh .pt { top: 0; }   /* Squeezed capitals already sit in the middle */
+/* Kind words name tags: their uneven padding was set for Epilogue; even it out for Hoffman Sans,
+   whose capitals sit .074em low in a 1em line */
+body .tm-name { padding: .366em .9em .514em; }
+body .tm-sample { padding: .186em .7em .334em; }
+/* Project page and Terms pills: their uneven padding was set for Epilogue */
+body .t-back { padding: .49em 1.1em .63em; }
+body .deliverables li { padding: .5em 1em .6em; }
+body .p-cta a { padding: .56em 1.2em .72em; }
+body h2 .n { padding-top: 0; padding-bottom: .15em; }
+/* Project title pills: half the space between the title and the pill's edge (was .42em .72em) */
+body .project-name a { padding: .17em .3em; line-height: 1; }   /* about .4em of space around the capitals, half the old .8em */
