@@ -57,17 +57,20 @@
     }
     function words(html) {
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
-      var box = document.createElement('div'); box.innerHTML = html; var n = 0, out = '';
+      // pieces with no space between them (a highlight and the full stop after it) stay together on one line
+      var box = document.createElement('div'); box.innerHTML = html; var n = 0, out = '', run = [];
+      var close = function () { if (run.length) out += run.length > 1 ? '<span class="w-run" style="display:inline-block;white-space:nowrap">' + run.join('') + '</span>' : run[0]; run = []; };
       Array.prototype.forEach.call(box.childNodes, function (node) {
-        if (node.nodeType === 1 && node.classList.contains('tm-pb')) { out += '<span class="tm-pb"></span>'; return; }
+        if (node.nodeType === 1 && node.classList.contains('tm-pb')) { close(); out += '<span class="tm-pb"></span>'; return; }
         var isHl = node.nodeType === 1, text = node.textContent;
         text.split(/(\s+)/).forEach(function (w) {
           if (!w) return;
-          if (/^\s+$/.test(w)) { out += ' '; return; }
+          if (/^\s+$/.test(w)) { close(); out += ' '; return; }
           var span = '<span class="w" style="transition-delay:' + (n++ * 28) + 'ms">' + esc(w) + '</span>';
-          out += isHl ? '<em class="hl">' + span + '</em>' : span;
+          run.push(isHl ? '<em class="hl">' + span + '</em>' : span);
         });
       });
+      close();
       return out;
     }
     function show(n, instant) {

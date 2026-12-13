@@ -1,6 +1,6 @@
 module.exports = {
   content: [__dirname + '/../index.html', __dirname + '/../app.js'],
-  theme: { extend: { fontFamily: { sans: ['Epilogue', 'system-ui', 'sans-serif'] } } },
+  theme: { extend: { fontFamily: { sans: ['Hoffman Sans', 'system-ui', 'sans-serif'] } } },
   plugins: [require('daisyui')],
   daisyui: {
     logs: false, base: true, styled: true, utils: true,
