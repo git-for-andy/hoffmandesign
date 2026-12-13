@@ -1,13 +1,18 @@
 /* Hoffman Sans (Andy's own typeface).
-   'Hoffman Sans' = Semi Squeezed, used for everything;
-   'Hoffman Sans Squeezed' = the narrower cut, used for the navigation titles.
-   The site's weights map onto the font's: 100-299 Thin, 300-449 Book, 450-549 Medium, 550-649 SemiBold, 650+ Bold. */
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-ThinSemiSqueezed.woff2') format('woff2'); font-weight: 100 299; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-BookSemiSqueezed.woff2') format('woff2'); font-weight: 300 449; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-MediumSemiSqueezed.woff2') format('woff2'); font-weight: 450 549; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 550 649; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldSemiSqueezed.woff2') format('woff2'); font-weight: 650 1000; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-RegularSemiSqueezedItalic.woff2') format('woff2'); font-weight: 100 1000; font-style: italic; font-display: swap; }
+   'Hoffman Sans' = the normal width, used for everything, in its full set of weights
+   (100 Thin, 200 Extralight, 300 Light, 400 Regular, 500 Medium, 600 Semibold, 700 Bold, 800 Extrabold, 900 Black);
+   'Hoffman Sans Squeezed' = the narrow cut, used for the navigation and section titles. */
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Thin.woff2') format('woff2'); font-weight: 100; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Extralight.woff2') format('woff2'); font-weight: 200; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Light.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Semibold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Extrabold.woff2') format('woff2'); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Black.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-Italic.woff2') format('woff2'); font-weight: 100 549; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Hoffman Sans'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldItalic.woff2') format('woff2'); font-weight: 550 1000; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-BookSqueezed.woff2') format('woff2'); font-weight: 100 449; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-MediumSqueezed.woff2') format('woff2'); font-weight: 450 549; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Hoffman Sans Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSqueezed.woff2') format('woff2'); font-weight: 550 649; font-style: normal; font-display: swap; }
@@ -20,34 +25,25 @@ body, body * { letter-spacing: 0 !important; }
 /* the font's tabular figures aren't drawn yet, so use its normal numbers */
 body, body * { font-variant-numeric: normal !important; font-feature-settings: normal !important; }
 
-/* Semi Squeezed is about 70% as wide as Epilogue, so sizes go up a little:
-   body text about 15%, headlines about 10%. */
-:root:root {
-  --t-hero: clamp(min(66px, 15.2vw), 9.6vw, 212px);
-  --t-h2: clamp(44px, 5.5vw, 114px);
-  --t-h3: clamp(31px, 3.1vw, 62px);
-  --t-lead: clamp(33px, 3.95vw, 84px);
-  --t-body: clamp(22px, 1.9vw, 37px);
-  --t-label: clamp(16px, 1.2vw, 23px);
-}
+/* The normal width is close to Epilogue's, so the site's own size scale is used unchanged. */
 
 /* navigation titles: the Squeezed cut, a touch larger to make up for its narrow letters */
-body .site-nav a, body .mobile-menu a, body button.sh, body .sh, body .sh-text { font-family: 'Hoffman Sans Squeezed', var(--font); }
+body .site-nav a, body .mobile-menu a, body button.sh, body .sh, body .sh-text { font-family: 'Hoffman Sans Squeezed', var(--font); text-transform: uppercase; }
 body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
 :root:root { --t-nav: clamp(22px, 2.1vw, 41px); }
 
 /* Project titles always on one line. The text column is a little wider (4 : 7 instead of 3 : 8),
    and every title shares one size, small enough for the longest ("Compostable Alternatives",
-   about 11.1em wide with its pill) to fit the column, with a little room for longer names. */
+   about 13.9em wide with its pill) to fit the column, with a little room for longer names. */
 body .project { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
 body .project.is-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
 @media (max-width: 860px) { body .project, body .project.is-flip { grid-template-columns: 1fr; } }
 body .project-text { container-type: inline-size; }
-body .project-name { font-size: min(var(--t-h3), calc((100cqi - 10px) / 12)); }
+body .project-name { font-size: min(var(--t-h3), calc((100cqi - 10px) / 15)); }
 body .project-name a { white-space: nowrap; }
 
 /* Kind words: the quote runs wider across the page, so it takes fewer lines */
 body .tm-a-quote { max-width: 34ch; }
 body .tm-a-quote.is-long { max-width: 48ch; }
-body .tm-intro { max-width: none; white-space: nowrap; font-size: min(var(--t-body), calc((100vw - 34px) / 17.6)); }   /* one line on every screen */
+body .tm-intro { max-width: none; white-space: nowrap; font-size: min(var(--t-body), calc((100vw - 34px) / 22)); }   /* one line on every screen */
 body .sh { gap: clamp(14px, 2vw, 44px); }   /* narrower letters need less space before the arrow */
