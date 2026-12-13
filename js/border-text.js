@@ -29,7 +29,7 @@
     '#hoffman-footer .hf-content{z-index:2147483004}' +
     'html.menu-open #hoffman-footer #hoffman-footer-canvas,html.menu-open #hoffman-footer #social-link-ig,html.menu-open #hoffman-footer #social-link-fb,html.menu-open #hoffman-footer .hf-content{z-index:auto}' +
     '.scroll-progress{display:none!important}' +
-    (WHOLE ? '.border-text{position:absolute}' : '');
+    (WHOLE ? 'body{position:relative}.border-text{position:absolute}' : '');   // anchored to the page itself, whichever element scrolls it
   document.head.appendChild(css);
 
   var svg = document.createElementNS(NS, 'svg');
@@ -71,7 +71,8 @@
   var topR = 0;
   function pageSize() {
     svg.setAttribute('height', 0);                 // so the border itself doesn't stretch the page
-    return [document.documentElement.clientWidth, Math.max(document.documentElement.scrollHeight, window.innerHeight)];
+    var de = document.documentElement, b = document.body;
+    return [b.clientWidth || de.clientWidth, Math.max(de.scrollHeight, b.scrollHeight, window.innerHeight)];
   }
   function build() {
     var w = window.innerWidth, h = window.innerHeight;
@@ -79,7 +80,7 @@
     var fs = phone() ? 9 : 11;                  // tiny text
     var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
     var r = phone() ? logoRadius(d) : 22;      // desktop corners: slightly rounded
-    if (WHOLE && phone()) { if (!topR || window.scrollY < 5) topR = logoRadius(d); r = topR; }
+    if (WHOLE && phone()) { if (!topR || pageY() < 5) topR = logoRadius(d); r = topR; }
     lastR = r;
     r = Math.min(r, (w - 2 * d) / 2, (h - 2 * d) / 2);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -121,14 +122,15 @@
 
   /* Scrolling or swiping drives the text directly, forwards or backwards with the page;
      once the page stops moving (finger lifted and any glide finished) it eases back to its own pace. */
-  var lastY = window.scrollY, lastScroll = -1e9;
+  function pageY() { return Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0); }
+  var lastY = pageY(), lastScroll = -1e9;
   function onScroll() {
-    var y = window.scrollY, dy = y - lastY; lastY = y;
+    var y = pageY(), dy = y - lastY; lastY = y;
     if (!unit || reduce || !dy) return;
     offset += dy * SCROLL; lastScroll = performance.now();
     place();
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('scroll', onScroll, { passive: true, capture: true });   // capture: also hears a scrolling body
 
   /* Footer floaters sit above the border text but must stay under the phone's black header bar.
      The bar is opaque, so trimming them at its bottom edge looks exactly like passing underneath it,
@@ -169,11 +171,14 @@
   // whole-page border: redraw when the page grows or shrinks (sections opening, images loading)
   if (WHOLE && 'ResizeObserver' in window) {
     var lastPH = 0;
-    new ResizeObserver(function () {
-      var ph = document.body.getBoundingClientRect().height;
+    var ro = new ResizeObserver(function () {
+      var ph = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
       if (Math.abs(ph - lastPH) < 1) return; lastPH = ph;
       clearTimeout(timer); timer = setTimeout(build, 150);
-    }).observe(document.body);
+    });
+    // watch the page and each of its main parts: where the body itself scrolls, its own size never changes
+    ro.observe(document.body);
+    Array.prototype.forEach.call(document.body.children, function (el) { if (el !== svg) ro.observe(el); });
   }
   if (document.fonts && document.fonts.load) {
     document.fonts.load('700 11px "Hoffman Sans Semi Squeezed"').then(ready, ready);
