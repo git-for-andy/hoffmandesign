@@ -689,3 +689,13 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 
 /* Draft: the purple scroll progress bar is hidden while the border text is tried out */
 .scroll-progress { display: none !important; }
+
+/* Footer floaters drift over the border text (draft). Same order as before inside the footer:
+   floaters, then their link hit areas, then the footer text. While the phone menu is open they drop back under it. */
+#hoffman-footer #hoffman-footer-canvas { z-index: 2147483002; }
+#hoffman-footer #social-link-ig, #hoffman-footer #social-link-fb { z-index: 2147483003; }
+#hoffman-footer .hf-content { z-index: 2147483004; }
+html.menu-open #hoffman-footer #hoffman-footer-canvas, html.menu-open #hoffman-footer #social-link-ig, html.menu-open #hoffman-footer #social-link-fb, html.menu-open #hoffman-footer .hf-content { z-index: auto; }
+.cursor { z-index: 2147483647; }   /* the cursor dot stays on top of everything */
+/* laptop: the header has no background, so it simply sits above the footer floaters (and they pass under the nav) */
+@media (min-width: 761px) { .site-header { z-index: 2147483005; } }

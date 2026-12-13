@@ -94,10 +94,26 @@
   // the text moves anticlockwise (leftwards along the top), one repeat per cycle
   function place() { tp.setAttribute('startOffset', (unit - offset % unit).toFixed(2)); }
 
+  /* Footer floaters sit above the border text but must stay under the phone's black header bar.
+     The bar is opaque, so trimming them at its bottom edge looks exactly like passing underneath it,
+     and the trimmed part can't catch taps meant for the menu button. */
+  var header = document.querySelector('.site-header');
+  var floaters = ['hoffman-footer-canvas', 'social-link-ig', 'social-link-fb'].map(function (id) { return document.getElementById(id); })
+    .concat([document.querySelector('#hoffman-footer .hf-content')]).filter(Boolean);
+  function tuckUnderHeader() {
+    var hb = phone() && header && !document.documentElement.classList.contains('menu-open') ? header.getBoundingClientRect().bottom : -1;
+    floaters.forEach(function (el) {
+      var cut = hb < 0 ? 0 : hb - el.getBoundingClientRect().top;
+      var v = cut > 0 ? 'inset(' + cut.toFixed(1) + 'px 0 0 0)' : '';
+      if (el.style.clipPath !== v) el.style.clipPath = v;
+    });
+  }
+
   function frame(t) {
     if (!last) last = t;
     var dt = Math.min(0.1, (t - last) / 1000); last = t;
     follow();
+    tuckUnderHeader();
     if (unit) {
       offset = (offset + SPEED * dt) % unit;
       place();
@@ -108,6 +124,7 @@
   function ready() {
     build();
     if (!reduce) requestAnimationFrame(frame);
+    else { tuckUnderHeader(); addEventListener('scroll', tuckUnderHeader, { passive: true }); addEventListener('resize', tuckUnderHeader); }
   }
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(build, 120); });
