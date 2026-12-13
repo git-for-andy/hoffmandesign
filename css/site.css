@@ -81,7 +81,8 @@ html.has-dot .cursor { opacity: 1; }
   transition: padding .45s cubic-bezier(.2, .8, .2, 1);
 }
 /* scrolled: everything shrinks and the logo folds back to the circle H on a white disc */
-.site-header.is-scrolled { padding-top: clamp(10px, 1vw, 18px); padding-bottom: clamp(8px, .8vw, 14px); }
+/* scrolled: the logo keeps its distance from the top (the border text corner follows it); only the space below shrinks */
+.site-header.is-scrolled { padding-bottom: clamp(8px, .8vw, 14px); }
 .brand {
   position: relative;
   --hoffman-logo-height: clamp(64px, 8.8vw, 184px);
