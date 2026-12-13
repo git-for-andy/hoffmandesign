@@ -49,3 +49,4 @@ body .project-name a { white-space: nowrap; }
 /* Kind words: the quote runs wider across the page, so it takes fewer lines */
 body .tm-a-quote { max-width: 34ch; }
 body .tm-a-quote.is-long { max-width: 48ch; }
+body .tm-intro { max-width: none; white-space: nowrap; font-size: min(var(--t-body), calc((100vw - 34px) / 17.6)); }   /* one line on every screen */
