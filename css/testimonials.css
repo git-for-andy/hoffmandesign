@@ -159,3 +159,12 @@
 /* counter sits close to its arrows: room for "10 / 10" and no more, on phones too */
 .tm-count { min-width: 1.8em; }
 @media (max-width: 760px) { .tm-a-bar { justify-content: flex-start; } }
+
+/* Blur reveal (Andy, 14 Dec): each word comes into focus in turn, rising slightly;
+   on the way out the whole quote softens and fades together */
+.tm-a-quote .w { transform: translateY(.22em); opacity: 0; filter: blur(10px); transition: transform .9s cubic-bezier(.22, 1, .36, 1), opacity .9s cubic-bezier(.22, 1, .36, 1), filter .9s cubic-bezier(.22, 1, .36, 1); }
+.tm-a-quote.is-in .w { transform: none; opacity: 1; filter: blur(0); }
+.tm-a-quote.is-out .w { transform: none; opacity: 0; filter: blur(8px); transition: opacity .3s ease, filter .3s ease; transition-delay: 0s !important; }
+.tm-a-who { transition: opacity .5s ease, filter .5s ease; }
+.tm-a-who.is-out { filter: blur(6px); }
+@media (prefers-reduced-motion: reduce) { .tm-a-quote .w, .tm-a-quote.is-out .w { filter: none; transition: none; } }

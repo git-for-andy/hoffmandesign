@@ -71,7 +71,7 @@
         text.split(/(\s+)/).forEach(function (w) {
           if (!w) return;
           if (/^\s+$/.test(w)) { close(); out += ' '; return; }
-          var span = '<span class="w" style="transition-delay:' + (n++ * 28) + 'ms">' + esc(w) + '</span>';
+          var span = '<span class="w" style="transition-delay:' + (n++ * 32) + 'ms">' + esc(w) + '</span>';
           run.push(isHl ? '<em class="hl">' + span + '</em>' : span);
         });
       });
