@@ -10,6 +10,7 @@
    border exactly, and the path goes round twice so the text can slide along it seamlessly. */
 (function () {
   var WORDS = 'HOFFMAN\u00a0DESIGN\u00a0+\u00a0';   // non-breaking spaces so the last one isn't dropped
+  var WHOLE = true;                     // draft: the border runs round the whole page (scrolls away) instead of the screen
   var SPEED = 16;                       // px per second
   var SCROLL = 1;                       // while scrolling, the text moves 1px along the border per 1px scrolled (back when scrolling up)
   var REST = 0.15, EASE = 0.6;          // after scrolling stops: wait 0.15s, then ease back to SPEED over 0.6s
@@ -27,7 +28,8 @@
     '#hoffman-footer #social-link-ig,#hoffman-footer #social-link-fb{z-index:2147483003}' +
     '#hoffman-footer .hf-content{z-index:2147483004}' +
     'html.menu-open #hoffman-footer #hoffman-footer-canvas,html.menu-open #hoffman-footer #social-link-ig,html.menu-open #hoffman-footer #social-link-fb,html.menu-open #hoffman-footer .hf-content{z-index:auto}' +
-    '.scroll-progress{display:none!important}';
+    '.scroll-progress{display:none!important}' +
+    (WHOLE ? '.border-text{position:absolute}' : '');
   document.head.appendChild(css);
 
   var svg = document.createElementNS(NS, 'svg');
@@ -60,17 +62,24 @@
     return Math.max(12, (cx + cy) / 2 - d);
   }
   function follow() {
-    if (!phone()) return;
+    if (WHOLE || !phone()) return;   // whole-page border: the corner is set once, from the logo at the top of the page
     if (Math.abs(logoRadius(7) - lastR) > 0.05) build();
   }
   if (logo && 'ResizeObserver' in window) new ResizeObserver(follow).observe(logo);
   window.addEventListener('scroll', follow, { passive: true });
 
+  var topR = 0;
+  function pageSize() {
+    svg.setAttribute('height', 0);                 // so the border itself doesn't stretch the page
+    return [document.documentElement.clientWidth, Math.max(document.documentElement.scrollHeight, window.innerHeight)];
+  }
   function build() {
     var w = window.innerWidth, h = window.innerHeight;
+    if (WHOLE) { var ps = pageSize(); w = ps[0]; h = ps[1]; }
     var fs = phone() ? 9 : 11;                  // tiny text
     var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
     var r = phone() ? logoRadius(d) : 22;      // desktop corners: slightly rounded
+    if (WHOLE && phone()) { if (!topR || window.scrollY < 5) topR = logoRadius(d); r = topR; }
     lastR = r;
     r = Math.min(r, (w - 2 * d) / 2, (h - 2 * d) / 2);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -157,6 +166,15 @@
   }
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(build, 120); });
+  // whole-page border: redraw when the page grows or shrinks (sections opening, images loading)
+  if (WHOLE && 'ResizeObserver' in window) {
+    var lastPH = 0;
+    new ResizeObserver(function () {
+      var ph = document.body.getBoundingClientRect().height;
+      if (Math.abs(ph - lastPH) < 1) return; lastPH = ph;
+      clearTimeout(timer); timer = setTimeout(build, 150);
+    }).observe(document.body);
+  }
   if (document.fonts && document.fonts.load) {
     document.fonts.load('700 11px "Hoffman Sans Semi Squeezed"').then(ready, ready);
   } else ready();
