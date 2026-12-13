@@ -156,3 +156,6 @@
 @media (max-width: 760px) { .kind .tm { margin-top: 63px; } }
 /* the 01 / 02 counter between the arrows: Squeezed, twice the size (Andy, 14 Dec) */
 .tm-count { font-family: 'Hoffman Sans Extra Squeezed', var(--font); font-weight: 500; font-size: calc(var(--t-label) * 4); letter-spacing: 0; font-variant-numeric: normal; }   /* the Squeezed cut's fixed-width figures don't draw properly */
+/* counter sits close to its arrows: room for "10 / 10" and no more, on phones too */
+.tm-count { min-width: 1.3em; }
+@media (max-width: 760px) { .tm-a-bar { justify-content: flex-start; } }
