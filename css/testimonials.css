@@ -162,7 +162,7 @@
 
 /* Blur text (Andy, 14 Dec), after React Bits' BlurText with effect "blur", animateBy "words",
    direction "top", delay 200, stepDuration .35, blur 10, distance 50:
-   each word drops in from 50px above, blurred, through a half-way step, 200ms after the one before */
+   each word drops in from 50px above, blurred, through a half-way step, 50ms after the one before (Andy shortened it from 200) */
 @keyframes tm-blur-in {
   0%   { filter: blur(10px); opacity: 0;  transform: translateY(-50px); }
   50%  { filter: blur(5px);  opacity: .5; transform: translateY(5px); }

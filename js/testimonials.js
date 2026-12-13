@@ -71,7 +71,7 @@
         text.split(/(\s+)/).forEach(function (w) {
           if (!w) return;
           if (/^\s+$/.test(w)) { close(); out += ' '; return; }
-          var span = '<span class="w" style="--d:' + (n++ * 200) + 'ms">' + esc(w) + '</span>';
+          var span = '<span class="w" style="--d:' + (n++ * 50) + 'ms">' + esc(w) + '</span>';
           run.push(isHl ? '<em class="hl">' + span + '</em>' : span);
         });
       });
@@ -91,7 +91,7 @@
       if (instant || reduce) { put(); if (reduce) q.classList.add('is-in'); }
       else { q.classList.add('is-out'); who.classList.add('is-out'); setTimeout(put, 320); }
       // the 10 seconds start once the last word has landed
-      t0 = performance.now() + (reduce ? 0 : (instant ? 0 : 320) + Math.max(0, plain(t.quote).split(' ').length - 1) * 200 + 700);
+      t0 = performance.now() + (reduce ? 0 : (instant ? 0 : 320) + Math.max(0, plain(t.quote).split(' ').length - 1) * 50 + 700);
     }
     function tick(now) {
       raf = requestAnimationFrame(tick);
