@@ -50,7 +50,7 @@
     return {
       hLogo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="9"/><path d="M35 29 V71 M65 29 V71 M35 50 H65" stroke="${ink}" stroke-width="9.5" stroke-linecap="square"/></svg>`,
       smiley: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="9"/><circle cx="35" cy="40" r="6.5" fill="${ink}"/><circle cx="65" cy="40" r="6.5" fill="${ink}"/><path d="M31 60 Q50 78 69 60" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="butt"/></svg>`,
-      instagram: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="22" fill="none" stroke="${CONFIG.socialColor}" stroke-width="9"/><circle cx="50" cy="50" r="20" fill="none" stroke="${CONFIG.socialColor}" stroke-width="9"/><circle cx="74" cy="26" r="5.5" fill="${CONFIG.socialColor}"/></svg>`,
+      instagram: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="20" fill="none" stroke="${CONFIG.socialColor}" stroke-width="9"/><circle cx="50" cy="50" r="17" fill="none" stroke="${CONFIG.socialColor}" stroke-width="9"/><circle cx="69.5" cy="30.5" r="5" fill="${CONFIG.socialColor}"/></svg>`,
       facebook: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="${CONFIG.socialColor}" d="M50 4C24.6 4 4 24.6 4 50c0 22.8 16.6 41.7 38.4 45.4V63.3H31v-13.3h11.4V39.8c0-11.3 6.7-17.5 17-17.5 4.9 0 10.1.9 10.1.9v11.1h-5.7c-5.6 0-7.3 3.5-7.3 7v8.7h12.5l-2 13.3H56.5v32.1C78.3 91.7 95 72.8 95 50 95 24.6 74.4 4 50 4z"/></svg>`
     };
   }
