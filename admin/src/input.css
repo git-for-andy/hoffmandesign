@@ -18,8 +18,8 @@ body { font-family: 'Hoffman Sans', system-ui, sans-serif; -webkit-tap-highlight
 .textarea { border-radius: 1rem; }
 .input-bordered, .textarea-bordered { border-color: #E2E1EA; border-width: 1.5px; }
 /* Optically centred button text, same rule as the website:
-   Hoffman Sans capitals sit in the middle of a 1em line box, so no nudge is needed. */
+   Hoffman Sans capitals sit .074em below the middle of a 1em line box, so lift text by that. */
 @layer components {
-  .pt { display: inline-block; line-height: 1; position: relative; top: 0; }
+  .pt { display: inline-block; line-height: 1; position: relative; top: -.074em; }
   .btn, .tab, .badge { line-height: 1; }
 }
