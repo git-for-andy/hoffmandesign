@@ -671,7 +671,7 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
   pointer-events: none; overflow: visible;
 }
 .border-text text {
-  fill: var(--ink); font-family: 'Hoffman Sans Semi Squeezed', var(--font); font-weight: 700;
+  fill: var(--brand); font-family: 'Hoffman Sans Semi Squeezed', var(--font); font-weight: 700;
   text-transform: uppercase;
 }
 @media print { .border-text { display: none; } }
@@ -685,3 +685,6 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
   html[data-theme="light"] .mobile-menu a { color: #0A0A0A; }
   html[data-theme="light"] .mobile-menu a:hover, html[data-theme="light"] .mobile-menu a:active { color: var(--brand); }
 }
+
+/* Draft: the purple scroll progress bar is hidden while the border text is tried out */
+.scroll-progress { display: none !important; }

@@ -34,16 +34,28 @@
 
   function phone() { return window.matchMedia('(max-width: 760px)').matches; }
 
+  // Phones: each corner is concentric with the logo's circle (centre = the circle's centre),
+  // measured live so it follows the logo as it shrinks on scroll, frame by frame.
+  var logo = document.querySelector('.site-header hoffman-logo'), lastR = 0;
+  function logoRadius(d) {
+    var b = logo && logo.getBoundingClientRect();
+    if (!b || !b.height) return 22;
+    var cx = b.left + b.height / 2, cy = b.top + b.height / 2;   // the circle sits at the left of the logo
+    return Math.max(12, (cx + cy) / 2 - d);
+  }
+  function follow() {
+    if (!phone()) return;
+    if (Math.abs(logoRadius(7) - lastR) > 0.05) build();
+  }
+  if (logo && 'ResizeObserver' in window) new ResizeObserver(follow).observe(logo);
+  window.addEventListener('scroll', follow, { passive: true });
+
   function build() {
     var w = window.innerWidth, h = window.innerHeight;
     var fs = phone() ? 9 : 11;                  // tiny text
     var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
-    var r = 22;                                 // desktop corners: slightly rounded
-    if (phone()) {
-      var logo = document.querySelector('.site-header hoffman-logo');
-      var b = logo && logo.getBoundingClientRect();
-      if (b && b.height) r = Math.max(12, b.left + b.height / 2 - d);   // concentric with the logo's circle
-    }
+    var r = phone() ? logoRadius(d) : 22;      // desktop corners: slightly rounded
+    lastR = r;
     r = Math.min(r, (w - 2 * d) / 2, (h - 2 * d) / 2);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('width', w); svg.setAttribute('height', h);
@@ -70,7 +82,9 @@
     text.setAttribute('font-size', fs2.toFixed(4));
     text.setAttribute('dy', (fs2 * 0.36).toFixed(2));
     tp.textContent = new Array(k + 1).join(WORDS);
+    var frac = unit ? (offset % unit) / unit : 0;
     unit = perim / k;
+    offset = frac * unit;
     // and pin the total length to exactly one lap, so the join has no gap from rounding
     text.setAttribute('textLength', perim.toFixed(3));
     text.setAttribute('lengthAdjust', 'spacing');
@@ -83,6 +97,7 @@
   function frame(t) {
     if (!last) last = t;
     var dt = Math.min(0.1, (t - last) / 1000); last = t;
+    follow();
     if (unit) {
       offset = (offset + SPEED * dt) % unit;
       place();
