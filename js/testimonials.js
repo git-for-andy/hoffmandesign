@@ -48,12 +48,17 @@
 
     // the stage keeps the height of the tallest quote, so the arrows below never jump
     function measure() {
-      var keep = q.innerHTML, h = 0;
+      // try every quote with its own name line in place, and keep the tallest stage
+      var keepQ = q.innerHTML, keepW = who.innerHTML, cls = q.className, h = 0;
       stage.style.setProperty('--tm-a-h', '0px');
-      var cls = q.className;
-      items.forEach(function (t) { q.classList.toggle('is-long', isLong(t)); q.innerHTML = rich(t.quote); h = Math.max(h, q.offsetHeight + who.offsetHeight); });
-      q.innerHTML = keep; q.className = cls;
-      stage.style.setProperty('--tm-a-h', (h + 40) + 'px');
+      items.forEach(function (t) {
+        q.className = 'tm-a-quote' + (isLong(t) ? ' is-long' : '');
+        q.innerHTML = words(rich(t.quote));
+        who.innerHTML = '<span class="tm-name">' + esc(t.name) + '</span>' + (t.business ? '<span class="tm-biz">' + esc(t.business) + '</span>' : '') + link(t) + sample(t);
+        h = Math.max(h, stage.getBoundingClientRect().height);
+      });
+      q.innerHTML = keepQ; who.innerHTML = keepW; q.className = cls;
+      stage.style.setProperty('--tm-a-h', Math.ceil(h) + 'px');
     }
     function words(html) {
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
@@ -109,8 +114,11 @@
     });
     measure(); show(0, true);
     if (!reduce) raf = requestAnimationFrame(tick);
-    var onResize = function () { measure(); };
+    var lastW = 0;
+    var onResize = function () { var w = stage.clientWidth; if (w && w !== lastW) { lastW = w; measure(); } };
     window.addEventListener('resize', onResize);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lastW = 0; onResize(); });   // the real font can change line breaks
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(stage);
     return function () { cancelAnimationFrame(raf); clearTimeout(timer); window.removeEventListener('resize', onResize); };
   }
 
