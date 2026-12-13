@@ -149,3 +149,8 @@
 
 /* a blank line in a quote starts a new paragraph */
 .tm-pb { display: block; height: .55em; }
+
+/* Intro line removed (Andy, 14 Dec): the quote mark sits a set distance under the KIND WORDS pill,
+   measured from the pill's outline to the top of the drawn mark: 40px on phones, about 5.5% of the width on laptops */
+.kind .tm { margin-top: 2.9vw; }
+@media (max-width: 760px) { .kind .tm { margin-top: 63px; } }
