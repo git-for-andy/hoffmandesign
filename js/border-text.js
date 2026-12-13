@@ -66,8 +66,16 @@
   if (logo && 'ResizeObserver' in window) new ResizeObserver(follow).observe(logo);
   window.addEventListener('scroll', follow, { passive: true });
 
+  /* Height = the screen with the browser bars tucked away (CSS 100lvh), not just the part between them,
+     so in Safari the bottom edge of the border runs underneath the floating address bar. */
+  var probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  function screenH() { return Math.max(window.innerHeight, probe.getBoundingClientRect().height || 0); }
+
   function build() {
-    var w = window.innerWidth, h = window.innerHeight;
+    var w = window.innerWidth, h = screenH();
     var fs = phone() ? 9 : 11;                  // tiny text
     var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
     var r = phone() ? logoRadius(d) : 22;      // desktop corners: slightly rounded
