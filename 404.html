@@ -9,118 +9,161 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/hoffman-sans.css">
   <style>
-    /* Not found: a "take a number" ticket roll. The bottom ticket is tugged, tears off and falls,
-       then the roll feeds down and it happens again. Tap the bottom ticket to tear one yourself. */
-    :root { --brand: #625EFF; --ticket: #FFFFFF; --print: #2A2A2A; --tw: clamp(150px, 15vw, 230px); }
+    /* Not found: a "take a number" ticket roll. Every couple of seconds the bottom ticket is pulled,
+       tears from one side and drops with real gravity while the roll feeds down. Visitors can grab
+       the bottom ticket and pull it off themselves. */
+    @font-face { font-family: 'Hoffman Sans Semi Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+    :root { --brand: #625EFF; --print: #111111; --tw: clamp(150px, 15.5vw, 230px); }
     html, body { margin: 0; height: 100%; }
-    body { background: var(--brand); color: #fff; font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; overflow: hidden; }
-    .stage { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 72px); align-items: center; padding: 0 max(24px, 5vw); }
-    .copy { grid-column: 1; justify-self: end; text-align: right; margin: 0; font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 600; font-size: clamp(34px, 3.6vw, 64px); line-height: 1.02; max-width: 11em; text-wrap: balance; }
-    .home { grid-column: 3; justify-self: start; display: inline-flex; align-items: center; gap: .45em; padding: .22em .7em .22em .22em; border-radius: 999px; background: #fff; color: #000; text-decoration: none;
-      font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: clamp(26px, 2.4vw, 40px); line-height: 1; text-transform: uppercase; transition: background-color .2s ease, color .2s ease; }
-    .home .dot { display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #000; color: #fff; flex: none; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+    body { background: var(--brand); font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; overflow: hidden; touch-action: none; }
+    h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+    .roll { position: absolute; top: 0; left: 50%; width: var(--tw); margin-left: calc(var(--tw) / -2); bottom: calc(max(34px, 6vh, env(safe-area-inset-bottom)) + 104px); }
+    .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
+    .ticket { position: absolute; left: 0; bottom: 0; width: var(--tw); aspect-ratio: 100 / 202; will-change: transform; }
+    .ticket svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .26)); }
+    .ticket.is-first { cursor: grab; }
+    .ticket.is-free { z-index: 5; }   /* once torn off it falls in front of the roll */
+    .ticket.is-held { cursor: grabbing; }
+    .paper { fill: #FFFFFF; }
+    .cut { fill: none; stroke: var(--brand); stroke-width: .55; }
+    .perf { stroke: var(--brand); stroke-width: .55; }
+    .num { font-family: 'Hoffman Sans Semi Squeezed', 'Hoffman Sans', sans-serif; font-weight: 600; font-size: 38px; fill: var(--print); }
+    .num .o { fill: none; stroke: var(--print); stroke-width: .8; }
+    .tri { fill: var(--print); }
+    .small { font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: 6.6px; fill: var(--print); }
+
+    .home { position: absolute; left: 50%; bottom: max(34px, 6vh, env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: .4em; padding: .2em .62em .2em .2em; border-radius: 999px; background: #fff; color: #000; text-decoration: none;
+      font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: clamp(26px, 2.2vw, 38px); line-height: 1; text-transform: uppercase; white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
+    .home .dot { display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #000; color: #fff; flex: none; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), background-color .2s ease, color .2s ease; }
     .home .dot svg { width: 60%; height: 60%; }
     .home .w { display: inline-block; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
     .home:hover { background: #000; color: #fff; }
     .home:hover .dot { background: #fff; color: #000; transform: translateX(-4px); }
     .home:hover .w, .home:focus-visible .w { transform: skewX(-11deg); }
     .home:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-
-    /* the roll: tickets stacked upwards from the hanging one, each tongue sitting in the notch above it */
-    .roll { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--tw); transform: translateX(-50%); pointer-events: none; }
-    .strip { position: absolute; left: 0; right: 0; bottom: 8vh; height: 0; }
-    .ticket { position: absolute; left: 0; width: var(--tw); bottom: 0; aspect-ratio: 100 / 208; transform-origin: 50% 0; will-change: transform; }
-    .ticket svg { display: block; width: 100%; height: 100%; overflow: visible; }
-    .ticket.is-first { pointer-events: auto; cursor: grab; }
-    .paper { fill: var(--ticket); }
-    .cut { fill: none; stroke: var(--brand); stroke-width: .6; }
-    .perf { stroke: var(--brand); stroke-width: .5; }
-    .num { font-family: 'Hoffman Sans', sans-serif; font-weight: 800; font-size: 34px; fill: var(--print); }
-    .num .o { fill: none; stroke: var(--print); stroke-width: .9; font-weight: 400; }
-    .tri { fill: var(--print); }
-    .small { font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: 5.4px; fill: var(--print); letter-spacing: .02em; }
-
-    @media (max-width: 760px) {
-      :root { --tw: min(42vw, 170px); }
-      .stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto; row-gap: 22px; padding: 0 24px max(40px, env(safe-area-inset-bottom)); text-align: center; }
-      .roll { left: 50%; bottom: auto; height: 56vh; }
-      .strip { bottom: 0; }
-      .copy { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; font-size: clamp(30px, 8.6vw, 40px); }
-      .home { grid-column: 1; grid-row: 3; justify-self: center; }
-    }
+    @media (max-width: 760px) { :root { --tw: min(46vw, 190px); } }
   </style>
 </head>
 <body>
-  <main class="stage">
-    <div class="roll" aria-hidden="true"><div class="strip"></div></div>
-    <h1 class="copy">The page you&rsquo;re after has moved on, or never existed.</h1>
-    <a class="home" href="/"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="w">Back to home</span></a>
-  </main>
+  <h1>Page not found</h1>
+  <div class="roll" aria-hidden="true"><div class="strip"></div></div>
+  <a class="home" href="/"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="w">Back to home</span></a>
 
   <template id="ticket">
-    <svg viewBox="0 0 100 208" aria-hidden="true">
-      <!-- body 0..128 tall; a V notch cut into the top, a matching V tongue hanging off the bottom -->
-      <path class="paper" d="M0 0H16L34.5 56Q50 80 65.5 56L84 0H100V128H84L65.5 184Q50 208 34.5 184L16 128H0Z"/>
-      <g>
-        <path class="cut" d="M16 0L34.5 56Q50 80 65.5 56L84 0"/>
-        <path class="perf" d="M1.5 0v3M3.5 0v3M5.5 0v3M7.5 0v3M9.5 0v3M11.5 0v3M13.5 0v3M86.5 0v3M88.5 0v3M90.5 0v3M92.5 0v3M94.5 0v3M96.5 0v3M98.5 0v3"/>
-        <text class="small" transform="translate(9 14) rotate(90)">ERROR 404 · PAGE NOT FOUND</text>
-        <text class="small" transform="translate(3 14) rotate(90)">PLEASE TAKE A NUMBER</text>
-        <text class="num" x="50" y="113" text-anchor="middle">4<tspan class="o">0</tspan>4</text>
-        <path class="tri" d="M43 156h14l-7 14z"/>
-      </g>
+    <svg viewBox="0 0 100 202" aria-hidden="true">
+      <!-- body 128 units tall with a smooth V notch cut into the top; the matching tongue hangs below and sits in the next ticket's notch -->
+      <path class="paper" d="M0 0H16L33.5 52C37 62.4 43 72 50 72C57 72 63 62.4 66.5 52L84 0H100V128H84L66.5 180C63 190.4 57 200 50 200C43 200 37 190.4 33.5 180L16 128H0Z"/>
+      <path class="cut" d="M16 0L33.5 52C37 62.4 43 72 50 72C57 72 63 62.4 66.5 52L84 0"/>
+      <path class="perf" d="M1.4 0v3.4M3.3 0v3.4M5.2 0v3.4M7.1 0v3.4M9 0v3.4M10.9 0v3.4M12.8 0v3.4M14.7 0v3.4M85.3 0v3.4M87.2 0v3.4M89.1 0v3.4M91 0v3.4M92.9 0v3.4M94.8 0v3.4M96.7 0v3.4M98.6 0v3.4"/>
+      <text class="small" transform="translate(11.2 13) rotate(90)">ERROR 404 · PAGE NOT FOUND</text>
+      <text class="small" transform="translate(4 13) rotate(90)">PLEASE TAKE A NUMBER</text>
+      <text class="num" x="50" y="113" text-anchor="middle">4<tspan class="o">0</tspan>4</text>
+      <path class="tri" d="M42.5 150h15l-7.5 15z"/>
     </svg>
   </template>
 
   <script>
   (function () {
-    var strip = document.querySelector('.strip'), tpl = document.getElementById('ticket');
+    // settings (from Andy's Brik prototype)
+    var AUTO = true, GAP = 1.8, SPEED = 1.2, GRAVITY = 7950;   // seconds between tears, tear speed, px/s²
+    var COUNT = 7;
+    var roll = document.querySelector('.roll'), strip = document.querySelector('.strip'), tpl = document.getElementById('ticket');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var COUNT = 7, busy = false, timer = 0;
     var tickets = [];
-    // A ticket's box is 208 units tall for 100 wide; the next one up sits one body (128 units) higher.
-    function pitch() { return strip.parentNode.offsetWidth * 128 / 100; }
-    function place() {
-      tickets.forEach(function (t, i) { t.style.bottom = (i * pitch()) + 'px'; });
-    }
     for (var i = 0; i < COUNT; i++) {
-      var t = document.createElement('div'); t.className = 'ticket' + (i === 0 ? ' is-first' : '');
-      t.appendChild(tpl.content.cloneNode(true)); strip.appendChild(t); tickets.push(t);
+      var el = document.createElement('div'); el.className = 'ticket';
+      el.appendChild(tpl.content.cloneNode(true)); strip.appendChild(el); tickets.push(el);
     }
-    place(); window.addEventListener('resize', place);
+    function W() { return roll.offsetWidth; }
+    function P() { return W() * 1.28; }                // one ticket body: the distance between tickets
+    function layout() { tickets.forEach(function (t, i) { t.style.bottom = (i * P()) + 'px'; t.classList.toggle('is-first', i === 0); }); }
+    layout(); window.addEventListener('resize', layout);
     if (reduce) return;
 
-    function tear() {
-      if (busy) return; busy = true; clearTimeout(timer);
-      var first = tickets[0], rest = tickets.slice(1), p = pitch(), dir = Math.random() < .5 ? -1 : 1;
-      // 1. two tugs: the hanging ticket is pulled down and twisted, springing back a little each time
-      var tug = first.animate([
-        { transform: 'none' },
-        { transform: 'translateY(' + (p * .05) + 'px) rotate(' + (2 * dir) + 'deg)', offset: .22 },
-        { transform: 'translateY(' + (p * .015) + 'px) rotate(' + (.5 * dir) + 'deg)', offset: .4 },
-        { transform: 'translateY(' + (p * .11) + 'px) rotate(' + (-3.5 * dir) + 'deg)', offset: .78 },
-        { transform: 'translateY(' + (p * .13) + 'px) rotate(' + (-4 * dir) + 'deg)' }
-      ], { duration: 900, easing: 'ease-in-out', fill: 'forwards' });
-      tug.onfinish = function () {
-        // 2. it tears free and drops away, spinning
-        var fall = first.animate([
-          { transform: 'translateY(' + (p * .13) + 'px) rotate(' + (-4 * dir) + 'deg)', opacity: 1 },
-          { transform: 'translate(' + (-dir * p * .45) + 'px, ' + (window.innerHeight * 1.1) + 'px) rotate(' + (-38 * dir) + 'deg)', opacity: 1 }
-        ], { duration: 950, easing: 'cubic-bezier(.45, 0, .9, .6)', fill: 'forwards' });
-        // 3. the roll feeds down one ticket, overshooting a touch
-        var feed = rest.map(function (t) {
-          return t.animate([{ transform: 'none' }, { transform: 'translateY(' + (p * 1.03) + 'px)', offset: .8 }, { transform: 'translateY(' + p + 'px)' }],
-            { duration: 750, delay: 260, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
-        });
-        feed[0].onfinish = function () {
-          // the strip now looks exactly as it started: reset everything without a visible jump
-          fall.cancel(); tug.cancel(); feed.forEach(function (a) { a.cancel(); });
-          busy = false; timer = setTimeout(tear, 2600);
-        };
-      };
+    var first = tickets[0];
+    var mode = 'idle';                 // idle | pull | tear | drag | held | fall | back
+    var t0 = 0, dir = 1, feedT = -1, nextAuto = performance.now() + 900, last = 0;
+    var b = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0 };     // the bottom ticket: offset px, angle deg, velocities
+    var hold = null;
+    function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3); }
+    function setFirst(originX) {
+      first.style.transformOrigin = originX + ' 0';
+      first.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.a + 'deg)';
     }
-    tickets[0].addEventListener('click', tear);
-    timer = setTimeout(tear, 1400);
+    function feed(now) {                                     // the roll drops one ticket with a soft spring
+      if (feedT < 0) return 0;
+      var t = (now - feedT) / 1000 * SPEED, d = 1 - Math.exp(-7 * t) * Math.cos(9 * t);
+      return Math.min(d, 1.04) * P();
+    }
+    function reset() {
+      b = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0 };
+      first.style.transform = ''; first.classList.remove('is-free'); feedT = -1;
+      tickets.forEach(function (t) { t.style.transform = ''; });
+      mode = 'idle'; nextAuto = performance.now() + GAP * 1000;
+    }
+    function release(now, vx, vy) {                          // free of the roll: gravity takes over
+      first.classList.add('is-free'); mode = 'fall'; b.vx = vx; b.vy = vy; b.va = dir * (60 + Math.random() * 70) + vx * .05;
+      if (feedT < 0) feedT = now;
+    }
+
+    function frame(now) {
+      var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+      var p = P(), origin = dir > 0 ? '0' : '100%';
+      if (mode === 'idle' && AUTO && now >= nextAuto) { mode = 'pull'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }
+      if (mode === 'pull') {                                // pulled straight down: the paper stretches a little at the perforation
+        var k = (now - t0) / 1000 * SPEED / .3;
+        b.y = ease(k) * p * .035; b.a = 0;
+        if (k >= 1) { mode = 'tear'; t0 = now; }
+      } else if (mode === 'tear') {                         // the perforation gives way from one side, so the ticket swings on the other corner
+        var k2 = (now - t0) / 1000 * SPEED / .32;
+        b.y = p * .035 + ease(k2) * p * .025; b.a = dir * 7 * ease(k2) * ease(k2);
+        if (k2 >= 1) release(now, dir * -40, 120);
+      } else if (mode === 'held') {                         // torn off and still in the visitor's hand
+        b.x += (hold.x - hold.sx - b.x) * .35; b.y += (hold.y - hold.sy - b.y) * .35;
+        b.a += ((hold.vx * .02) - b.a) * .12;
+      } else if (mode === 'fall') {
+        b.vy += GRAVITY * SPEED * SPEED * .5 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+        if (b.y > window.innerHeight + p * 2 && now - feedT > 900 / SPEED) reset();
+      } else if (mode === 'back') {                          // let go before it tore: spring back up
+        b.y += (0 - b.y) * .25; b.a += (0 - b.a) * .25;
+        if (Math.abs(b.y) < .3) reset();
+      }
+      if (mode !== 'idle' && mode !== 'drag') setFirst(mode === 'held' ? '50%' : origin);
+      var f = feed(now);
+      for (var i = 1; i < tickets.length; i++) tickets[i].style.transform = f ? 'translateY(' + f + 'px)' : '';
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    /* ---- pull it off yourself ---- */
+    first.addEventListener('pointerdown', function (e) {
+      if (mode !== 'idle' && mode !== 'pull') return;
+      e.preventDefault(); first.setPointerCapture(e.pointerId); first.classList.add('is-held');
+      hold = { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: performance.now(), moved: false };
+      mode = 'drag'; b.x = 0; b.a = 0;
+    });
+    first.addEventListener('pointermove', function (e) {
+      if (!hold) return;
+      var now = performance.now(), dt = Math.max(1, now - hold.t) / 1000;
+      hold.vx = (e.clientX - hold.x) / dt; hold.vy = (e.clientY - hold.y) / dt; hold.x = e.clientX; hold.y = e.clientY; hold.t = now;
+      if (Math.abs(hold.x - hold.sx) + Math.abs(hold.y - hold.sy) > 4) hold.moved = true;
+      if (mode === 'drag') {                                  // still attached: it gives a little, then tears
+        var dy = Math.max(0, hold.y - hold.sy), dx = hold.x - hold.sx, p = P();
+        dir = dx >= 0 ? 1 : -1;
+        b.y = p * .07 * (1 - Math.exp(-dy / (p * .25))); b.a = Math.max(-6, Math.min(6, dx * .05));
+        setFirst(dir > 0 ? '0' : '100%');
+        if (dy > p * .32) { first.classList.add('is-free'); mode = 'held'; feedT = now; hold.sx = hold.x - b.x; hold.sy = hold.y - b.y; }
+      }
+    });
+    function letGo() {
+      if (!hold) return; first.classList.remove('is-held');
+      var now = performance.now(), tapped = !hold.moved;
+      if (mode === 'held') release(now, hold.vx * .6, Math.max(hold.vy * .6, 0));
+      else if (mode === 'drag' && tapped) { mode = 'pull'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }   // a tap tears one off
+      else if (mode === 'drag') mode = 'back';
+      hold = null;
+    }
+    first.addEventListener('pointerup', letGo); first.addEventListener('pointercancel', letGo);
   })();
   </script>
 </body>
