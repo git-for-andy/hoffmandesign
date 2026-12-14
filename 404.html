@@ -12,25 +12,19 @@
     /* Not found: a "take a number" ticket roll. Every couple of seconds the bottom ticket is pulled,
        tears from one side and drops with real gravity while the roll feeds down. Visitors can grab
        the bottom ticket and pull it off themselves. */
-    @font-face { font-family: 'Hoffman Sans Semi Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
-    :root { --brand: #625EFF; --print: #111111; --tw: clamp(150px, 15.5vw, 230px); }
+    :root { --brand: #625EFF; --print: #111111; --tw: clamp(220px, min(28vw, calc((100svh - 220px) / 1.45)), 400px); }
     html, body { margin: 0; height: 100%; }
-    body { background: var(--brand); font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; overflow: hidden; touch-action: none; }
+    html { overflow: clip; }
+    body { overflow: clip; background: var(--brand); font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; touch-action: none; }
     h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
     .roll { position: absolute; top: 0; left: 50%; width: var(--tw); margin-left: calc(var(--tw) / -2); bottom: calc(max(34px, 6vh, env(safe-area-inset-bottom)) + 104px); }
     .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
-    .ticket { position: absolute; left: 0; bottom: 0; width: var(--tw); aspect-ratio: 100 / 202; will-change: transform; }
-    .ticket svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .26)); }
+    .ticket { position: absolute; left: 0; bottom: 0; width: var(--tw); aspect-ratio: 331.14 / 639.81; will-change: transform; }
+    .ticket svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .ticket.is-drop svg { filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .26)); }   /* shadow only on the torn ticket as it drops */
     .ticket.is-first { cursor: grab; }
     .ticket.is-free { z-index: 5; }   /* once torn off it falls in front of the roll */
     .ticket.is-held { cursor: grabbing; }
-    .paper { fill: #FFFFFF; }
-    .cut { fill: none; stroke: var(--brand); stroke-width: .55; }
-    .perf { stroke: var(--brand); stroke-width: .55; }
-    .num { font-family: 'Hoffman Sans Semi Squeezed', 'Hoffman Sans', sans-serif; font-weight: 600; font-size: 38px; fill: var(--print); }
-    .num .o { fill: none; stroke: var(--print); stroke-width: .8; }
-    .tri { fill: var(--print); }
-    .small { font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: 6.6px; fill: var(--print); }
 
     .home { position: absolute; left: 50%; bottom: max(34px, 6vh, env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: .4em; padding: .2em .62em .2em .2em; border-radius: 999px; background: #fff; color: #000; text-decoration: none;
       font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: clamp(26px, 2.2vw, 38px); line-height: 1; text-transform: uppercase; white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
@@ -41,7 +35,7 @@
     .home:hover .dot { background: #fff; color: #000; transform: translateX(-4px); }
     .home:hover .w, .home:focus-visible .w { transform: skewX(-11deg); }
     .home:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-    @media (max-width: 760px) { :root { --tw: min(46vw, 190px); } }
+    @media (max-width: 760px) { :root { --tw: min(66vw, 300px, calc((100svh - 200px) / 1.45)); } }
   </style>
 </head>
 <body>
@@ -50,15 +44,60 @@
   <a class="home" href="/"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="w">Back to home</span></a>
 
   <template id="ticket">
-    <svg viewBox="0 0 100 202" aria-hidden="true">
-      <!-- body 128 units tall with a smooth V notch cut into the top; the matching tongue hangs below and sits in the next ticket's notch -->
-      <path class="paper" d="M0 0H16L33.5 52C37 62.4 43 72 50 72C57 72 63 62.4 66.5 52L84 0H100V128H84L66.5 180C63 190.4 57 200 50 200C43 200 37 190.4 33.5 180L16 128H0Z"/>
-      <path class="cut" d="M16 0L33.5 52C37 62.4 43 72 50 72C57 72 63 62.4 66.5 52L84 0"/>
-      <path class="perf" d="M1.4 0v3.4M3.3 0v3.4M5.2 0v3.4M7.1 0v3.4M9 0v3.4M10.9 0v3.4M12.8 0v3.4M14.7 0v3.4M85.3 0v3.4M87.2 0v3.4M89.1 0v3.4M91 0v3.4M92.9 0v3.4M94.8 0v3.4M96.7 0v3.4M98.6 0v3.4"/>
-      <text class="small" transform="translate(11.2 13) rotate(90)">ERROR 404 · PAGE NOT FOUND</text>
-      <text class="small" transform="translate(4 13) rotate(90)">PLEASE TAKE A NUMBER</text>
-      <text class="num" x="50" y="113" text-anchor="middle">4<tspan class="o">0</tspan>4</text>
-      <path class="tri" d="M42.5 150h15l-7.5 15z"/>
+    <!-- Andy's ticket artwork (331.14 x 639.81): body 414.79 tall, the tongue sits in the next ticket's notch -->
+    <svg viewBox="0 0 331.14 639.81" aria-hidden="true">
+      <g>
+    <g>
+      <path fill="#fefefe" d="M331.14,0v414.79h-1.26c0-2.08-1.7-3.77-3.78-3.77s-3.77,1.69-3.77,3.77h-1.18c0-2.08-1.68-3.77-3.77-3.77s-3.77,1.69-3.77,3.77h-1.19c0-2.08-1.69-3.77-3.77-3.77s-3.78,1.69-3.78,3.77h-1.19c0-2.08-1.69-3.77-3.77-3.77s-3.78,1.69-3.78,3.77h-1.18c0-2.08-1.69-3.77-3.76-3.77s-3.78,1.69-3.78,3.77h-1.19l-75.29,195.07c-7.1,19-26.42,29.75-45.39,29.95-18.98-.2-38.28-10.95-45.39-29.95l-75.28-195.07h-1.19c0-2.08-1.69-3.77-3.78-3.77s-3.77,1.69-3.77,3.77h-1.18c0-2.08-1.69-3.77-3.78-3.77s-3.77,1.69-3.77,3.77h-1.19c0-2.08-1.69-3.77-3.78-3.77s-3.77,1.69-3.77,3.77h-1.19c0-2.08-1.68-3.77-3.76-3.77s-3.78,1.69-3.78,3.77h-1.18c0-2.08-1.69-3.77-3.77-3.77s-3.78,1.69-3.78,3.77H0V0h1.12c0,2.08,1.7,3.76,3.78,3.76s3.77-1.68,3.77-3.76h1.19c0,2.08,1.69,3.76,3.78,3.76s3.76-1.68,3.76-3.76h1.19c0,2.08,1.69,3.76,3.78,3.76s3.77-1.68,3.77-3.76h1.18c0,2.08,1.69,3.76,3.77,3.76s3.78-1.68,3.78-3.76h1.19c0,2.08,1.69,3.76,3.77,3.76s3.77-1.67,3.78-3.75l75.43,195.48c6.79,18.15,25.48,30.49,46.49,30.71h.02c21.02-.22,39.7-12.56,46.48-30.7L287.47,0h0c0,2.08,1.71,3.76,3.79,3.76s3.76-1.68,3.76-3.76h1.19c0,2.08,1.69,3.76,3.78,3.76s3.77-1.68,3.77-3.76h1.18c0,2.08,1.69,3.76,3.77,3.76s3.78-1.68,3.78-3.76h1.19c0,2.08,1.69,3.76,3.77,3.76s3.77-1.68,3.77-3.76h1.19c0,2.08,1.69,3.76,3.77,3.76s3.78-1.68,3.78-3.76H331.14Z"/>
+      <polygon points="165.57 599.61 143.82 535.35 187.32 535.35 165.57 599.61"/>
+      <g>
+        <path d="M40.52,56.32v6.36h-2.16v-4.25h-1.86v3.66h-2.15v-3.66h-2.15v4.32h-2.16v-6.43H40.52Z"/>
+        <path d="M40.52,63.96v3.95c0,1.86-1.09,2.99-2.99,2.99-1.47,0-2.33-.66-2.62-1.7h-.03c-.46,2.1-4.52,1.33-4.69,1.82h-.15v-2.2c.44-.41,3.65.35,3.65-1.43v-1.32h-3.65v-2.11H40.52ZM35.84,67.5c0,.85.38,1.29,1.26,1.29s1.26-.44,1.26-1.29v-1.43h-2.52V67.5Z"/>
+        <path d="M40.52,72.14v3.95c0,1.86-1.09,2.99-2.99,2.99-1.47,0-2.33-.66-2.62-1.7h-.03c-.46,2.1-4.52,1.33-4.69,1.82h-.15v-2.2c.44-.41,3.65.35,3.65-1.44v-1.31h-3.65v-2.11H40.52ZM35.84,75.68c0,.85.38,1.29,1.26,1.29s1.26-.44,1.26-1.29v-1.43h-2.52V75.68Z"/>
+        <path d="M35.29,79.86c3.12,0,5.42,1.49,5.42,4.14s-2.3,4.16-5.42,4.16-5.44-1.52-5.44-4.16S32.15,79.86,35.29,79.86ZM32.01,84c0,1.52,1.48,1.99,3.28,1.99s3.26-.47,3.26-1.99-1.48-1.99-3.26-1.99S32.01,82.48,32.01,84Z"/>
+        <path d="M40.52,89.29v3.96c0,1.86-1.09,2.98-2.99,2.98-1.47,0-2.33-.66-2.62-1.7h-.03c-.46,2.1-4.52,1.34-4.69,1.82h-.15v-2.2c.44-.41,3.65.36,3.65-1.43v-1.32h-3.65v-2.11H40.52ZM35.84,92.84c0,.84.38,1.28,1.26,1.28s1.26-.44,1.26-1.28v-1.44h-2.52V92.84Z"/>
+        <path d="M32.18,103.09v-3.68h2.45l5.53,3.68v1.99h-5.97v1.19h-2.01v-1.19h-2.14v-1.99H32.18ZM34.19,103.09h3.26l-3.26-2.21V103.09Z"/>
+        <path d="M35.1,106.97c2.98,0,5.26,1.14,5.26,3.56s-2.28,3.56-5.26,3.56-5.25-1.13-5.25-3.56S32.11,106.97,35.1,106.97ZM31.9,110.53c0,1.15,1.39,1.48,3.2,1.48s3.2-.33,3.2-1.48-1.4-1.48-3.2-1.48S31.9,109.37,31.9,110.53Z"/>
+        <path d="M32.18,118.49v-3.67h2.45l5.53,3.67v2h-5.97v1.18h-2.01v-1.18h-2.14v-2H32.18ZM34.19,118.49h3.26l-3.26-2.21V118.49Z"/>
+        <path d="M36.3,124.85v11.72h-2.01v-11.72H36.3Z"/>
+        <path d="M40.52,140.14v4.07c0,1.75-1.15,2.83-3.34,2.83s-3.34-1.08-3.34-2.83v-1.96h-3.8v-2.11H40.52ZM35.99,143.72c0,.73.31,1.17,1.19,1.17s1.18-.44,1.18-1.17v-1.47h-2.37V143.72Z"/>
+        <path d="M40.52,149.76v2.11l-10.48,3.22v-2.31l2.19-.55v-2.87l-2.19-.54v-2.25L40.52,149.76ZM34.23,151.77l3.87-.96h0s-3.87-.96-3.87-.96V151.77Z"/>
+        <path d="M35.29,155.07c3.12,0,5.42,1.42,5.42,4.06,0,2.3-1.67,3.57-3.67,3.76v-2.15c.71-.15,1.51-.48,1.51-1.66,0-1.37-1.33-1.86-3.26-1.86s-3.28.49-3.28,1.95c0,.97.71,1.66,1.69,1.67v-1.58h1.91v3.77h-5.57v-1.51l1.34-.21v-.03c-.93-.39-1.53-1.18-1.53-2.41C29.85,156.49,32.15,155.07,35.29,155.07Z"/>
+        <path d="M40.52,164.39v6.36h-2.16v-4.25h-1.86v3.66h-2.15v-3.66h-2.15v4.32h-2.16v-6.43H40.52Z"/>
+        <path d="M40.52,174.34v2.11l-6.23,2.93v.03h6.23v2.11h-10.48v-2.11l6.23-2.93v-.03h-6.23v-2.11H40.52Z"/>
+        <path d="M35.29,182.64c3.12,0,5.42,1.49,5.42,4.14s-2.3,4.16-5.42,4.16-5.44-1.52-5.44-4.16S32.15,182.64,35.29,182.64ZM32.01,186.78c0,1.53,1.48,2,3.28,2s3.26-.47,3.26-2-1.48-1.99-3.26-1.99S32.01,185.26,32.01,186.78Z"/>
+        <path d="M38.36,193.75v-2.43h2.16v6.97h-2.16v-2.43h-8.32v-2.11H38.36Z"/>
+        <path d="M40.52,201.57v6.24h-2.16v-4.13h-2.3v3.37h-2.15v-3.37h-3.87v-2.11H40.52Z"/>
+        <path d="M35.29,208.23c3.12,0,5.42,1.49,5.42,4.14s-2.3,4.16-5.42,4.16-5.44-1.52-5.44-4.16S32.15,208.23,35.29,208.23ZM32.01,212.37c0,1.53,1.48,2,3.28,2s3.26-.47,3.26-2-1.48-1.99-3.26-1.99S32.01,210.85,32.01,212.37Z"/>
+        <path d="M33.82,217.57h6.7v2.11h-6.7c-1.33,0-1.81.47-1.81,1.41s.48,1.39,1.81,1.39h6.7v2.11h-6.7c-2.58,0-3.97-.98-3.97-3.5S31.24,217.57,33.82,217.57Z"/>
+        <path d="M40.52,226.04v2.11l-6.23,2.93v.03h6.23v2.11h-10.48v-2.11l6.23-2.93v-.03h-6.23v-2.11H40.52Z"/>
+        <path d="M40.52,234.72v3.72c0,2.33-1.88,3.74-5.25,3.74s-5.23-1.29-5.23-3.62v-3.84H40.52ZM32.2,238.18c0,1.31,1.17,1.84,3.07,1.84s3.09-.53,3.09-1.84v-1.35h-6.16V238.18Z"/>
+        <path d="M27.82,56.32v4.07c0,1.75-1.14,2.83-3.34,2.83s-3.34-1.08-3.34-2.83v-1.96h-3.79v-2.11H27.82ZM23.3,59.9c0,.73.3,1.17,1.18,1.17s1.19-.44,1.19-1.17v-1.47h-2.37V59.9Z"/>
+        <path d="M27.82,64.04v2.11h-8.32v3.74h-2.15v-5.85H27.82Z"/>
+        <path d="M27.82,70.7v6.36h-2.15v-4.25h-1.86v3.66h-2.15v-3.66h-2.16v4.32h-2.15v-6.43H27.82Z"/>
+        <path d="M27.82,80.88v2.11l-10.47,3.23v-2.32l2.18-.54v-2.87l-2.18-.54v-2.26L27.82,80.88ZM21.54,82.89l3.87-.95h0s-3.87-.97-3.87-.97V82.89Z"/>
+        <path d="M20.91,86.31v2.14c-1.19,0-1.63.73-1.63,1.68,0,.79.38,1.19.9,1.19.89,0,1.12-.84,1.56-2,.56-1.45,1.26-2.75,3.14-2.75,2.25,0,3.13,1.42,3.13,3.24,0,1.95-1.27,3.48-3.37,3.54v-2.14c.78-.08,1.25-.6,1.25-1.4,0-.65-.25-1.09-.82-1.09-.71,0-.94.47-1.33,1.54-.59,1.58-1.15,3.21-3.32,3.21-1.97,0-3.26-1.22-3.26-3.31C17.16,87.96,18.53,86.31,20.91,86.31Z"/>
+        <path d="M27.82,94.6v6.35h-2.15v-4.25h-1.86v3.67h-2.15v-3.67h-2.16v4.33h-2.15v-6.43H27.82Z"/>
+        <path d="M25.67,106.43v-2.43h2.15v6.97h-2.15v-2.43h-8.32v-2.11H25.67Z"/>
+        <path d="M27.82,113.38v2.11l-10.47,3.22v-2.31l2.18-.54v-2.88l-2.18-.54v-2.25L27.82,113.38ZM21.54,115.39l3.87-.96h0s-3.87-.96-3.87-.96V115.39Z"/>
+        <path d="M27.82,119.43v2.11h-4.47l4.47,3v2.26l-4.57-3.15-5.9,3.38v-2.46l4.09-2.17-1.25-.86h-2.84v-2.11H27.82Z"/>
+        <path d="M27.82,127.66v6.36h-2.15v-4.25h-1.86v3.67h-2.15v-3.67h-2.16v4.33h-2.15v-6.44H27.82Z"/>
+        <path d="M27.82,140.06v2.11l-10.47,3.22v-2.32l2.18-.54v-2.87l-2.18-.54v-2.26L27.82,140.06ZM21.54,142.06l3.87-.95h0s-3.87-.97-3.87-.97V142.06Z"/>
+        <path d="M27.82,148.46v2.11l-6.22,2.93v.03h6.22v2.11h-10.47v-2.11l6.22-2.93v-.03h-6.22v-2.11H27.82Z"/>
+        <path d="M21.13,157.09h6.69v2.11h-6.69c-1.34,0-1.82.47-1.82,1.41s.48,1.39,1.82,1.39h6.69v2.11h-6.69c-2.58,0-3.97-.99-3.97-3.5S18.55,157.09,21.13,157.09Z"/>
+        <path d="M27.82,165.55v2.58l-6.68,1.73v.03l6.68,1.71v2.58h-10.47v-1.99h6.52s-6.52-1.58-6.52-1.58v-1.48l6.52-1.55v-.03h-6.52v-2H27.82Z"/>
+        <path d="M27.82,175.7v4.07c0,1.74-.85,2.67-2.63,2.67-1.29,0-1.94-.62-2.23-1.31h-.03c-.19.88-.92,1.63-2.49,1.63-2.23,0-3.09-1.14-3.09-2.87v-4.19H27.82ZM19.5,179.27c0,.88.27,1.34,1.25,1.34s1.23-.46,1.23-1.34v-1.46h-2.48V179.27ZM23.59,179.22c0,.58.17,1.05,1.04,1.05s1.04-.47,1.04-1.05v-1.41h-2.08V179.22Z"/>
+        <path d="M27.82,183.9v6.35h-2.15v-4.25h-1.86v3.67h-2.15v-3.67h-2.16v4.33h-2.15v-6.43H27.82Z"/>
+        <path d="M27.82,191.53v3.96c0,1.86-1.08,2.99-2.99,2.99-1.46,0-2.33-.66-2.62-1.7h-.03c-.45,2.09-4.51,1.33-4.69,1.81h-.14v-2.19c.44-.41,3.65.35,3.65-1.44v-1.32h-3.65v-2.11H27.82ZM23.15,195.08c0,.85.38,1.29,1.26,1.29s1.26-.44,1.26-1.29v-1.44h-2.52V195.08Z"/>
+      </g>
+      <g>
+        <path d="M122.44,276.46h-16.01l-31.71,49.49v18.7h31.26v18.51h16.46v-18.51h9.81v-16.71h-9.81V276.46ZM88.95,327.94l17.03-26.48v26.48H88.95Z"/>
+        <path d="M165.57,274.86c-18.59,0-29.68,16.83-29.68,45.01s11.09,44.88,29.68,44.88,29.68-16.78,29.68-44.88S184.15,274.86,165.57,274.86ZM165.57,362.75c-17.34,0-27.68-16.03-27.68-42.88s10.34-43.01,27.68-43.01,27.68,16.08,27.68,43.01C193.25,358.57,173.89,362.75,165.57,362.75Z"/>
+        <path d="M165.57,289.94c-9.69,0-14.61,10.07-14.61,29.93s4.78,29.8,14.61,29.8,14.73-9.75,14.73-29.8S175.48,289.94,165.57,289.94ZM165.57,347.67c-8.37,0-12.61-9.35-12.61-27.8s4.24-27.93,12.61-27.93,12.73,9.4,12.73,27.93S174.13,347.67,165.57,347.67Z"/>
+        <path d="M246.61,327.94v-51.48h-16.01l-31.71,49.49v18.7h31.26v18.51h16.46v-18.51h9.81v-16.71H246.61ZM213.12,327.94l17.03-26.48v26.48H213.12Z"/>
+      </g>
+    </g>
+  </g>
     </svg>
   </template>
 
@@ -75,7 +114,7 @@
       el.appendChild(tpl.content.cloneNode(true)); strip.appendChild(el); tickets.push(el);
     }
     function W() { return roll.offsetWidth; }
-    function P() { return W() * 1.28; }                // one ticket body: the distance between tickets
+    function P() { return W() * 414.79 / 331.14; }                // one ticket body: the distance between tickets
     function layout() { tickets.forEach(function (t, i) { t.style.bottom = (i * P()) + 'px'; t.classList.toggle('is-first', i === 0); }); }
     layout(); window.addEventListener('resize', layout);
     if (reduce) return;
@@ -97,12 +136,12 @@
     }
     function reset() {
       b = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0 };
-      first.style.transform = ''; first.classList.remove('is-free'); feedT = -1;
+      first.style.transform = ''; first.classList.remove('is-free', 'is-drop'); feedT = -1;
       tickets.forEach(function (t) { t.style.transform = ''; });
       mode = 'idle'; nextAuto = performance.now() + GAP * 1000;
     }
     function release(now, vx, vy) {                          // free of the roll: gravity takes over
-      first.classList.add('is-free'); mode = 'fall'; b.vx = vx; b.vy = vy; b.va = dir * (60 + Math.random() * 70) + vx * .05;
+      first.classList.add('is-free', 'is-drop'); mode = 'fall'; b.vx = vx; b.vy = vy; b.va = dir * (60 + Math.random() * 70) + vx * .05;
       if (feedT < 0) feedT = now;
     }
 
