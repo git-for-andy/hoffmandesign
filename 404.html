@@ -120,7 +120,7 @@
     if (reduce) return;
 
     var first = tickets[0];
-    var mode = 'idle';                 // idle | pull | tear | drag | held | fall | back
+    var mode = 'idle';                 // idle | tear | drag | held | fall | back
     var t0 = 0, dir = 1, feedT = -1, nextAuto = performance.now() + 900, last = 0;
     var b = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0 };     // the bottom ticket: offset px, angle deg, velocities
     var hold = null;
@@ -148,14 +148,10 @@
     function frame(now) {
       var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
       var p = P(), origin = dir > 0 ? '0' : '100%';
-      if (mode === 'idle' && AUTO && now >= nextAuto) { mode = 'pull'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }
-      if (mode === 'pull') {                                // pulled straight down: the paper stretches a little at the perforation
-        var k = (now - t0) / 1000 * SPEED / .3;
-        b.y = ease(k) * p * .035; b.a = 0;
-        if (k >= 1) { mode = 'tear'; t0 = now; }
-      } else if (mode === 'tear') {                         // the perforation gives way from one side, so the ticket swings on the other corner
+      if (mode === 'idle' && AUTO && now >= nextAuto) { mode = 'tear'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }
+      if (mode === 'tear') {                         // the perforation gives way from one side, so the ticket swings on the other corner
         var k2 = (now - t0) / 1000 * SPEED / .32;
-        b.y = p * .035 + ease(k2) * p * .025; b.a = dir * 7 * ease(k2) * ease(k2);
+        b.y = 0; b.a = dir * 10 * ease(k2) * ease(k2);   // swings on its corner first, no drop
         if (k2 >= 1) release(now, dir * -40, 120);
       } else if (mode === 'held') {                         // torn off and still in the visitor's hand
         b.x += (hold.x - hold.sx - b.x) * .35; b.y += (hold.y - hold.sy - b.y) * .35;
@@ -176,7 +172,7 @@
 
     /* ---- pull it off yourself ---- */
     first.addEventListener('pointerdown', function (e) {
-      if (mode !== 'idle' && mode !== 'pull') return;
+      if (mode !== 'idle') return;
       e.preventDefault(); first.setPointerCapture(e.pointerId); first.classList.add('is-held');
       hold = { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: performance.now(), moved: false };
       mode = 'drag'; b.x = 0; b.a = 0;
@@ -198,7 +194,7 @@
       if (!hold) return; first.classList.remove('is-held');
       var now = performance.now(), tapped = !hold.moved;
       if (mode === 'held') release(now, hold.vx * .6, Math.max(hold.vy * .6, 0));
-      else if (mode === 'drag' && tapped) { mode = 'pull'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }   // a tap tears one off
+      else if (mode === 'drag' && tapped) { mode = 'tear'; t0 = now; dir = Math.random() < .5 ? -1 : 1; }   // a tap tears one off
       else if (mode === 'drag') mode = 'back';
       hold = null;
     }
