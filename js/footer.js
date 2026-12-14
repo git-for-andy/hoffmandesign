@@ -364,14 +364,30 @@
     if (bodies[1]) { fbLink.style.left = bodies[1].x + "px"; fbLink.style.top = bodies[1].y + "px"; }
   }
 
+  /* Once the pile has come to rest and nobody is touching it, the simulation sleeps (nothing is
+     worked out or redrawn) until the pointer or a finger comes near it again. */
+  let still = 0, snap = null;
   function frame(ts) {
     if (!visible) { running = false; return; }
-    acc += Math.min((ts - last) / 1000, MAX_FRAME);
+    const dt = Math.min((ts - last) / 1000, MAX_FRAME);
+    acc += dt;
     last = ts;
     while (acc >= SUBSTEP) { step(SUBSTEP, P.gravity, 0, true); acc -= SUBSTEP; }
     draw();
+    // calm = nothing has drifted more than half a pixel (or a hair of a turn) since the calm began
+    let calm = !drag && !mouse.active;
+    if (calm && !snap) { snap = bodies.map((b) => [b.x, b.y, b.angle]); still = 0; }
+    for (let i = 0; calm && i < bodies.length; i++) {
+      const b = bodies[i], s0 = snap[i];
+      if (!s0 || Math.abs(b.x - s0[0]) > 0.5 || Math.abs(b.y - s0[1]) > 0.5 || Math.abs(b.angle - s0[2]) > 0.01) calm = false;
+    }
+    if (!calm) { snap = null; still = 0; }
+    else still += dt;
+    if (still > 1.5) { running = false; still = 0; snap = null; return; }
     requestAnimationFrame(frame);
   }
+  const nudge = () => { if (visible) start(); };
+  ["pointermove", "pointerdown", "touchstart"].forEach((t) => container.addEventListener(t, nudge, { passive: true }));
 
   function start() {
     if (running) return;
@@ -481,7 +497,7 @@
 
   function init() {
     resize();
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", () => { resize(); nudge(); });
     if ("IntersectionObserver" in window) {
       // only simulate while the footer is on screen, so the drop plays when people scroll down to it
       new IntersectionObserver((entries) => {

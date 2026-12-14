@@ -102,18 +102,27 @@
     }
   }
 
-  var t0 = performance.now();
+  // only animates while it's showing (near the top of the page); once scrolled away it stops
+  var t0 = performance.now(), raf = 0, gone = false;
   function frame(now) {
+    raf = 0;
+    if (gone || document.hidden) return;
     var t = (now - t0) / 1000;
     draw(stateAt((t % LOOP) / LOOP, t));
     btn.style.transform = 'translate(-50%, ' + (Math.sin(t * 1.6) * 5).toFixed(2) + 'px)';   // gentle hover
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   }
+  function run() { if (!raf && !gone && !reduce) raf = requestAnimationFrame(frame); }
 
   if (reduce) { var still = mix(S[5], S[5], 0); still.op = 0.1; draw(still); }
-  else { draw(S[0]); requestAnimationFrame(frame); }
+  else { draw(S[0]); run(); }
+  document.addEventListener('visibilitychange', run);
 
-  function onScroll() { btn.classList.toggle('is-gone', window.scrollY > 60); }
+  function onScroll() {
+    gone = window.scrollY > 60;
+    btn.classList.toggle('is-gone', gone);
+    if (!gone) run();
+  }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 

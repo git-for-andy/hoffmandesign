@@ -191,8 +191,9 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   border-radius: var(--fan-radius, 22px); overflow: hidden;
   background: var(--hush);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 18px 40px -20px rgba(0, 0, 0, .35);
-  will-change: transform; transition: box-shadow .3s ease;
+  transition: box-shadow .3s ease;
 }
+.is-moving > .fan-stage > .fan-card, .is-moving .fan-card { will-change: transform; }   /* only while a fan is moving: 55 always-on layers weigh Safari down */
 .fan-card img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
 .fan-card.is-hover { box-shadow: 0 2px 4px rgba(0, 0, 0, .08), 0 40px 70px -24px rgba(0, 0, 0, .45); }
 
@@ -658,23 +659,10 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 .project-name a { background: var(--brand); color: #FFFFFF; border-color: transparent; }
 .project-name a:hover { background: var(--ink); color: var(--paper); border-color: transparent; }
 
-/* ---------- Scroll progress line ---------- */
-.scroll-progress {
-  position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147483000;
-  background: #625EFF; transform: scaleX(0); transform-origin: 0 50%;
-  pointer-events: none; will-change: transform;
-}
-@media print { .scroll-progress { display: none; } }
+
 
 /* ================= Border text: tiny words running round the edge of the screen (js/border-text.js) ================= */
-.border-text {
-  position: fixed; left: 0; top: 0; z-index: 2147483001;   /* above the header, menu and progress bar */
-  pointer-events: none; overflow: visible;
-}
-.border-text text {
-  fill: var(--brand); font-family: 'Hoffman Sans Semi Squeezed', var(--font); font-weight: 700;
-  text-transform: uppercase;
-}
+.border-text { position: fixed; left: 0; top: 0; z-index: 2147483001; pointer-events: none; }   /* above the header and menu */
 @media print { .border-text { display: none; } }
 
 /* Light mode on phones: white header and menu, so the black border text shows over them */
@@ -689,7 +677,6 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
 }
 
 /* Draft: the purple scroll progress bar is hidden while the border text is tried out */
-.scroll-progress { display: none !important; }
 
 /* Footer floaters drift over the border text (draft). Same order as before inside the footer:
    floaters, then their link hit areas, then the footer text. While the phone menu is open they drop back under it. */

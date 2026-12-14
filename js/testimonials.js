@@ -92,7 +92,14 @@
       else { q.classList.add('is-out'); who.classList.add('is-out'); setTimeout(put, 320); }
       t0 = performance.now();
     }
+    // the timer only runs while the quotes are on screen; scrolled away or closed, it rests
+    var onScreen = true;
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+      onScreen = e[0].isIntersecting;
+      if (onScreen && !raf && !reduce) { t0 = performance.now() - (bar._p || 0) * HOLD; raf = requestAnimationFrame(tick); }
+    }).observe(root);
     function tick(now) {
+      if (!onScreen) { raf = 0; return; }
       raf = requestAnimationFrame(tick);
       if (paused || !sectionOpen() || document.hidden) { t0 = now - (bar._p || 0) * HOLD; return; }
       var p = Math.min(1, (now - t0) / HOLD); bar._p = p;

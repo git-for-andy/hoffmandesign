@@ -176,12 +176,13 @@ window.whenContent(function () {
       var moving = false, sub = 4;
       for (var s = 0; s < sub; s++) moving = step(dt / sub, now) || moving;
       paint();
-      if (moving) requestAnimationFrame(frame); else running = false;
+      if (moving) requestAnimationFrame(frame); else { running = false; root.classList.remove('is-moving'); }
     }
     function kick() {
       if (reduce) { snap(); return; }
       if (!started || running) return;
       running = true; last = performance.now();
+      root.classList.add('is-moving');   // the cards get their own layers only while they move
       requestAnimationFrame(frame);
     }
 
@@ -521,13 +522,24 @@ window.whenContent(function () {
     });
   }
 
-  function tick() {
+  /* Runs only while something is changing (the pointer moved, the page scrolled, a section opened),
+     then stops until the next change. All positions are read first, then all arrows are turned,
+     so the browser lays the page out at most once per frame. */
+  var tickRaf = 0, tickUntil = 0;
+  function wake() {
+    tickUntil = performance.now() + 700;
+    if (!tickRaf) tickRaf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    tickRaf = 0;
     if (dot && mouse.seen) {
       dx = mouse.x; dy = mouse.y;
       dot.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
     }
-    arrows.forEach(function (ar) {
-      var r = ar.el.getBoundingClientRect();
+    var rects = arrows.map(function (ar) { return ar.el.getBoundingClientRect(); });
+    var moving = false;
+    arrows.forEach(function (ar, i) {
+      var r = rects[i];
       if (r.bottom < -100 || r.top > innerHeight + 100) return;
       var target = ar.el.closest('.is-open') ? -90 : 90;
       if (mouse.seen) {
@@ -535,21 +547,28 @@ window.whenContent(function () {
         target = Math.atan2(mouse.y - cy, mouse.x - cx) * 180 / Math.PI;
       }
       var d = ((target - ar.a + 540) % 360) - 180;
+      if (Math.abs(d) < 0.05) return;
+      moving = true;
       ar.a += reduce ? d : d * 0.18;
       ar.el.style.transform = 'rotate(' + ar.a.toFixed(2) + 'deg)';
     });
-    requestAnimationFrame(tick);
+    if (moving || now < tickUntil) tickRaf = requestAnimationFrame(tick);
   }
+  window.addEventListener('scroll', wake, { passive: true });
+  window.addEventListener('resize', wake);
+  document.addEventListener('click', wake);
+  document.addEventListener('transitionend', wake);
 
   if (finePointer) {
     window.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
       if (!mouse.seen) { dx = e.clientX; dy = e.clientY; document.documentElement.classList.add('has-dot'); }
       mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true;
+      wake();
       var over = e.target.closest && e.target.closest('a, button, .fan-card');
       dot.classList.toggle('is-link', !!over);
     });
-    document.addEventListener('pointerleave', function () { document.documentElement.classList.remove('has-dot'); mouse.seen = false; });
+    document.addEventListener('pointerleave', function () { document.documentElement.classList.remove('has-dot'); mouse.seen = false; wake(); });
     document.addEventListener('pointerdown', function () { dot.classList.add('is-down'); });
     document.addEventListener('pointerup', function () { dot.classList.remove('is-down'); });
   }
@@ -632,8 +651,9 @@ window.whenContent(function () {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
   window.addEventListener('resize', fitWordmark);
   window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', wake);
   route();
-  requestAnimationFrame(tick);
+  wake();
 
   // About portraits share the fan
   var pf = document.getElementById('portrait-fan');

@@ -268,6 +268,9 @@ window.whenContent(function () {
   function layout() {
     W = hero.clientWidth; H = hero.clientHeight;
     if (!W || !H) return;
+    // pixel budget: phones draw at up to 2x, big screens at up to 1.5x (a Retina laptop at full 2x
+    // means 5 million glass pixels a frame, which is what made Safari stutter)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W > 1000 ? 1.5 : 2));
     renderer.setSize(W, H, false);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     canvas.style.setProperty('--lift-range', H + 'px');   // how far the scroll-driven lift runs (see .hero-gl.is-sda)
