@@ -747,3 +747,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
   .sh:hover .sh-text, .sh:focus-visible .sh-text { transform: skewX(-11deg); }
 }
 @media (prefers-reduced-motion: reduce) { .sh .sh-text { transition: none; } }
+
+/* Desktop border text at twice the size (Andy, 15 Dec): page content and the header move in by the same extra 12px so the gap to the text stays as before */
+@media (min-width: 761px) {
+  :root {
+    --gl: max(38px, calc(env(safe-area-inset-left, 0px) + 22px), calc(2.4vw + 24px));
+    --gr: max(38px, calc(env(safe-area-inset-right, 0px) + 22px), calc(2.4vw + 24px));
+  }
+  .site-header { padding-top: max(38px, calc(1.6vw + 24px)); }
+}
+@media (min-width: 1250px) { .site-header { padding-top: clamp(44px, calc(1.6vw + 24px), 56px); } }

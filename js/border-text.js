@@ -75,9 +75,9 @@
   function build() {
     W = window.innerWidth; H = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
-    var fs = phone() ? 9 : 11;                  // tiny text
-    var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
-    var r = phone() ? logoRadius(d) : 22;       // desktop corners: slightly rounded
+    var fs = phone() ? 9 : 22;                  // phones: tiny text; desktop: twice that (Andy, 15 Dec)
+    var d = phone() ? 7 : 18;                   // distance of the text's centre line from the edge
+    var r = phone() ? logoRadius(d) : 44;       // desktop corners: slightly rounded
     lastR = r;
     r = Math.min(r, (W - 2 * d) / 2, (H - 2 * d) / 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
