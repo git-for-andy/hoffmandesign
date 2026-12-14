@@ -26,8 +26,9 @@
     var p = (window.PROJECTS || []).find(function (x) { return x.slug === t.project; });
     return p ? '<a class="tm-link" href="#' + esc(p.slug) + '">See the project</a>' : '';
   }
-  // longer quotes step down a size so they still sit comfortably on one screen
-  function isLong(t) { return plain(t.quote).length > 200; }
+  // if any quote is long, every quote steps down to the smaller size, so they all match
+  var anyLong = false;
+  function isLong() { return anyLong; }
   function sample(t) { return t.sample ? '<span class="tm-sample">Sample quote</span>' : ''; }
   var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -204,6 +205,7 @@
     var items = (data && data.items || []).filter(function (t) { return t && t.quote && t.name; });
     var section = root.closest('section');
     if (!items.length) { if (section) section.hidden = true; return; }
+    anyLong = items.some(function (t) { return plain(t.quote).length > 200; });
     if (section) { section.hidden = false; section.setAttribute('data-style', style); }
     var title = document.querySelector('#kind-title .sh-text');
     if (title && data.title) title.textContent = data.title;
