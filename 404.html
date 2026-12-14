@@ -2,24 +2,126 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Page not found · Hoffman Design</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/hoffman-sans.css">
   <style>
+    /* Not found: a "take a number" ticket roll. The bottom ticket is tugged, tears off and falls,
+       then the roll feeds down and it happens again. Tap the bottom ticket to tear one yourself. */
+    :root { --brand: #625EFF; --ticket: #FFFFFF; --print: #2A2A2A; --tw: clamp(150px, 15vw, 230px); }
     html, body { margin: 0; height: 100%; }
-    body { background: #000; color: #fff; font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; display: grid; place-items: center; padding: 0 16px; text-align: center; }
-    h1 { font-weight: 800; font-size: clamp(44px, 9vw, 110px); line-height: .98; letter-spacing: -.045em; margin: 0 0 32px; }
-    a { display: inline-block; background: #625EFF; color: #fff; text-decoration: none; font-weight: 600; font-size: 20px; border-radius: 999px; padding: 12px 26px 14px; }
-    a:hover { background: #fff; color: #000; }
+    body { background: var(--brand); color: #fff; font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; overflow: hidden; }
+    .stage { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 72px); align-items: center; padding: 0 max(24px, 5vw); }
+    .copy { grid-column: 1; justify-self: end; text-align: right; margin: 0; font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 600; font-size: clamp(34px, 3.6vw, 64px); line-height: 1.02; max-width: 11em; text-wrap: balance; }
+    .home { grid-column: 3; justify-self: start; display: inline-flex; align-items: center; gap: .45em; padding: .22em .7em .22em .22em; border-radius: 999px; background: #fff; color: #000; text-decoration: none;
+      font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: clamp(26px, 2.4vw, 40px); line-height: 1; text-transform: uppercase; transition: background-color .2s ease, color .2s ease; }
+    .home .dot { display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #000; color: #fff; flex: none; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+    .home .dot svg { width: 60%; height: 60%; }
+    .home .w { display: inline-block; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+    .home:hover { background: #000; color: #fff; }
+    .home:hover .dot { background: #fff; color: #000; transform: translateX(-4px); }
+    .home:hover .w, .home:focus-visible .w { transform: skewX(-11deg); }
+    .home:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+    /* the roll: tickets stacked upwards from the hanging one, each tongue sitting in the notch above it */
+    .roll { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--tw); transform: translateX(-50%); pointer-events: none; }
+    .strip { position: absolute; left: 0; right: 0; bottom: 8vh; height: 0; }
+    .ticket { position: absolute; left: 0; width: var(--tw); bottom: 0; aspect-ratio: 100 / 208; transform-origin: 50% 0; will-change: transform; }
+    .ticket svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .ticket.is-first { pointer-events: auto; cursor: grab; }
+    .paper { fill: var(--ticket); }
+    .cut { fill: none; stroke: var(--brand); stroke-width: .6; }
+    .perf { stroke: var(--brand); stroke-width: .5; }
+    .num { font-family: 'Hoffman Sans', sans-serif; font-weight: 800; font-size: 34px; fill: var(--print); }
+    .num .o { fill: none; stroke: var(--print); stroke-width: .9; font-weight: 400; }
+    .tri { fill: var(--print); }
+    .small { font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: 5.4px; fill: var(--print); letter-spacing: .02em; }
+
+    @media (max-width: 760px) {
+      :root { --tw: min(42vw, 170px); }
+      .stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto; row-gap: 22px; padding: 0 24px max(40px, env(safe-area-inset-bottom)); text-align: center; }
+      .roll { left: 50%; bottom: auto; height: 56vh; }
+      .strip { bottom: 0; }
+      .copy { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; font-size: clamp(30px, 8.6vw, 40px); }
+      .home { grid-column: 1; grid-row: 3; justify-self: center; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>This page has<br>moved on.</h1>
-    <a href="/">Go to Hoffman Design</a>
+  <main class="stage">
+    <div class="roll" aria-hidden="true"><div class="strip"></div></div>
+    <h1 class="copy">The page you&rsquo;re after has moved on, or never existed.</h1>
+    <a class="home" href="/"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="w">Back to home</span></a>
   </main>
+
+  <template id="ticket">
+    <svg viewBox="0 0 100 208" aria-hidden="true">
+      <!-- body 0..128 tall; a V notch cut into the top, a matching V tongue hanging off the bottom -->
+      <path class="paper" d="M0 0H16L34.5 56Q50 80 65.5 56L84 0H100V128H84L65.5 184Q50 208 34.5 184L16 128H0Z"/>
+      <g>
+        <path class="cut" d="M16 0L34.5 56Q50 80 65.5 56L84 0"/>
+        <path class="perf" d="M1.5 0v3M3.5 0v3M5.5 0v3M7.5 0v3M9.5 0v3M11.5 0v3M13.5 0v3M86.5 0v3M88.5 0v3M90.5 0v3M92.5 0v3M94.5 0v3M96.5 0v3M98.5 0v3"/>
+        <text class="small" transform="translate(9 14) rotate(90)">ERROR 404 · PAGE NOT FOUND</text>
+        <text class="small" transform="translate(3 14) rotate(90)">PLEASE TAKE A NUMBER</text>
+        <text class="num" x="50" y="113" text-anchor="middle">4<tspan class="o">0</tspan>4</text>
+        <path class="tri" d="M43 156h14l-7 14z"/>
+      </g>
+    </svg>
+  </template>
+
+  <script>
+  (function () {
+    var strip = document.querySelector('.strip'), tpl = document.getElementById('ticket');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var COUNT = 7, busy = false, timer = 0;
+    var tickets = [];
+    // A ticket's box is 208 units tall for 100 wide; the next one up sits one body (128 units) higher.
+    function pitch() { return strip.parentNode.offsetWidth * 128 / 100; }
+    function place() {
+      tickets.forEach(function (t, i) { t.style.bottom = (i * pitch()) + 'px'; });
+    }
+    for (var i = 0; i < COUNT; i++) {
+      var t = document.createElement('div'); t.className = 'ticket' + (i === 0 ? ' is-first' : '');
+      t.appendChild(tpl.content.cloneNode(true)); strip.appendChild(t); tickets.push(t);
+    }
+    place(); window.addEventListener('resize', place);
+    if (reduce) return;
+
+    function tear() {
+      if (busy) return; busy = true; clearTimeout(timer);
+      var first = tickets[0], rest = tickets.slice(1), p = pitch(), dir = Math.random() < .5 ? -1 : 1;
+      // 1. two tugs: the hanging ticket is pulled down and twisted, springing back a little each time
+      var tug = first.animate([
+        { transform: 'none' },
+        { transform: 'translateY(' + (p * .05) + 'px) rotate(' + (2 * dir) + 'deg)', offset: .22 },
+        { transform: 'translateY(' + (p * .015) + 'px) rotate(' + (.5 * dir) + 'deg)', offset: .4 },
+        { transform: 'translateY(' + (p * .11) + 'px) rotate(' + (-3.5 * dir) + 'deg)', offset: .78 },
+        { transform: 'translateY(' + (p * .13) + 'px) rotate(' + (-4 * dir) + 'deg)' }
+      ], { duration: 900, easing: 'ease-in-out', fill: 'forwards' });
+      tug.onfinish = function () {
+        // 2. it tears free and drops away, spinning
+        var fall = first.animate([
+          { transform: 'translateY(' + (p * .13) + 'px) rotate(' + (-4 * dir) + 'deg)', opacity: 1 },
+          { transform: 'translate(' + (-dir * p * .45) + 'px, ' + (window.innerHeight * 1.1) + 'px) rotate(' + (-38 * dir) + 'deg)', opacity: 1 }
+        ], { duration: 950, easing: 'cubic-bezier(.45, 0, .9, .6)', fill: 'forwards' });
+        // 3. the roll feeds down one ticket, overshooting a touch
+        var feed = rest.map(function (t) {
+          return t.animate([{ transform: 'none' }, { transform: 'translateY(' + (p * 1.03) + 'px)', offset: .8 }, { transform: 'translateY(' + p + 'px)' }],
+            { duration: 750, delay: 260, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
+        });
+        feed[0].onfinish = function () {
+          // the strip now looks exactly as it started: reset everything without a visible jump
+          fall.cancel(); tug.cancel(); feed.forEach(function (a) { a.cancel(); });
+          busy = false; timer = setTimeout(tear, 2600);
+        };
+      };
+    }
+    tickets[0].addEventListener('click', tear);
+    timer = setTimeout(tear, 1400);
+  })();
+  </script>
 </body>
 </html>
