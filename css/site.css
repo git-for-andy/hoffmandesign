@@ -618,8 +618,6 @@ html[data-theme="light"] .tt-knob { transform: translateX(.73em); }
   position: absolute; left: 50%; top: 100%; margin-top: .32em; transform: translateX(-50%);
   white-space: nowrap; font-size: clamp(10px, .75vw, 13px); font-weight: 600; letter-spacing: .01em; line-height: 1;
 }
-.tt-arrow { display: inline-block; font-size: .8em; margin: 0 .1em; }
-html[data-theme="dark"] .tt-to-light, html[data-theme="light"] .tt-to-dark { visibility: hidden; width: 0; margin: 0; }
 
 /* desktop: sits at the end of the nav at the same size */
 .site-nav { align-items: center; }
