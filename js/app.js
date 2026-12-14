@@ -567,6 +567,7 @@ window.whenContent(function () {
       wake();
       var over = e.target.closest && e.target.closest('a, button, .fan-card');
       dot.classList.toggle('is-link', !!over);
+      dot.classList.toggle('is-switch', !!(e.target.closest && e.target.closest('.theme-toggle')));   // over the Dark / Light switch: a nudging triangle
     });
     document.addEventListener('pointerleave', function () { document.documentElement.classList.remove('has-dot'); mouse.seen = false; wake(); });
     document.addEventListener('pointerdown', function () { dot.classList.add('is-down'); });

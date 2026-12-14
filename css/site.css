@@ -750,3 +750,19 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .site-nav a.on-dark:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-dark { color: #FFFFFF; }
 .site-nav a.on-light:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-light { color: #0A0A0A; }
 .site-nav .theme-toggle { transition: color .2s ease; }
+
+/* Over the Dark / Light switch the cursor dot becomes a purple triangle that nudges the way the switch will go:
+   left in light mode, right in dark mode. Timing matches Andy's reference clip (rest, squash, spring back, 1s). */
+.cursor-tri { position: absolute; left: -8px; top: -8px; width: 46px; height: 46px; overflow: visible; fill: var(--brand); opacity: 0; transform: scale(.4); transition: opacity .15s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+html[data-theme="dark"] .cursor-tri { transform: scale(.4) scaleX(-1); }
+.cursor.is-switch::after { transform: scale(0); }
+.cursor.is-switch .cursor-tri { opacity: 1; transform: none; }
+html[data-theme="dark"] .cursor.is-switch .cursor-tri { transform: scaleX(-1); }
+.cursor-tri g { transform-box: view-box; transform-origin: 4px 12px; }
+.cursor.is-switch .cursor-tri g { animation: cursorNudge 1s infinite; }
+@keyframes cursorNudge {
+  0%, 15% { transform: translateX(0) scaleX(1); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  47% { transform: translateX(-1.25px) scaleX(.82); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  87%, 100% { transform: translateX(0) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) { .cursor.is-switch .cursor-tri g { animation: none; } }
