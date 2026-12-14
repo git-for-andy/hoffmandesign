@@ -277,7 +277,7 @@ var HOFFMAN_DATA = {"letters":[{"cx":109.85,"cy":38.52,"d":"M118.0961,55.0819h-4
     ':host([hidden]){display:none}' +
     'svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--hoffman-logo-color,currentColor)}' +
     ':host([reserve="mark"]) svg{width:calc(var(--hoffman-logo-height,44px)*' + (W / H).toFixed(5) + ')}' +
-    '.hd-hit{pointer-events:all;cursor:pointer}' +
+    '.hd-hit{pointer-events:all;cursor:inherit}' +   // follow the page: hidden where the purple cursor is used, a hand pointer elsewhere
     '::slotted(*){display:none}';
 
   function HoffmanLogoEl() { return Reflect.construct(HTMLElement, [], HoffmanLogoEl); }
