@@ -10,16 +10,33 @@
   <link rel="stylesheet" href="/css/hoffman-sans.css">
   <style>
     html, body { margin: 0; height: 100%; }
-    body { background: #000; color: #fff; font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; display: grid; place-items: center; padding: 0 16px; text-align: center; }
-    h1 { font-weight: 800; font-size: clamp(44px, 9vw, 110px); line-height: .98; letter-spacing: -.045em; margin: 0 0 32px; }
+    body { background: #000; color: #fff; font-family: 'Hoffman Sans', Helvetica, Arial, sans-serif; display: grid; place-items: center; padding: 0 max(16px, 5vw); text-align: center; }
+    main { max-width: 980px; }
+    .wave { width: clamp(72px, 10vw, 116px); height: auto; display: block; margin: 0 auto 28px; transform-origin: 50% 90%; animation: wave 2.4s cubic-bezier(.45, 0, .2, 1) .4s infinite; }
+    @keyframes wave { 0%, 55%, 100% { transform: rotate(0); } 12% { transform: rotate(-16deg); } 26% { transform: rotate(12deg); } 40% { transform: rotate(-8deg); } }
+    h1 { font-weight: 800; font-size: clamp(40px, 7.4vw, 100px); line-height: .98; letter-spacing: -.045em; margin: 0 0 20px; text-wrap: balance; }
+    p { font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', Helvetica, Arial, sans-serif; text-transform: uppercase; font-weight: 600; color: #625EFF; font-size: clamp(22px, 2.6vw, 34px); line-height: 1; margin: 0 0 36px; }
     a { display: inline-block; background: #625EFF; color: #fff; text-decoration: none; font-weight: 600; font-size: 20px; border-radius: 999px; padding: 12px 26px 14px; }
     a:hover { background: #fff; color: #000; }
+    @media (prefers-reduced-motion: reduce) { .wave { animation: none; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>This page has<br>moved on.</h1>
-    <a href="/">Go to Hoffman Design</a>
+    <svg class="wave" viewBox="-16 0 136 150" aria-hidden="true">
+      <!-- an open hand, palm out: four fingers, a thumb and the palm -->
+      <g fill="#625EFF">
+        <rect x="26" y="26" width="15" height="70" rx="7.5"/>
+        <rect x="44" y="8"  width="15" height="86" rx="7.5"/>
+        <rect x="62" y="12" width="15" height="82" rx="7.5"/>
+        <rect x="80" y="28" width="14" height="68" rx="7"/>
+        <rect x="2" y="70" width="15" height="52" rx="7.5" transform="rotate(-38 9.5 96)"/>
+        <path d="M26 74h68v28c0 22-15 40-35 40h-2c-18 0-31-14-31-32z"/>
+      </g>
+    </svg>
+    <h1>These aren&rsquo;t the pages you&rsquo;re looking&nbsp;for.</h1>
+    <p>Move along&hellip; move along.</p>
+    <a href="/">Back to Hoffman Design</a>
   </main>
 </body>
 </html>
