@@ -1,5 +1,5 @@
 /* Light / dark switch.
-   - Everyone starts in dark mode; a visitor's own choice is remembered on that device.
+   - Everyone starts in light mode; a visitor's own choice is remembered on that device.
    - Switching cross-fades the colours over 0.4s.
    - The switch is a pill with a small "Dark ◀▶ Light" caption; the arrow points at the current mode. */
 (function () {
@@ -20,6 +20,8 @@
       fadeTimer = setTimeout(function () { root.classList.remove('theme-anim'); }, 450);
     }
     root.setAttribute('data-theme', theme);
+    var tc = document.querySelector('meta[name="theme-color"]');   // phone browser bar matches the page
+    if (tc) tc.setAttribute('content', theme === 'dark' ? '#000000' : '#FFFFFF');
     Array.prototype.forEach.call(document.querySelectorAll('.theme-toggle'), function (b) {
       b.setAttribute('aria-checked', String(theme === 'dark'));
       b.setAttribute('aria-label', theme === 'dark' ? 'Dark mode on. Switch to light mode' : 'Light mode on. Switch to dark mode');
