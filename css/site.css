@@ -740,3 +740,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
   .site-nav a:hover, .site-nav a:focus-visible { transform: skewX(-11deg); }
 }
 @media (prefers-reduced-motion: reduce) { .site-nav a { transition: color .2s ease; } }
+
+/* Section buttons: the word leans into the same slant on hover, the pill and arrow stay upright (Andy, 15 Dec) */
+@media (hover: hover) and (pointer: fine) {
+  .sh .sh-text { display: inline-block; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .sh:hover .sh-text, .sh:focus-visible .sh-text { transform: skewX(-11deg); }
+}
+@media (prefers-reduced-motion: reduce) { .sh .sh-text { transition: none; } }
