@@ -733,3 +733,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
   .site-header.is-scrolled .brand { --hoffman-logo-height: clamp(35px, 3.33vw, 64px); }
   body .sh { font-size: calc(var(--t-h2) * 2 / 3); --pad: clamp(4px, .47vw, 8px); gap: clamp(9px, 1.33vw, 29px); }
 }
+
+/* Desktop menu hover: the bold word leans into a slant (Andy, 15 Dec) */
+@media (hover: hover) and (pointer: fine) {
+  .site-nav a { display: inline-block; transition: font-size .45s cubic-bezier(.2, .8, .2, 1), color .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .site-nav a:hover, .site-nav a:focus-visible { transform: skewX(-11deg); }
+}
+@media (prefers-reduced-motion: reduce) { .site-nav a { transition: color .2s ease; } }
