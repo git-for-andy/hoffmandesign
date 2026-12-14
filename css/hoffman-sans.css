@@ -73,3 +73,9 @@ body .hero-intro { letter-spacing: -.025em !important; }
 
 /* Semi Squeezed Bold, for the moving border text */
 @font-face { font-family: 'Hoffman Sans Semi Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldSemiSqueezed.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
+
+/* Four menu items (Kind words added, 15 Dec): on smaller laptop screens the words scale down just enough to stay on one line */
+@media (min-width: 761px) {
+  body .site-nav { flex-wrap: nowrap; }
+  body .site-nav a { white-space: nowrap; font-size: max(22px, min(clamp(36px, 4.2vw, 82px), calc((56.8vw - 150px) / 10.9))); }
+}
