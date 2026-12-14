@@ -770,3 +770,6 @@ html[data-theme="dark"] .cursor.is-switch .cursor-tri { transform: scaleX(-1); }
 .cursor-tri { fill: #0A0A0A; }
 html[data-theme="dark"] .cursor-tri { fill: #FFFFFF; }
 .cursor-tri { left: -15px; top: -15px; width: 60px; height: 60px; }   /* 30% larger, still centred on the pointer */
+/* keep the triangle crisp: it fades in at full size (scaling it up made Safari reuse a blurry small copy) */
+.cursor-tri, .cursor.is-switch .cursor-tri { transform: none; transition: opacity .15s ease; }
+html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .cursor-tri { transform: scaleX(-1); }

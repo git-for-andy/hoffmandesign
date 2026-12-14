@@ -534,7 +534,7 @@ window.whenContent(function () {
     tickRaf = 0;
     if (dot && mouse.seen) {
       dx = mouse.x; dy = mouse.y;
-      dot.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+      dot.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';   // whole pixels keep the cursor sharp
     }
     var rects = arrows.map(function (ar) { return ar.el.getBoundingClientRect(); });
     var moving = false;
