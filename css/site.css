@@ -747,3 +747,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
   .sh:hover .sh-text, .sh:focus-visible .sh-text { transform: skewX(-11deg); }
 }
 @media (prefers-reduced-motion: reduce) { .sh .sh-text { transition: none; } }
+
+/* Desktop menu flips to stay readable over black or white areas (js/nav-contrast.js) */
+.site-nav a.on-dark:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-dark { color: #FFFFFF; }
+.site-nav a.on-light:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-light { color: #0A0A0A; }
+.site-nav .theme-toggle { transition: color .2s ease; }
