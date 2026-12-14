@@ -30,7 +30,8 @@
       font-family: 'Hoffman Sans Squeezed', 'Hoffman Sans', sans-serif; font-weight: 700; font-size: clamp(26px, 2.2vw, 38px); line-height: 1; text-transform: uppercase; white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
     .home .dot { display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #000; color: #fff; flex: none; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), background-color .2s ease, color .2s ease; }
     .home .dot svg { width: 60%; height: 60%; }
-    .home .w { display: inline-block; transform: skewX(11deg); }   /* backslant: the words lean back, hinting at going back */
+    .home .w { display: inline-block; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+    .home:hover .w, .home:focus-visible .w { transform: skewX(11deg); }   /* on hover the words lean back, hinting at going back */
     .home:hover { background: #000; color: #fff; }
     .home:hover .dot { background: #fff; color: #000; transform: translateX(-4px); }
     .home:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
