@@ -766,3 +766,6 @@ html[data-theme="dark"] .cursor.is-switch .cursor-tri { transform: scaleX(-1); }
   87%, 100% { transform: translateX(0) scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) { .cursor.is-switch .cursor-tri g { animation: none; } }
+/* the triangle is black in light mode and white in dark mode */
+.cursor-tri { fill: #0A0A0A; }
+html[data-theme="dark"] .cursor-tri { fill: #FFFFFF; }
