@@ -47,20 +47,6 @@
     var stage = root.querySelector('.tm-a-stage'), q = root.querySelector('.tm-a-quote'), who = root.querySelector('.tm-a-who');
     var count = root.querySelector('.tm-count'), bar = root.querySelector('.tm-a-time i');
 
-    // the stage keeps the height of the tallest quote, so the arrows below never jump
-    function measure() {
-      // try every quote with its own name line in place, and keep the tallest stage
-      var keepQ = q.innerHTML, keepW = who.innerHTML, cls = q.className, h = 0;
-      stage.style.setProperty('--tm-a-h', '0px');
-      items.forEach(function (t) {
-        q.className = 'tm-a-quote' + (isLong(t) ? ' is-long' : '');
-        q.innerHTML = words(rich(t.quote));
-        who.innerHTML = '<span class="tm-name">' + esc(t.name) + '</span>' + (t.business ? '<span class="tm-biz">' + esc(t.business) + '</span>' : '') + link(t) + sample(t);
-        h = Math.max(h, stage.getBoundingClientRect().height);
-      });
-      q.innerHTML = keepQ; who.innerHTML = keepW; q.className = cls;
-      stage.style.setProperty('--tm-a-h', Math.ceil(h) + 'px');
-    }
     function words(html) {
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
       // pieces with no space between them (a highlight and the full stop after it) stay together on one line
@@ -120,14 +106,10 @@
       if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null;
       if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
     });
-    measure(); show(0, true);
+    show(0, true);
     if (!reduce) raf = requestAnimationFrame(tick);
-    var lastW = 0;
-    var onResize = function () { var w = stage.clientWidth; if (w && w !== lastW) { lastW = w; measure(); } };
-    window.addEventListener('resize', onResize);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lastW = 0; onResize(); });   // the real font can change line breaks
-    if (window.ResizeObserver) new ResizeObserver(onResize).observe(stage);
-    return function () { cancelAnimationFrame(raf); clearTimeout(timer); window.removeEventListener('resize', onResize); };
+    // the quote area grows and shrinks with each quote (the arrows sit up beside the quote mark, so nothing below needs to stay put)
+    return function () { cancelAnimationFrame(raf); clearTimeout(timer); };
   }
 
   /* ---------- b: Speech bubbles ---------- */

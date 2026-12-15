@@ -36,7 +36,7 @@
 
 /* ---------- a: Big quote ---------- */
 .tm-a { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 3vw, 56px); }
-.tm-a-stage { position: relative; min-height: var(--tm-a-h, 0px); padding-top: clamp(78px, 8.6vw, 180px); }
+.tm-a-stage { position: relative; padding-top: clamp(78px, 8.6vw, 180px); }
 .tm-a-mark {
   position: absolute; left: -.06em; top: -.08em; z-index: 0; pointer-events: none;
   font-size: clamp(160px, 18vw, 380px); font-weight: 800; line-height: 1; color: var(--brand);
