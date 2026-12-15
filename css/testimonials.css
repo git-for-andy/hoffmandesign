@@ -159,3 +159,11 @@
 /* counter sits close to its arrows: room for "10 / 10" and no more, on phones too */
 .tm-count { min-width: 1.8em; }
 @media (max-width: 760px) { .tm-a-bar { justify-content: flex-start; } }
+/* the 01 / 02 counter sits beside the big quote mark, centred on the drawn mark (Andy, 15 Dec);
+   the mark is drawn from .207em to .582em down its box, so its middle is .395em down */
+.tm-a-stage { --tm-mark-fs: clamp(160px, 18vw, 380px); }
+.tm-a-stage .tm-count { position: absolute; z-index: 1; min-width: 0; text-align: left; white-space: nowrap;
+  left: calc(var(--tm-mark-fs) * (.422 - .06) + clamp(14px, 1.6vw, 28px));
+  top: calc(var(--tm-mark-fs) * (var(--tm-mark-top-n) + .395)); transform: translateY(-50%); }
+.tm-a-stage { --tm-mark-top-n: -.08; }
+@media (max-width: 760px) { .tm-a-stage { --tm-mark-fs: 150px; --tm-mark-top-n: -.38; } }

@@ -39,10 +39,10 @@
     var i = 0, timer = 0, t0 = 0, raf = 0, paused = false, HOLD = 10000;   // each quote stays up for 10 seconds
     root.innerHTML = '<div class="tm-a">' +
       (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
-      '<div class="tm-a-stage" aria-live="polite"><span class="tm-a-mark" aria-hidden="true">“</span>' +
+      '<div class="tm-a-stage" aria-live="polite"><span class="tm-a-mark" aria-hidden="true">“</span><span class="tm-count"></span>' +
       '<blockquote class="tm-a-quote"></blockquote><div class="tm-a-who"></div></div>' +
       '<div class="tm-a-bar"><button class="tm-arrow prev" type="button" aria-label="Previous quote">' + ARROW_L + '</button>' +
-      '<span class="tm-count"></span><button class="tm-arrow next" type="button" aria-label="Next quote">' + ARROW + '</button>' +
+      '<button class="tm-arrow next" type="button" aria-label="Next quote">' + ARROW + '</button>' +
       '<span class="tm-a-time" aria-hidden="true"><i></i></span></div></div>';
     var stage = root.querySelector('.tm-a-stage'), q = root.querySelector('.tm-a-quote'), who = root.querySelector('.tm-a-who');
     var count = root.querySelector('.tm-count'), bar = root.querySelector('.tm-a-time i');
