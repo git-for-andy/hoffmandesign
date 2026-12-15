@@ -61,7 +61,6 @@ body .project-name .pt, body .sh .pt { top: 0; }   /* Squeezed capitals already 
 body .tm-name { padding: .366em .9em .514em; }
 body .tm-sample { padding: .186em .7em .334em; }
 /* Project page and Terms pills: their uneven padding was set for Epilogue */
-body .t-back { padding: .49em 1.1em .63em; }
 body .deliverables li { padding: .5em 1em .6em; }
 body .p-cta a { padding: .56em 1.2em .72em; }
 body h2 .n { padding-top: 0; padding-bottom: .15em; }

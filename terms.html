@@ -35,9 +35,9 @@
     .t-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: clamp(18px, 2.4vw, 40px) var(--gr) 0 var(--gl); }
     .t-logo svg { display: block; height: clamp(40px, 4.4vw, 76px); width: auto; fill: var(--ink); }
     /* Back button: the same style as every other button (purple pill, bold words, black disc with a white arrow), arrow first because it goes back */
-    .t-back { display: inline-flex; align-items: center; gap: .6em; padding: .32em 1.05em .32em .32em; border-radius: 999px; background: var(--brand); color: #FFFFFF; text-decoration: none; white-space: nowrap;
+    .t-back { display: inline-flex; align-items: center; gap: .7em; padding: .32em 1.05em .32em .32em; border-radius: 999px; background: var(--brand); color: #FFFFFF; text-decoration: none; white-space: nowrap;
       font: 700 clamp(20px, 1.7vw, 32px)/1 'Hoffman Sans', system-ui, sans-serif; letter-spacing: -.025em; }
-    .t-back .pt { display: inline-block; line-height: 1; position: relative; top: 0; }   /* optical centring: measured dead centre as is */
+    .t-back .pt { display: inline-block; line-height: 1; position: relative; top: -.074em; }   /* optical centring, same as every .go button */
     .t-back .go-dot { flex: none; display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: 50%; background: #000000; color: #FFFFFF; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
     .t-back .go-dot svg { width: 62%; height: 62%; }
     a.t-back:hover { color: #FFFFFF; }
