@@ -76,7 +76,7 @@ projects.forEach((p, i) => {
     og_title: esc(`${p.title} · Hoffman Design`),
     description: esc(describe(p)),
     url,
-    image: esc(abs(p.hero || '/assets/social/preview.jpg')),
+    image: esc(abs(p.hero || '/assets/social/share.jpg')),
     jsonld,
     content,
     copyright: esc(site.copyright || ''),
