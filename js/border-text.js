@@ -6,9 +6,10 @@
    logo: each corner is a quarter circle with the same centre as the logo's circle, so the text
    wraps round the H at top left and the other three corners match it.
 
-   Speed: each letter is drawn once into a small image when the page loads; every frame only
-   stamps those images at their new spots along the border. Nothing on the page is measured or
-   laid out while it runs, so it costs well under a millisecond a frame, even in Safari.
+   Sharpness: every letter is drawn as real text each frame (not a stamped picture of it), so it
+   stays crisp in every browser, Safari included, at any angle and any in-between position.
+   Speed: letter positions are worked out once; nothing on the page is measured or laid out
+   while it runs.
 
    To loop without a jump, the text is scaled a hair so a whole number of repeats fits the
    border exactly. */
@@ -44,7 +45,7 @@
   var W = 0, H = 0, dpr = 1;            // screen size in CSS px, pixel density
   var segs = [], perim = 0, band = 0, corner = 0;
   var glyphs = [];                       // one repeat: { img, at (centre, px along the repeat), w, h, ox, oy }
-  var unit = 0, offset = 0, last = 0, k = 1, built = false;
+  var unit = 0, offset = 0, last = 0, k = 1, built = false, font = '', color = '#625EFF', dy = 0;
 
   /* ---------- the path: a rounded rectangle, clockwise from the middle of the top edge ---------- */
   function line(x0, y0, x1, y1) {
@@ -102,26 +103,19 @@
     unit = perim / k;
     offset = frac * unit;
 
-    // each letter drawn once into its own little image, at the screen's pixel density
-    var font = FONT.replace('{s}', fs2.toFixed(3));
+    // letter positions along one repeat (centre of each letter), worked out once
+    font = FONT.replace('{s}', fs2.toFixed(3));
     ctx.font = font;
     var scale = unit / ctx.measureText(WORDS).width;      // pins one repeat to exactly unit px
-    var color = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#625EFF';
-    var cache = {}, gh = Math.ceil(fs2 * 1.6), base = Math.round(fs2 * 1.1), dy = fs2 * 0.36;
+    color = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#625EFF';
     glyphs = [];
     for (var i = 0; i < WORDS.length; i++) {
       var ch = WORDS[i];
-      var x0 = ctx.measureText(WORDS.slice(0, i)).width * scale, x1 = ctx.measureText(WORDS.slice(0, i + 1)).width * scale;
       if (ch === ' ') continue;
-      if (!cache[ch]) {
-        var gw = Math.ceil(ctx.measureText(ch).width) + 4, c = document.createElement('canvas');
-        c.width = Math.ceil(gw * dpr); c.height = Math.ceil(gh * dpr);
-        var g = c.getContext('2d'); g.scale(dpr, dpr); g.font = font; g.fillStyle = color; g.textBaseline = 'alphabetic';
-        g.fillText(ch, 2, base);
-        cache[ch] = { img: c, w: gw, h: gh, ox: -(ctx.measureText(ch).width / 2) - 2, oy: -base + dy };
-      }
-      glyphs.push({ g: cache[ch], at: (x0 + x1) / 2 });
+      var x0 = ctx.measureText(WORDS.slice(0, i)).width * scale, x1 = ctx.measureText(WORDS.slice(0, i + 1)).width * scale;
+      glyphs.push({ ch: ch, at: (x0 + x1) / 2, hw: ctx.measureText(ch).width / 2 });
     }
+    dy = fs2 * 0.36;                                       // lifts the baseline so the caps sit centred on the line
     // what to clear each frame: the strips along the edges, plus the corner squares the curves sweep through
     band = Math.ceil(d + fs2 * 1.4);
     corner = Math.ceil(d + r + fs2 * 1.4);
@@ -133,6 +127,7 @@
   function draw() {
     if (!built) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = font; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
     ctx.clearRect(0, 0, W, band); ctx.clearRect(0, H - band, W, band);
     ctx.clearRect(0, 0, band, H); ctx.clearRect(W - band, 0, band, H);
     ctx.clearRect(0, 0, corner, corner); ctx.clearRect(W - corner, 0, corner, corner);
@@ -145,9 +140,9 @@
         var s = base + glyphs[i].at;
         if (s < 0 || s >= perim) continue;
         pointAt(s, P);
-        var c = Math.cos(P.a), sn = Math.sin(P.a), g = glyphs[i].g;
+        var c = Math.cos(P.a), sn = Math.sin(P.a);
         ctx.setTransform(c * dpr, sn * dpr, -sn * dpr, c * dpr, P.x * dpr, P.y * dpr);
-        ctx.drawImage(g.img, g.ox, g.oy, g.w, g.h);
+        ctx.fillText(glyphs[i].ch, -glyphs[i].hw, dy);
       }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
