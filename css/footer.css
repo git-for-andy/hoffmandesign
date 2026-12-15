@@ -3,7 +3,7 @@
     --hf-ink: #000000;      /* text, logo */
     --hf-bg: #FFFFFF;
     --hf-floater-h: 380px;   /* height of the floater zone */
-    --hf-overlap: 30px;      /* how far floaters drift into the lower footer */
+    --hf-overlap: 5px;       /* how far floaters drift into the lower footer: a light touch on the NAVIGATION / FOLLOW labels, never covering them */
     --hf-pad-x: 65px;
     --hf-link-size: 18px;
     --hf-ack-size: 18px;
