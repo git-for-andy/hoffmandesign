@@ -110,8 +110,7 @@
     .hf-copy { justify-self: center; text-align: center; }
   }
 
-/* Footer links: a small up-right arrow after each word, sitting high like a superscript (Andy, 16 Dec) */
-#hoffman-footer .hf-nav a::after,
+/* Footer links that leave the site (Instagram, Facebook): a small up-right arrow after each word, sitting high like a superscript (Andy, 16 Dec) */
 #hoffman-footer .hf-follow a::after {
   content: "";
   display: inline-block;
@@ -124,6 +123,5 @@
   transition: transform .25s cubic-bezier(.3, 1.6, .5, 1);
 }
 @media (hover: hover) {
-  #hoffman-footer .hf-nav a:hover::after,
   #hoffman-footer .hf-follow a:hover::after { transform: translate(2px, -2px); }
 }
