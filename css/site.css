@@ -776,6 +776,6 @@ html[data-theme="dark"] .cursor-tri { fill: #FFFFFF; }
 /* keep the triangle crisp: it fades in at full size (scaling it up made Safari reuse a blurry small copy) */
 .cursor-tri, .cursor.is-switch .cursor-tri { transform: none; transition: opacity .15s ease; }
 html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .cursor-tri { transform: scaleX(-1); }
-/* over the small footer text links the dot shrinks, so it doesn't hide the words (Andy, 16 Dec) */
-.cursor.is-link.is-small::after { transform: scale(.35); }
-.cursor.is-link.is-small.is-down::after { transform: scale(.25); }
+/* over any link or button the dot shrinks to a small point, so it never hides what you're pointing at (Andy, 16 Dec) */
+.cursor.is-link::after { transform: scale(.35); }
+.cursor.is-link.is-down::after { transform: scale(.25); }
