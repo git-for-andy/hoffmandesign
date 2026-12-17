@@ -55,6 +55,12 @@
 .tm-count { min-width: 4.6em; font-size: var(--t-label); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
 .tm-a-time { flex: 1; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; max-width: 340px; }
 .tm-a-time i { display: block; height: 100%; width: 100%; background: var(--brand); transform: scaleX(0); transform-origin: 0 50%; }
+/* the fill is a CSS animation (runs smoothly even when the page is busy); it dims while paused */
+@keyframes tm-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tm-a-time i.is-run { animation: tm-fill var(--hold, 15000ms) linear forwards; will-change: transform; }
+.tm-a-time { transition: opacity .3s; }
+.tm-a-time.is-paused { opacity: .5; }
+.tm-a-time.is-paused i { animation-play-state: paused; }
 
 /* ---------- b: Speech bubbles ---------- */
 .tm-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 56px) clamp(16px, 2vw, 36px); padding: 12px 0 24px; }
@@ -129,7 +135,7 @@
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
   .tm-a-mark { font-size: 150px; top: -.38em; }
-  .tm-a-time { display: none; }
+  .tm-a-time { position: absolute; width: 1px; height: 1px; opacity: 0 !important; pointer-events: none; }   /* hidden, but still timing */
   .tm-a-bar { justify-content: space-between; }
   /* speech bubbles become a sideways row you swipe through */
   .tm-b { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; padding: 26px var(--gr) 34px var(--gl); margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); scrollbar-width: none; }

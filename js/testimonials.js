@@ -39,7 +39,7 @@
     // how long each quote stays up, set in the editor (0 to 30 seconds; 0 = it only moves when the arrows are used)
     var secs = Number(data.seconds); if (!isFinite(secs) || data.seconds === '' || data.seconds == null) secs = 15;
     var HOLD = Math.max(0, Math.min(30, secs)) * 1000, auto = HOLD > 0 && !reduce;
-    var i = 0, timer = 0, t0 = 0, raf = 0, paused = false;
+    var i = 0, paused = false, poll = 0, io = null;
     root.innerHTML = '<div class="tm-a">' +
       (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
       '<div class="tm-a-stage"><span class="tm-a-mark" aria-hidden="true">“</span>' +
@@ -48,7 +48,8 @@
       (auto ? '<span class="tm-a-time" aria-hidden="true"><i></i></span>' : '') + '</div>' +
       '<div aria-live="polite"><blockquote class="tm-a-quote"></blockquote><div class="tm-a-who"></div></div></div></div>';
     var stage = root.querySelector('.tm-a-stage'), q = root.querySelector('.tm-a-quote'), who = root.querySelector('.tm-a-who');
-    var count = root.querySelector('.tm-count'), bar = root.querySelector('.tm-a-time i') || {};
+    var count = root.querySelector('.tm-count'), time = root.querySelector('.tm-a-time'), bar = time && time.querySelector('i');
+    if (time) time.style.setProperty('--hold', HOLD + 'ms');
 
     function words(html) {
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
@@ -80,28 +81,29 @@
       };
       if (instant || reduce) { put(); if (reduce) q.classList.add('is-in'); }
       else { q.classList.add('is-out'); who.classList.add('is-out'); setTimeout(put, 320); }
-      t0 = performance.now();
+      if (bar) { bar.classList.remove('is-run'); void bar.offsetWidth; bar.classList.add('is-run'); }   // the bar starts filling again
     }
-    // the timer only runs while the quotes are on screen; scrolled away or closed, it rests
+    // The timer bar is a CSS animation, so it fills smoothly even while the rest of the page is busy;
+    // when it finishes, the next quote comes in. It rests while the quotes are off screen, the section is closed,
+    // the tab is hidden, or someone is reading (pointer over the quote, or keyboard focus inside).
     var onScreen = true;
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
-      onScreen = e[0].isIntersecting;
-      if (onScreen && !raf && auto) { t0 = performance.now() - (bar._p || 0) * HOLD; raf = requestAnimationFrame(tick); }
-    }).observe(root);
-    function tick(now) {
-      if (!onScreen) { raf = 0; return; }
-      raf = requestAnimationFrame(tick);
-      if (paused || !sectionOpen() || document.hidden) { t0 = now - (bar._p || 0) * HOLD; return; }
-      var p = Math.min(1, (now - t0) / HOLD); bar._p = p;
-      if (bar.style) bar.style.transform = 'scaleX(' + p + ')';
-      if (p >= 1) show(i + 1);
+    function state() {
+      if (!time) return;
+      var run = onScreen && !paused && !document.hidden && sectionOpen();
+      time.classList.toggle('is-paused', !run);
     }
+    if (bar) bar.addEventListener('animationend', function () { show(i + 1); });
+    if (auto && 'IntersectionObserver' in window) { io = new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; state(); }); io.observe(root); }
+    if (auto) poll = setInterval(state, 300);   // picks up the section opening or closing
     root.querySelector('.prev').addEventListener('click', function () { show(i - 1); });
     root.querySelector('.next').addEventListener('click', function () { show(i + 1); });
-    root.addEventListener('mouseenter', function () { paused = true; });
-    root.addEventListener('mouseleave', function () { paused = false; });
-    root.addEventListener('focusin', function () { paused = true; });
-    root.addEventListener('focusout', function () { paused = false; });
+    var reading = root.querySelector('[aria-live]');
+    reading.addEventListener('mouseenter', function () { paused = true; state(); });
+    reading.addEventListener('mouseleave', function () { paused = false; state(); });
+    // only keyboard focus pauses it; clicking an arrow just moves on and keeps the timer going
+    root.addEventListener('focusin', function (e) { var fv = false; try { fv = e.target.matches(':focus-visible'); } catch (er) {} if (fv) { paused = true; state(); } });
+    root.addEventListener('focusout', function () { paused = false; state(); });
+    document.addEventListener('visibilitychange', state);
     // swipe on phones
     var sx = null;
     stage.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
@@ -110,9 +112,9 @@
       if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
     });
     show(0, true);
-    if (auto) raf = requestAnimationFrame(tick);
+    state();
     // the quote area grows and shrinks with each quote (the arrows sit up beside the quote mark, so nothing below needs to stay put)
-    return function () { cancelAnimationFrame(raf); clearTimeout(timer); };
+    return function () { clearInterval(poll); if (io) io.disconnect(); document.removeEventListener('visibilitychange', state); };
   }
 
   /* ---------- b: Speech bubbles ---------- */
