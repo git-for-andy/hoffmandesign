@@ -65,7 +65,7 @@
   }
   function randomPose() {
     const half = Math.max(...nodes.map(n => n.w)) / 2 + 4;
-    const my = 6, h = H - 2 * my, w = Math.min(W - 2 * half, h * 2.4), x0 = (W - w) / 2, sx = w / h * .8;   // a wide, short area
+    const my = 6, h = H - 2 * my, w = Math.min(W - 2 * half, h * (W < 700 ? 2.4 : 3.3)), x0 = (W - w) / 2, sx = w / h * .8;   // a wide, short area (laptops: 30% wider than before, measured)
     const inside = p => p[0] >= x0 && p[0] <= x0 + w && p[1] >= my && p[1] <= my + h;
     const apart = (p, i, q, j) => Math.abs(p[0] - q[0]) > (nodes[i].w + nodes[j].w) / 2 + 3 || Math.abs(p[1] - q[1]) > (nodes[i].h + nodes[j].h) / 2 + 3;
     for (let tries = 0; tries < 400; tries++) {
