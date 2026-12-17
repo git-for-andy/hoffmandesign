@@ -143,7 +143,32 @@
     }
     return 'M' + left.join('L') + 'L' + right.reverse().join('L') + 'Z';
   }
+  // the 3D glass shape above bends a copy of the web, so the hero script can ask for one (see hero-torus.js)
+  let version = 0;
+  window.hdWordWeb = {
+    el: stage,
+    get version() { return version; },
+    // paint the web (no goo, which can't be seen through the glass anyway) into a 2D canvas at scale k
+    draw(ctx, k, dark) {
+      const ink = dark ? '#FFFFFF' : '#0A0A0A', paper = dark ? '#000000' : '#FFFFFF';
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = ink;
+      lines.forEach(l => { const d = l.getAttribute('d'); if (d) ctx.fill(new Path2D(d)); });
+      nodes.forEach(n => {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h, n.h / 2); else ctx.rect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
+        ctx.fill();
+      });
+      const st = getComputedStyle(nodes[0].text);
+      ctx.font = '500 ' + st.fontSize + " 'Hoffman Sans Squeezed', sans-serif";
+      if ('letterSpacing' in ctx) ctx.letterSpacing = st.letterSpacing;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = paper;
+      nodes.forEach(n => ctx.fillText(n.text.textContent, n.x, n.y + .5));
+    }
+  };
   function render() {
+    version++;
     nodes.forEach(n => {
       n.rect.setAttribute('x', n.x - n.w / 2); n.rect.setAttribute('y', n.y - n.h / 2);
       n.text.setAttribute('x', n.x); n.text.setAttribute('y', n.y + .5);

@@ -56,7 +56,10 @@ window.whenContent(function () {
     uTint: { value: css('--brand', '#625EFF') },     // what white turns into inside the glass
     uDeep: { value: new THREE.Color('#140A3D') },    // letters seen through the glass (deep on a light page, pale on a dark one)
     uRim: { value: new THREE.Color('#B7A4FF') },
-    uInvert: { value: 0 }                            // 1 on a dark page: the glass still reads purple with dark letters
+    uInvert: { value: 0 },                           // 1 on a dark page: the glass still reads purple with dark letters
+    uWeb: { value: null },                           // the moving word web under the hero, bent through the glass like the text
+    uWebRect: { value: new THREE.Vector4(0, 0, 1, 1) },   // where it sits, in device pixels from the hero's top left
+    uWebOn: { value: 0 }                             // its current opacity (it fades in after the first scroll)
   };
 
   var glass = new THREE.ShaderMaterial({
@@ -80,9 +83,21 @@ window.whenContent(function () {
       'uniform vec3 uDeep;',
       'uniform vec3 uRim;',
       'uniform float uInvert;',
+      'uniform sampler2D uWeb;',
+      'uniform vec4 uWebRect;',
+      'uniform float uWebOn;',
       'varying vec3 vN;',
       'varying vec3 vV;',
       'float spot(vec3 n, vec3 v, vec3 l, float p) { vec3 h = normalize(l + v); return pow(max(dot(n, h), 0.0), p); }',
+      // what sits behind a point: the headline copy, with the word web laid over it where it is
+      'vec3 back(vec2 u) {',
+      '  vec3 c = texture2D(uText, u).rgb;',
+      '  if (uWebOn > 0.0) {',
+      '    vec2 w = (vec2(u.x * uRes.x, (1.0 - u.y) * uRes.y) - uWebRect.xy) / uWebRect.zw;',
+      '    if (w.x >= 0.0 && w.x <= 1.0 && w.y >= 0.0 && w.y <= 1.0) { vec4 k = texture2D(uWeb, vec2(w.x, 1.0 - w.y)); c = mix(c, k.rgb, k.a * uWebOn); }',
+      '  }',
+      '  return c;',
+      '}',
       'void main() {',
       '  vec3 n = normalize(vN);',
       '  vec3 v = normalize(vV);',
@@ -91,9 +106,9 @@ window.whenContent(function () {
       '  vec2 uv = (gl_FragCoord.xy - vec2(0.0, uScroll)) / uRes;',
       // refraction: bend the backdrop along the surface normal, stronger towards the edges
       '  vec2 bend = -n.xy * uRefract * (1.15 - facing) / uRes;',
-      '  float r = texture2D(uText, uv + bend * 1.06).r;',
-      '  float g = texture2D(uText, uv + bend).g;',
-      '  float b = texture2D(uText, uv + bend * 0.94).b;',
+      '  float r = back(uv + bend * 1.06).r;',
+      '  float g = back(uv + bend).g;',
+      '  float b = back(uv + bend * 0.94).b;',
       '  float lum = dot(vec3(r, g, b), vec3(0.299, 0.587, 0.114));',
       '  float ink = mix(1.0 - lum, lum, uInvert);',          // how much lettering is behind this point
       '  vec3 col = mix(uTint, uDeep, ink * 0.9);',
@@ -331,9 +346,41 @@ window.whenContent(function () {
     uniforms.uScroll.value = y * renderer.getPixelRatio();
   }
 
+  /* The word web under the hero moves all the time, so its copy is repainted whenever it changes and handed
+     to the glass as a second backdrop. If a phone ever drops this texture, only the web goes missing from
+     inside the glass; the headline copy is separate and unaffected. */
+  var webCanvas = null, webCtx = null, webTex = null, webVer = -1, webDark = null;
+  function updateWeb() {
+    var ww = window.hdWordWeb;
+    if (!ww || !ww.el) return;
+    var op = parseFloat(getComputedStyle(ww.el).opacity) || 0;
+    uniforms.uWebOn.value = op;
+    if (!op) return;
+    var hr = hero.getBoundingClientRect(), wr = ww.el.getBoundingClientRect();
+    if (!wr.width || !wr.height) { uniforms.uWebOn.value = 0; return; }
+    var dpr = renderer.getPixelRatio();
+    uniforms.uWebRect.value.set((wr.left - hr.left) * dpr, (wr.top - hr.top) * dpr, wr.width * dpr, wr.height * dpr);
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var pw = Math.round(wr.width * dpr), ph = Math.round(wr.height * dpr);
+    if (!webCanvas || webCanvas.width !== pw || webCanvas.height !== ph) {
+      webCanvas = document.createElement('canvas'); webCanvas.width = pw; webCanvas.height = ph;
+      webCtx = webCanvas.getContext('2d');
+      if (webTex) webTex.dispose();
+      webTex = new THREE.CanvasTexture(webCanvas);
+      webTex.minFilter = THREE.LinearFilter; webTex.generateMipmaps = false;
+      webTex.wrapS = webTex.wrapT = THREE.ClampToEdgeWrapping;
+      uniforms.uWeb.value = webTex; webVer = -1;
+    }
+    if (ww.version === webVer && dark === webDark) return;
+    webVer = ww.version; webDark = dark;
+    ww.draw(webCtx, dpr, dark);
+    webTex.needsUpdate = true;
+  }
+
   var t0 = performance.now();
   function render(now) {
     place();
+    updateWeb();
     var t = (now - t0) / 1000;
     if (reduce) { torus.rotation.set(0.22, -0.55, 0); }
     else {
