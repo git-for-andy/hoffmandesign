@@ -396,6 +396,18 @@
     ['c', 'Ticker', 'Short lines slide past; click one to read it in full.']];
   const tmEdited = (t, i) => { try { return JSON.stringify(t) !== JSON.stringify(JSON.parse(orig.testimonials).items[i]); } catch (e) { return true; } };
   const preview = (s) => String(s || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  // how long each quote stays up in the Big quote layout: 0 to 30 seconds, 0 = only the arrows move it
+  const tmSecs = () => { const n = Number(data.testimonials.seconds); return data.testimonials.seconds == null || !isFinite(n) ? 15 : Math.max(0, Math.min(30, Math.round(n))); };
+  const secsLabel = (n) => n ? plural(n, 'second') : 'Off';
+  const secsHint = (n) => n ? 'Each quote stays up for ' + plural(n, 'second') + ' before the next one comes in.' : 'Quotes don’t move on by themselves. Visitors use the arrows.';
+  function timing() {
+    const n = tmSecs();
+    return '<div class="form-control w-full"><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Time on each quote</span>' +
+      '<span class="badge badge-primary font-bold" id="tm-secs-val">' + secsLabel(n) + '</span></div>' +
+      '<input type="range" min="0" max="30" step="1" value="' + n + '" class="range range-primary" data-path="testimonials.seconds" aria-label="Seconds on each quote">' +
+      '<div class="flex justify-between text-[12px] text-base-content/50 font-semibold px-0.5 mt-1.5"><span>Off</span><span>10s</span><span>20s</span><span>30s</span></div>' +
+      '<div class="label pt-1.5 pb-0"><span class="label-text-alt text-base-content/60 text-[13px] leading-snug" id="tm-secs-hint">' + secsHint(n) + '</span></div></div>';
+  }
   function kindList() {
     const T = data.testimonials; const items = T.items;
     const rows = items.map((t, i) =>
@@ -416,7 +428,7 @@
       '<div class="flex flex-col gap-4">' +
       (items.length ? '<section class="card bg-base-100 shadow-sm rounded-box overflow-hidden">' + rows + '</section>'
         : '<section class="card bg-base-100 shadow-sm rounded-box"><div class="card-body p-6 text-center text-base-content/60">No quotes yet. The section stays hidden on the website until you add one.</div></section>') +
-      card('Layout', layout, 'How the quotes are shown on the website.') +
+      card('Layout', layout + (T.style === 'a' ? timing() : ''), 'How the quotes are shown on the website.') +
       card('Section text', field('Heading', input('testimonials.title')) + field('Intro', area('testimonials.intro', 2))) + '</div>';
   }
   function quote(i) {
@@ -573,6 +585,14 @@
     const el = e.target.closest('[data-path]');
     if (!el || !('value' in el) || !data) return;
     const path = el.dataset.path;
+    if (path === 'testimonials.seconds') {   // the slider: keep it a number and update its label as it moves
+      const n = Math.max(0, Math.min(30, Math.round(Number(el.value) || 0)));
+      data.testimonials.seconds = n;
+      const v = document.getElementById('tm-secs-val'); if (v) v.textContent = secsLabel(n);
+      const h = document.getElementById('tm-secs-hint'); if (h) h.textContent = secsHint(n);
+      clearTimeout(barTimer); barTimer = setTimeout(refreshBar, 250);
+      return;
+    }
     set(path, el.value);
     const m = path.match(/^projects\.projects\.(\d+)\.title$/);
     if (m) {

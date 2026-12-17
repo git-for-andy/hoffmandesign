@@ -36,16 +36,19 @@
 
   /* ---------- a: Big quote ---------- */
   function bigQuote(items) {
-    var i = 0, timer = 0, t0 = 0, raf = 0, paused = false, HOLD = 10000;   // each quote stays up for 10 seconds
+    // how long each quote stays up, set in the editor (0 to 30 seconds; 0 = it only moves when the arrows are used)
+    var secs = Number(data.seconds); if (!isFinite(secs) || data.seconds === '' || data.seconds == null) secs = 15;
+    var HOLD = Math.max(0, Math.min(30, secs)) * 1000, auto = HOLD > 0 && !reduce;
+    var i = 0, timer = 0, t0 = 0, raf = 0, paused = false;
     root.innerHTML = '<div class="tm-a">' +
       (data.intro ? '<p class="tm-intro">' + esc(data.intro) + '</p>' : '') +
       '<div class="tm-a-stage"><span class="tm-a-mark" aria-hidden="true">“</span>' +
       '<div class="tm-a-bar"><button class="tm-arrow prev" type="button" aria-label="Previous quote">' + ARROW_L + '</button>' +
       '<span class="tm-count"></span><button class="tm-arrow next" type="button" aria-label="Next quote">' + ARROW + '</button>' +
-      '<span class="tm-a-time" aria-hidden="true"><i></i></span></div>' +
+      (auto ? '<span class="tm-a-time" aria-hidden="true"><i></i></span>' : '') + '</div>' +
       '<div aria-live="polite"><blockquote class="tm-a-quote"></blockquote><div class="tm-a-who"></div></div></div></div>';
     var stage = root.querySelector('.tm-a-stage'), q = root.querySelector('.tm-a-quote'), who = root.querySelector('.tm-a-who');
-    var count = root.querySelector('.tm-count'), bar = root.querySelector('.tm-a-time i');
+    var count = root.querySelector('.tm-count'), bar = root.querySelector('.tm-a-time i') || {};
 
     function words(html) {
       // wrap each word so it can rise in on its own beat; highlighted words keep their colour
@@ -83,14 +86,14 @@
     var onScreen = true;
     if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
       onScreen = e[0].isIntersecting;
-      if (onScreen && !raf && !reduce) { t0 = performance.now() - (bar._p || 0) * HOLD; raf = requestAnimationFrame(tick); }
+      if (onScreen && !raf && auto) { t0 = performance.now() - (bar._p || 0) * HOLD; raf = requestAnimationFrame(tick); }
     }).observe(root);
     function tick(now) {
       if (!onScreen) { raf = 0; return; }
       raf = requestAnimationFrame(tick);
       if (paused || !sectionOpen() || document.hidden) { t0 = now - (bar._p || 0) * HOLD; return; }
       var p = Math.min(1, (now - t0) / HOLD); bar._p = p;
-      bar.style.transform = 'scaleX(' + p + ')';
+      if (bar.style) bar.style.transform = 'scaleX(' + p + ')';
       if (p >= 1) show(i + 1);
     }
     root.querySelector('.prev').addEventListener('click', function () { show(i - 1); });
@@ -107,7 +110,7 @@
       if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
     });
     show(0, true);
-    if (!reduce) raf = requestAnimationFrame(tick);
+    if (auto) raf = requestAnimationFrame(tick);
     // the quote area grows and shrinks with each quote (the arrows sit up beside the quote mark, so nothing below needs to stay put)
     return function () { cancelAnimationFrame(raf); clearTimeout(timer); };
   }
