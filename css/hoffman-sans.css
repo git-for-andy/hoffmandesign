@@ -79,7 +79,7 @@ body .hero-intro { letter-spacing: -.025em !important; }
   body .site-nav a { white-space: nowrap; font-size: max(22px, min(clamp(36px, 4.2vw, 82px), calc((56.8vw - 150px) / 10.9))); }
 }
 
-/* Project names on the homepage: plain black (white in dark mode) Squeezed capitals, no pill, about 60% of the old size */
-body .project-name { font-size: calc(min(calc(var(--t-h3) * 1.25), calc((100cqi - 10px) / 11.5)) * .6); }
+/* Project names on the homepage: plain black (white in dark mode) Squeezed capitals, no pill, 90% of the old size (60%, then 50% bigger) */
+body .project-name { font-size: calc(min(calc(var(--t-h3) * 1.25), calc((100cqi - 10px) / 11.5)) * .9); }
 body .project-name a { padding: 0; background: none; border: 0; border-radius: 0; color: var(--ink); }
 body .project-name a:hover { background: none; color: var(--brand); }
