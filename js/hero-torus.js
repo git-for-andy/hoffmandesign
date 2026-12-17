@@ -217,10 +217,24 @@ window.whenContent(function () {
     var next = makeShape(kind);
     next.position.copy(torus.position); next.scale.copy(torus.scale); next.rotation.copy(torus.rotation);
     scene.remove(torus); torus = next; scene.add(torus);
+    measureShape();
     render(performance.now());
   };
 
   var W = 0, H = 0;
+  // the shape's reach on the page, whichever way it turns (for the word web check below), with a little to spare
+  function measureShape() {
+    if (!kz) return;
+    var r = 0;
+    torus.updateMatrixWorld(true);
+    torus.traverse(function (o) {
+      if (!o.geometry) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      var sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+      r = Math.max(r, sp.center.distanceTo(torus.position) + sp.radius);
+    });
+    shapeR = r / kz * 1.05;
+  }
 
   function textBox() {
     var range = document.createRange();
@@ -320,6 +334,8 @@ window.whenContent(function () {
     torus.position.set((cx - W / 2) * kz, 0, z);
     place();
     uniforms.uRefract.value = tube * 0.55 * dpr;
+    measureShape();
+    layoutCount++;
 
     paintText();
     render(performance.now());
@@ -346,22 +362,37 @@ window.whenContent(function () {
     uniforms.uScroll.value = y * renderer.getPixelRatio();
   }
 
-  /* The word web under the hero moves all the time, so its copy is repainted whenever it changes and handed
-     to the glass as a second backdrop. If a phone ever drops this texture, only the web goes missing from
+  /* The word web under the hero moves all the time. While the shape is near it, its copy is repainted
+     whenever it changes and handed to the glass as a second backdrop; the rest of the time the glass ignores
+     it, so nothing is copied or uploaded. If a phone ever drops this texture, only the web goes missing from
      inside the glass; the headline copy is separate and unaffected. */
-  var webCanvas = null, webCtx = null, webTex = null, webVer = -1, webDark = null;
+  var webCanvas = null, webCtx = null, webTex = null, webVer = -1, webDark = null, webBoxVer = -1, webLayout = -1;
+  var webBox = { x: 0, y: 0, w: 0, h: 0 }, shapeR = 0, layoutCount = 0;
   function updateWeb() {
     var ww = window.hdWordWeb;
-    if (!ww || !ww.el) return;
-    var op = parseFloat(getComputedStyle(ww.el).opacity) || 0;
-    uniforms.uWebOn.value = op;
-    if (!op) return;
-    var hr = hero.getBoundingClientRect(), wr = ww.el.getBoundingClientRect();
-    if (!wr.width || !wr.height) { uniforms.uWebOn.value = 0; return; }
+    uniforms.uWebOn.value = 0;
+    if (!ww || !ww.el || !shapeR) return;
+    // where the web sits in the hero, measured only when it has moved or the page has been laid out again
+    if (ww.boxVersion !== webBoxVer || layoutCount !== webLayout) {
+      webBoxVer = ww.boxVersion; webLayout = layoutCount;
+      var el = ww.el;
+      webBox = { x: el.offsetLeft - hero.offsetLeft, y: el.offsetTop - hero.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    }
+    if (!webBox.w || !webBox.h) return;
+    // is the shape (plus how far the glass bends) anywhere near the web? It sits at the hero's centre line,
+    // lifting SPEED extra pixels for every pixel scrolled.
+    var cy = cy0 - Math.max(0, window.scrollY) * SPEED, cx = W / 2;
+    var reach = shapeR + uniforms.uRefract.value / renderer.getPixelRatio() + 8;
+    var nx = Math.max(webBox.x, Math.min(cx, webBox.x + webBox.w)), ny = Math.max(webBox.y, Math.min(cy, webBox.y + webBox.h));
+    if ((nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) > reach * reach) return;
     var dpr = renderer.getPixelRatio();
-    uniforms.uWebRect.value.set((wr.left - hr.left) * dpr, (wr.top - hr.top) * dpr, wr.width * dpr, wr.height * dpr);
+    uniforms.uWebRect.value.set(webBox.x * dpr, webBox.y * dpr, webBox.w * dpr, webBox.h * dpr);
+    uniforms.uWebOn.value = 1;
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var pw = Math.round(wr.width * dpr), ph = Math.round(wr.height * dpr);
+    // the copy is only ever seen bent and tinted inside the glass, so standard resolution is plenty
+    // (a quarter of the upload on a 2x phone screen)
+    var k = Math.min(dpr, 1);
+    var pw = Math.round(webBox.w * k), ph = Math.round(webBox.h * k);
     if (!webCanvas || webCanvas.width !== pw || webCanvas.height !== ph) {
       webCanvas = document.createElement('canvas'); webCanvas.width = pw; webCanvas.height = ph;
       webCtx = webCanvas.getContext('2d');
@@ -373,7 +404,7 @@ window.whenContent(function () {
     }
     if (ww.version === webVer && dark === webDark) return;
     webVer = ww.version; webDark = dark;
-    ww.draw(webCtx, dpr, dark);
+    ww.draw(webCtx, k, dark);
     webTex.needsUpdate = true;
   }
 

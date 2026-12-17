@@ -155,7 +155,7 @@
           <svg>
             <defs>
               <!-- the goo: blur everything, then sharpen the edge again so nearby shapes melt together -->
-              <filter id="ww-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+              <filter id="ww-goo" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
                 <feGaussianBlur class="ww-blur" in="SourceGraphic" stdDeviation="2.5" result="b"/>
                 <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -7.5"/>
               </filter>

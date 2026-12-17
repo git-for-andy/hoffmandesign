@@ -13,6 +13,7 @@
     const h0 = home.getBoundingClientRect().top, gap = innerWidth < 700 ? 14 : 24;
     const top = sub.getBoundingClientRect().bottom - h0 + gap, bottom = workBtn.getBoundingClientRect().top - h0 - gap;
     stage.style.top = Math.round(top) + 'px'; stage.style.height = Math.max(120, Math.round(bottom - top)) + 'px';
+    boxVersion++; obDirty = true;
   }
   const goo = stage.querySelector('.ww-web'), labels = stage.querySelector('.ww-labels'), blur = stage.querySelector('.ww-blur');
 
@@ -28,7 +29,8 @@
     return { rect: r, text: t, w: 0, h: 0, x: 0, y: 0 };
   });
 
-  let W = 0, H = 0;
+  let W = 0, H = 0, boxVersion = 0, font = '', spacing = '0px';
+  const gooFilter = stage.querySelector('#ww-goo');
   function size() {
     W = stage.clientWidth; H = stage.clientHeight;
     nodes.forEach(n => {
@@ -42,8 +44,17 @@
     // (tuned on phones, where the blur is about 11% of the pill height).
     // Strands come out at the reference's weight, about 13% of the pill height (measured, 17 Dec);
     // laptops a smidge heavier, as Andy asked.
-    blur.setAttribute('stdDeviation', (nodes[0].h * .109).toFixed(2));
+    const sd = nodes[0].h * .109;
+    blur.setAttribute('stdDeviation', sd.toFixed(2));
     sw = nodes[0].h * (W < 500 ? .134 : .14);
+    // the goo filter only works on the stage plus enough margin for the blur, not a percentage of whatever
+    // shape the web makes, so its cost stays small and fixed
+    const pad = Math.ceil(sd * 3 + nodes[0].h);
+    gooFilter.setAttribute('x', -pad); gooFilter.setAttribute('y', -pad); gooFilter.setAttribute('width', W + pad * 2); gooFilter.setAttribute('height', H + pad * 2);
+    // the font for the glass copy, read once here rather than on every draw
+    const st = getComputedStyle(nodes[0].text);
+    font = '500 ' + st.fontSize + " 'Hoffman Sans Squeezed', sans-serif"; spacing = st.letterSpacing;
+    boxVersion++; obDirty = true;
   }
 
   // Motion, like the reference: never stops. Every word glides along a smooth curve through a
@@ -65,7 +76,15 @@
   }
   // the scroll prompt (bottom centre of the screen until the first scroll) is kept clear of pills and strands
   const prompt = document.getElementById('scroll-prompt');
+  // measured only when the page scrolls or resizes, not every frame (the prompt is pinned to the screen)
+  let obCache = null, obDirty = true;
+  addEventListener('scroll', () => { obDirty = true; }, { passive: true });
+  addEventListener('resize', () => { obDirty = true; });
   function obstacle() {
+    if (!obDirty) return obCache;
+    obDirty = false; obCache = measureObstacle(); return obCache;
+  }
+  function measureObstacle() {
     if (!prompt || prompt.classList.contains('is-gone')) return null;
     const p = prompt.getBoundingClientRect(), s = stage.getBoundingClientRect();
     if (!p.width) return null;
@@ -168,7 +187,8 @@
   let version = 0;
   window.hdWordWeb = {
     el: stage,
-    get version() { return version; },
+    get version() { return version; },          // goes up whenever the pills move
+    get boxVersion() { return boxVersion; },    // goes up whenever the web's box moves or resizes
     // paint the web (no goo, which can't be seen through the glass anyway) into a 2D canvas at scale k
     draw(ctx, k, dark) {
       const ink = dark ? '#FFFFFF' : '#0A0A0A', paper = dark ? '#000000' : '#FFFFFF';
@@ -181,9 +201,8 @@
         if (ctx.roundRect) ctx.roundRect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h, n.h / 2); else ctx.rect(n.x - n.w / 2, n.y - n.h / 2, n.w, n.h);
         ctx.fill();
       });
-      const st = getComputedStyle(nodes[0].text);
-      ctx.font = '500 ' + st.fontSize + " 'Hoffman Sans Squeezed', sans-serif";
-      if ('letterSpacing' in ctx) ctx.letterSpacing = st.letterSpacing;
+      ctx.font = font;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = spacing;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = paper;
       nodes.forEach(n => ctx.fillText(n.text.textContent, n.x, n.y + .5));
     }
