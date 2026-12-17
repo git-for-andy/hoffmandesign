@@ -298,9 +298,8 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   transition: opacity .4s ease, visibility .4s;
 }
 .scroll-prompt svg { display: block; width: 100%; height: auto; overflow: visible; }
-.scroll-prompt .sp-pill { fill: var(--ink); }
-.scroll-prompt .sp-dot { fill: var(--paper); }
-.scroll-prompt .sp-word { fill: var(--paper); }
+.scroll-prompt .sp-body { fill: var(--paper); stroke: var(--ink); stroke-width: 10; }   /* the mouse: filled with the page colour so the word web passes underneath it */
+.scroll-prompt .sp-wheel { stroke: var(--ink); stroke-width: 10; stroke-linecap: round; }
 .scroll-prompt.is-gone { opacity: 0; visibility: hidden; }
 .scroll-prompt:focus-visible { outline: 3px solid var(--brand); outline-offset: 6px; border-radius: 999px; }
 
