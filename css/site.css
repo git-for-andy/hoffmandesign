@@ -268,6 +268,10 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   .about blockquote { grid-column: 1 / -1; }
   .about-photo { grid-row: 2; grid-column: 3 / -1; margin-top: -10vw; }
   .project-fan { transform: rotate(var(--lean, 0)); }
+  /* stacked rows: the same 40px above and below each fan (the fan box hugs its cards, see Fan layout) */
+  .work-list { gap: 0; }
+  .project { gap: 0; }
+  .project-fan { margin-block: 40px; }
   .project-gallery figure:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
   .project-gallery figure:nth-child(n) img { aspect-ratio: 4 / 3; }
 }

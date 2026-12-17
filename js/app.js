@@ -66,7 +66,8 @@ window.whenContent(function () {
     });
 
     var sp = o.spacing, w = o.cardWidth, h = w / o.aspectRatio, hovered = -1, started = false, running = false, last = 0, t0 = 0;
-    var TAP_SCALE = 1.2, tapped = false;   // touch: the first tap lifts a card and enlarges it 20%
+    var TAP_SCALE = 1.2, tapped = false;
+    var tightQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;   // touch: the first tap lifts a card and enlarges it 20%
 
     function rest(i) {
       var c = (n - 1) / 2;
@@ -119,7 +120,28 @@ window.whenContent(function () {
       h = w / o.aspectRatio;
       root.style.setProperty('--fan-w', w + 'px');
       root.style.setProperty('--fan-h', h + 'px');
-      root.style.height = (h + o.lift + o.curve * w + h * 0.22) + 'px';
+      if (tightQ && root.classList.contains('project-fan') && tightQ.matches) {
+        // stacked rows (tablets and phones): the box hugs the cards at rest, so the space above and below them
+        // comes only from the row's margins and is the same on both sides
+        // corners of every card at rest, then the row's slight lean (it turns the whole box about its centre)
+        var pts = [];
+        for (var i = 0; i < n; i++) {
+          var p = rest(i), ra = p.r * Math.PI / 180, ca = Math.cos(ra), sa = Math.sin(ra);
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (k) {
+            var dx = k[0] * w / 2, dy = k[1] * h / 2;
+            pts.push([p.x + dx * ca - dy * sa, h / 2 + p.y + dx * sa + dy * ca]);
+          });
+        }
+        var lean = parseFloat(getComputedStyle(root).getPropertyValue('--lean')) || 0;
+        var la = lean * Math.PI / 180, cl = Math.cos(la), sl = Math.sin(la), m = 1e9, M = -1e9;
+        pts.forEach(function (q) { var v = q[0] * sl + q[1] * cl; m = Math.min(m, v); M = Math.max(M, v); });
+        var cy = (m + M) / (2 * cl), lo = cy - (M - m) / 2, hi = cy + (M - m) / 2;   // box whose turned contents just touch top and bottom
+        stage.style.top = (-lo).toFixed(2) + 'px';
+        root.style.height = (hi - lo).toFixed(2) + 'px';
+      } else {
+        stage.style.top = '';
+        root.style.height = (h + o.lift + o.curve * w + h * 0.22) + 'px';
+      }
       targets();
       if (!started || reduce) snap();
       kick();
