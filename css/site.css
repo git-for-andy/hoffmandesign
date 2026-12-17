@@ -176,7 +176,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 .project-name a:hover { background: var(--ink); color: var(--paper); }
-.project-summary { margin: 0; max-width: 24ch; font-size: var(--t-body); font-weight: 400; line-height: 1.2; letter-spacing: -.01em; }
 .project-link { font-size: var(--t-body); font-weight: 700; text-underline-offset: .2em; text-decoration-thickness: 2px; }
 .project-link:hover { color: var(--brand); }
 .project-fan { transform: translate(var(--shift, 0), var(--drop, 0)) rotate(var(--lean, 0)); }
@@ -269,7 +268,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   .about blockquote { grid-column: 1 / -1; }
   .about-photo { grid-row: 2; grid-column: 3 / -1; margin-top: -10vw; }
   .project-fan { transform: rotate(var(--lean, 0)); }
-  .project-summary { max-width: 32ch; }
   .project-gallery figure:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
   .project-gallery figure:nth-child(n) img { aspect-ratio: 4 / 3; }
 }
