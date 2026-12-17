@@ -63,7 +63,19 @@
     const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
     return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
   }
+  // the scroll prompt (bottom centre of the screen until the first scroll) is kept clear of pills and strands
+  const prompt = document.getElementById('scroll-prompt');
+  function obstacle() {
+    if (!prompt || prompt.classList.contains('is-gone')) return null;
+    const p = prompt.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    if (!p.width) return null;
+    const m = 14;
+    return { l: p.left - s.left - m, t: p.top - s.top - m, r: p.right - s.left + m, b: p.bottom - s.top + m };
+  }
+  const hitsBox = (o, x, y, hw, hh) => o && x + hw > o.l && x - hw < o.r && y + hh > o.t && y - hh < o.b;
+  const segHits = (o, a, b) => { if (!o) return false; for (let k = 0; k <= 16; k++) { const t = k / 16, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (x > o.l && x < o.r && y > o.t && y < o.b) return true; } return false; };
   function randomPose() {
+    const ob = obstacle();
     const half = Math.max(...nodes.map(n => n.w)) / 2 + 4;
     const my = 6, h = H - 2 * my, w = Math.min(W - 2 * half, h * (W < 700 ? 2.4 : 4)), x0 = (W - w) / 2, sx = w / h * .8;   // a wide, short area (laptops: wider again on Andy's ask, measured; phones unchanged)
     const inside = p => p[0] >= x0 && p[0] <= x0 + w && p[1] >= my && p[1] <= my + h;
@@ -83,7 +95,7 @@
             const ang = Math.random() * Math.PI * 2, len = h * (.35 + Math.random() * .6);
             q = [prev[0] + Math.cos(ang) * len * sx, prev[1] + Math.sin(ang) * len];
           }
-          if (inside(q) && pts.every((r, j) => apart(q, i, r, j))) p = q;
+          if (inside(q) && pts.every((r, j) => apart(q, i, r, j)) && !hitsBox(ob, q[0], q[1], nodes[i].w / 2, nodes[i].h / 2) && !segHits(ob, prev, q)) p = q;
         }
         if (p) { run = Math.abs(p[1] - prev[1]) < (nodes[i].h + nodes[i - 1].h) / 2 + 6 ? run + 1 : 0; pts.push(p); } else ok = false;
       }
@@ -117,8 +129,17 @@
 
   // pills that drift into each other are nudged apart (just touching, so the goo still joins them)
   // so one word never covers another
+  let ob0 = null;
   function separate() {
     for (let pass = 0; pass < 4; pass++) {
+      const ob = pass === 0 ? obstacle() : ob0;
+      ob0 = ob;
+      if (ob) nodes.forEach(n => {           // push any pill drifting over the scroll prompt back out of its way
+        if (!hitsBox(ob, n.x, n.y, n.w / 2, n.h / 2)) return;
+        const dl = n.x + n.w / 2 - ob.l, dr = ob.r - (n.x - n.w / 2), du = n.y + n.h / 2 - ob.t, dd = ob.b - (n.y - n.h / 2);
+        const m = Math.min(dl, dr, du, dd);
+        if (m === dl) n.x -= dl; else if (m === dr) n.x += dr; else if (m === du) n.y -= du; else n.y += dd;
+      });
       for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i], b = nodes[j];
         const ox = (a.w + b.w) / 2 + 1 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + 1 - Math.abs(a.y - b.y);
@@ -218,11 +239,6 @@
     else reseed(performance.now());
     render();
   }
-  // show the web whenever the scroll prompt is gone (it goes after the first bit of scrolling); always if there is no prompt
-  const prompt = document.getElementById('scroll-prompt');
-  const showIfReady = () => stage.classList.toggle('is-on', !prompt || prompt.classList.contains('is-gone') || getComputedStyle(prompt).display === 'none');   // fades back out if you return to the very top
-  if (prompt) new MutationObserver(showIfReady).observe(prompt, { attributes: true, attributeFilter: ['class'] });
-  showIfReady();
   let lastW = 0;
   const ro = new ResizeObserver(() => {
     const oldH = stage.clientHeight; place();
