@@ -220,8 +220,30 @@
     if (Math.abs(logoRadius(7) - lastR) > 0.05) build();
   }
 
+  /* Chrome on iPhone can leave a canvas made during the first load soft, even at the right size (a reload
+     comes out sharp). So once the page is actually on screen, swap in a brand-new canvas and draw it
+     again: done once shortly after the first frame, and again whenever the page is shown. */
+  function freshCanvas() {
+    var n = document.createElement('canvas');
+    n.className = cv.className; n.setAttribute('aria-hidden', 'true');
+    var c2 = n.getContext('2d');
+    if (!c2) return;
+    cv.parentNode.replaceChild(n, cv);
+    cv.width = cv.height = 0;            // hand the old one's memory back straight away
+    cv = n; ctx = c2;
+    build();
+  }
+  var freshDone = false;
+  function freshOnce() {
+    if (freshDone || document.hidden) return;
+    freshDone = true; freshCanvas();
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) freshCanvas(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) freshOnce(); });
+
   function ready() {
     build();
+    requestAnimationFrame(function () { setTimeout(freshOnce, 400); });
     tuckUnderHeader();
     if (logo && 'ResizeObserver' in window) new ResizeObserver(follow).observe(logo);
     if (!reduce) requestAnimationFrame(frame);
