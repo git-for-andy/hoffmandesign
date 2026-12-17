@@ -151,6 +151,22 @@
         <p class="hero-sub" data-glass>Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
       </section>
 
+      <section class="word-web-band" aria-label="How a project runs">
+        <div class="word-web" id="word-web" role="img" aria-label="Animated words: listen, explore, concept, feedback, refine, finalise, launch">
+          <svg>
+            <defs>
+              <!-- the goo: blur everything, then sharpen the edge again so nearby shapes melt together -->
+              <filter id="ww-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                <feGaussianBlur class="ww-blur" in="SourceGraphic" stdDeviation="2.5" result="b"/>
+                <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -7.5"/>
+              </filter>
+            </defs>
+            <g class="ww-web" filter="url(#ww-goo)"></g>
+            <g class="ww-labels"></g>
+          </svg>
+        </div>
+      </section>
+
       <section class="work" id="work" aria-labelledby="work-title">
         <div class="section-head"><h2 class="sh-wrap" id="work-title"><button class="sh" type="button" aria-expanded="false" aria-controls="work-body"><span class="sh-text pt">Work</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2><p class="section-note" id="work-count"></p></div>
         <div class="sec-body" id="work-body"><div class="sec-inner">
@@ -275,5 +291,6 @@
   <script src="js/contact.js" defer></script>
   <script src="js/border-text.js" defer></script>
   <script src="js/nav-contrast.js" defer></script>
+  <script src="js/word-web.js" defer></script>
 </body>
 </html>
