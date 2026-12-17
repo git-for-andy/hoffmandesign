@@ -421,7 +421,7 @@ window.whenContent(function () {
   }
 
   var visible = true, raf = 0;
-  function loop(now) { raf = 0; if (!visible) return; render(now); raf = requestAnimationFrame(loop); }
+  function loop(now) { raf = 0; if (!visible) return; if ((window.devicePixelRatio || 1) !== shownDpr) checkSharpness(); render(now); raf = requestAnimationFrame(loop); }
   function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (e) {
@@ -438,10 +438,19 @@ window.whenContent(function () {
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); }, false);
   canvas.addEventListener('webglcontextrestored', function () { layout(); }, false);
   window.addEventListener('pageshow', function () { layout(); });
+  // Chrome on iPhone can load the page hidden, reporting a 1x screen; when it's shown at 3x, lay out again
+  // so the glass and the headline copy it bends are drawn sharp
+  var shownDpr = window.devicePixelRatio || 1;
+  function checkSharpness() { var now = window.devicePixelRatio || 1; if (now !== shownDpr) { shownDpr = now; layout(); } }
+  if (window.matchMedia) (function watch() {
+    var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+    var on = function () { checkSharpness(); watch(); };
+    if (mq.addEventListener) mq.addEventListener('change', on, { once: true }); else if (mq.addListener) mq.addListener(on);
+  })();
   window.addEventListener('load', refresh);
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
   setTimeout(refresh, 800); setTimeout(refresh, 2500);   // late font or image loads on slow connections
-  document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { refresh(); start(); } });
+  document.addEventListener('visibilitychange', function () { visible = !document.hidden; if (visible) { checkSharpness(); refresh(); start(); } });
   if ('ResizeObserver' in window) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
   function applyTheme() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';

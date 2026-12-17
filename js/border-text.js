@@ -186,8 +186,25 @@
   new MutationObserver(tuckUnderHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(function () { if (built) build(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
+  /* Chrome on iPhone can load a page in the background before it shows it, and while it's hidden it reports
+     a 1x screen. The border would then stay drawn at 1x (soft) once the page appears on a 3x screen, because
+     nothing else changes. So redraw whenever the screen's sharpness changes, or the page is shown again. */
+  var shownDpr = window.devicePixelRatio || 1;
+  function checkSharpness() {
+    var now = window.devicePixelRatio || 1;
+    if (now !== shownDpr) { shownDpr = now; if (built) build(); }
+  }
+  window.addEventListener('pageshow', checkSharpness);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkSharpness(); });
+  if (window.matchMedia) (function watch() {
+    var mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+    var on = function () { checkSharpness(); watch(); };
+    if (mq.addEventListener) mq.addEventListener('change', on, { once: true }); else if (mq.addListener) mq.addListener(on);
+  })();
+
   function frame(t) {
     if (!last) last = t;
+    if ((window.devicePixelRatio || 1) !== shownDpr) checkSharpness();   // a cheap read, caught within a frame
     var dt = Math.min(0.1, (t - last) / 1000); last = t;
     if (unit) {
       var idle = (t - lastScroll) / 1000 - REST;                // seconds since the page stopped moving
