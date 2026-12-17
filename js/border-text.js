@@ -189,10 +189,15 @@
   /* Chrome on iPhone can load a page in the background before it shows it, and while it's hidden it reports
      a 1x screen. The border would then stay drawn at 1x (soft) once the page appears on a 3x screen, because
      nothing else changes. So redraw whenever the screen's sharpness changes, or the page is shown again. */
-  var shownDpr = window.devicePixelRatio || 1;
-  function checkSharpness() {
-    var now = window.devicePixelRatio || 1;
-    if (now !== shownDpr) { shownDpr = now; if (built) build(); }
+  var shownDpr = window.devicePixelRatio || 1, sharpT = 0;
+  function checkSharpness() {   // waits until the sharpness has held still for a moment, so a zooming viewer doesn't trigger a redraw every frame
+    if ((window.devicePixelRatio || 1) === shownDpr) { clearTimeout(sharpT); sharpT = 0; return; }
+    if (sharpT) return;
+    sharpT = setTimeout(function () {
+      sharpT = 0;
+      var now = window.devicePixelRatio || 1;
+      if (now !== shownDpr) { shownDpr = now; if (built) build(); }
+    }, 300);
   }
   window.addEventListener('pageshow', checkSharpness);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkSharpness(); });
