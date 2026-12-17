@@ -780,13 +780,13 @@ html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .
 .cursor.is-link::after { transform: scale(.35); }
 .cursor.is-link.is-down::after { transform: scale(.25); }
 
-/* ---------- Word web (under the hero, above Work) ---------- */
-.word-web-band { padding: 0 var(--gr) clamp(24px, 3vw, 56px) var(--gl); }
-.word-web { position: relative; width: 100%; aspect-ratio: 16 / 7; color: var(--ink); }
+/* ---------- Word web: floats in the empty space between the hero text and the Work button, adding no height ---------- */
+#home { position: relative; isolation: isolate; }
+.word-web { position: absolute; z-index: -1; left: var(--gl); right: var(--gr); top: 0; height: 0; color: var(--ink); pointer-events: none; }   /* top and height set by word-web.js; sits behind the 3D shape */
+/* it fades in as the scroll prompt fades out, so the two never sit on top of each other */
+.word-web { opacity: 0; transition: opacity .6s ease; }
+.word-web.is-on { opacity: 1; }
 .word-web svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ww-web { fill: currentColor; }
 .ww-label { font: 500 clamp(14px, 1.25vw, 18px)/1 'Hoffman Sans Squeezed', var(--font); letter-spacing: .03em; text-transform: uppercase; fill: var(--paper); text-anchor: middle; dominant-baseline: central; }
-@media (max-width: 700px) {
-  .word-web { aspect-ratio: 8 / 5; }   /* phones: a short band */
-  .ww-label { font-size: 11px; }
-}
+@media (max-width: 700px) { .ww-label { font-size: 11px; } }

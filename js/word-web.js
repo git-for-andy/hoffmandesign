@@ -6,6 +6,14 @@
   const NS = 'http://www.w3.org/2000/svg';
   const stage = document.getElementById('word-web');
   if (!stage) return;
+  const home = document.getElementById('home'), sub = document.querySelector('.hero-sub'), workBtn = document.querySelector('#work .sh');
+  // fit the web into the gap between the hero text and the Work button
+  function place() {
+    if (!home || !sub || !workBtn) return;
+    const h0 = home.getBoundingClientRect().top, gap = innerWidth < 700 ? 14 : 24;
+    const top = sub.getBoundingClientRect().bottom - h0 + gap, bottom = workBtn.getBoundingClientRect().top - h0 - gap;
+    stage.style.top = Math.round(top) + 'px'; stage.style.height = Math.max(120, Math.round(bottom - top)) + 'px';
+  }
   const goo = stage.querySelector('.ww-web'), labels = stage.querySelector('.ww-labels'), blur = stage.querySelector('.ww-blur');
 
   // one strand between each pair of neighbouring words, drawn under the pills
@@ -57,7 +65,7 @@
   }
   function randomPose() {
     const half = Math.max(...nodes.map(n => n.w)) / 2 + 4;
-    const my = 26, h = H - 2 * my, w = Math.min(W - 2 * half, h * 1.6), x0 = (W - w) / 2;
+    const my = 6, h = H - 2 * my, w = Math.min(W - 2 * half, h * 2.4), x0 = (W - w) / 2, sx = w / h * .8;   // a wide, short area
     const inside = p => p[0] >= x0 && p[0] <= x0 + w && p[1] >= my && p[1] <= my + h;
     const apart = (p, i, q, j) => Math.abs(p[0] - q[0]) > (nodes[i].w + nodes[j].w) / 2 + 3 || Math.abs(p[1] - q[1]) > (nodes[i].h + nodes[j].h) / 2 + 3;
     for (let tries = 0; tries < 400; tries++) {
@@ -73,7 +81,7 @@
             q = [prev[0] + (Math.random() - .5) * nodes[i - 1].w * .8, prev[1] + (Math.random() < .5 ? -dy : dy)];
           } else {                                   // a long strand
             const ang = Math.random() * Math.PI * 2, len = h * (.35 + Math.random() * .6);
-            q = [prev[0] + Math.cos(ang) * len * 1.3, prev[1] + Math.sin(ang) * len];
+            q = [prev[0] + Math.cos(ang) * len * sx, prev[1] + Math.sin(ang) * len];
           }
           if (inside(q) && pts.every((r, j) => apart(q, i, r, j))) p = q;
         }
@@ -185,9 +193,17 @@
     else reseed(performance.now());
     render();
   }
+  // show the web whenever the scroll prompt is gone (it goes after the first bit of scrolling); always if there is no prompt
+  const prompt = document.getElementById('scroll-prompt');
+  const showIfReady = () => stage.classList.toggle('is-on', !prompt || prompt.classList.contains('is-gone') || getComputedStyle(prompt).display === 'none');   // fades back out if you return to the very top
+  if (prompt) new MutationObserver(showIfReady).observe(prompt, { attributes: true, attributeFilter: ['class'] });
+  showIfReady();
   let lastW = 0;
-  const ro = new ResizeObserver(() => { if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; refresh(); pausedAt = running ? 0 : performance.now(); } });
+  const ro = new ResizeObserver(() => {
+    const oldH = stage.clientHeight; place();
+    if (stage.clientWidth !== lastW || stage.clientHeight !== oldH) { lastW = stage.clientWidth; refresh(); pausedAt = running ? 0 : performance.now(); }
+  });
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? play() : pause(); });
   document.addEventListener('visibilitychange', () => { document.hidden ? pause() : play(); });
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { start(); lastW = stage.clientWidth; ro.observe(stage); io.observe(stage); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { place(); start(); lastW = stage.clientWidth; ro.observe(document.querySelector('.hero') || stage); io.observe(stage); });
 })();
