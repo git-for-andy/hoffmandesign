@@ -86,3 +86,4 @@ body .project-name a:hover { background: none; color: var(--brand); }
 
 /* "View project": the same size as "See branding packages and prices", sitting close under the project name */
 body .project-link { font-size: clamp(17px, 1.3vw, 24px); margin-top: calc(clamp(14px, 1.4vw, 28px) * -1 + 2px); }
+body .project-link { font-weight: 600; color: inherit; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* purple underline and arrow, like the pricing link */

@@ -344,7 +344,7 @@ window.whenContent(function () {
         '<div class="project-text">' +
         '<span class="project-index">' + pad(i + 1) + '</span>' +
         '<h3 class="project-name"><a href="/work/' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
-        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project</a>' +
+        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>' +
         '</div><div class="project-fan"></div>';
       list.appendChild(row);
       var imgs = p.images.length ? p.images.slice() : [p.hero];   // the gallery, in the order set in the editor (the main image is only for the project page)
