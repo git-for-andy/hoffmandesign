@@ -1,4 +1,4 @@
-/* Client emails: the block builder at /admin/mail/.
+/* Emailer: the block builder at /admin/mail/ for emails to clients.
    Uses the editor's login, previews with the same template that sends (template.js),
    and talks to netlify/functions/mail.js, which sends through Resend.
    Pictures stay in the browser while you work; when you send (or send a test) they're saved to the
