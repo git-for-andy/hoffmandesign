@@ -16,7 +16,7 @@
      FORM_EMAIL_FROM  a sender on the verified Resend domain; client emails go from andy@ that same domain
    Optional: MAIL_FROM to choose the sender exactly, e.g. Andy at Hoffman Design <andy@send.hoffmandesign.com.au> */
 
-const { render } = require('../../admin/mail/template.js');
+const { render, normalize } = require('../../admin/mail/template.js');
 
 const REPO = 'git-for-andy/hoffmandesign';
 const AUDIENCE = 'Hoffman Design clients';
@@ -61,18 +61,8 @@ async function audienceId(call) {
   return made.id;
 }
 
-// only the fields the template uses, as plain strings; pictures must already be on the website
-function content(c) {
-  c = c || {};
-  const s = (k, max) => String(c[k] == null ? '' : c[k]).slice(0, max);
-  const out = {
-    subject: s('subject', 200).trim(), preheader: s('preheader', 200), heading: s('heading', 300), image: s('image', 500),
-    imageAlt: s('imageAlt', 200), body: s('body', 20000), buttonLabel: s('buttonLabel', 60), buttonUrl: s('buttonUrl', 500),
-    signoff: s('signoff', 120), photo: c.photo !== false
-  };
-  if (out.image && !/^https:\/\/hoffmandesign\.com\.au\/assets\//.test(out.image)) out.image = '';
-  return out;
-}
+// the email, checked block by block by the template (pictures must already be on the website)
+const content = (c) => normalize(c, false);
 const fillSubject = (subject, first) => subject.replace(/\[\s*first\s*name\s*\]/gi, first);
 
 function senders() {
@@ -122,7 +112,7 @@ exports.handler = async (event) => {
     if (req.action === 'test' || req.action === 'send') {
       const c = content(req.email);
       if (!c.subject) return json(400, { error: 'Add a subject first.' });
-      if (!c.body.trim() && !c.heading.trim()) return json(400, { error: 'The email is empty.' });
+      if (!c.blocks.some((b) => b.type !== 'signoff' && b.type !== 'spacer' && b.type !== 'divider')) return json(400, { error: 'The email is empty.' });
       if (req.action === 'test') {
         const out = render(c, { first: 'Andy', firstText: 'Andy', unsubscribe: 'https://hoffmandesign.com.au/' });
         const sent = await call('/emails', 'POST', { from, to: [replyTo], reply_to: replyTo, subject: '[Test] ' + fillSubject(c.subject, 'Andy'), html: out.html, text: out.text });
