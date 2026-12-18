@@ -311,6 +311,7 @@
       (user && user.avatar_url ? '<img src="' + esc(user.avatar_url) + '" alt="" class="w-8 h-8 rounded-full">' : icon.user) + '</div>' +
       '<ul tabindex="0" class="dropdown-content menu bg-base-100 text-base-content rounded-2xl z-40 mt-3 w-56 p-2 shadow-lg">' +
       '<li><a href="/" target="_blank" rel="noopener">View website</a></li>' +
+      '<li><a href="/admin/mail/">Emails to clients</a></li>' +
       '<li><a href="/admin-old/">Old editor (backup)</a></li>' +
       '<li><button data-act="logout">Log out</button></li></ul></div>';
     return '<header class="sticky top-0 z-30 bg-neutral text-neutral-content safe-top"><div class="navbar min-h-0 h-16 gutter max-w-5xl mx-auto gap-3">' +

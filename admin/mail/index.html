@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Hoffman Design · Client emails</title>
+  <link rel="icon" href="/admin/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/admin/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/admin/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/hoffman-sans.css">
+  <style>
+    :root { --brand: #625EFF; --ink: #0A0A0A; --paper: #FFFFFF; --bg: #F3F2F7; --line: #DDDBE6; --muted: #6B6878; --ok: #13804B; --bad: #C2263A;
+      --font: 'Hoffman Sans', system-ui, sans-serif; }
+    * { box-sizing: border-box; min-width: 0; }
+    html, body { margin: 0; }
+    body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .top { display: flex; align-items: center; gap: 14px; padding: 14px max(4vw, 16px); background: #000; color: #fff; }
+    .top img { height: 34px; width: auto; display: block; }
+    @media (max-width: 480px) { .top { gap: 10px; } .top img { height: 28px; } .top h1 { font-size: 16px; } .top a { font-size: 14px; } }
+    .top h1 { margin: 0; white-space: nowrap; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+    .top .sp { flex: 1; }
+    .top a { white-space: nowrap; font-size: 15px; text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: .2em; }
+    .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px max(4vw, 16px) 60px; max-width: 1400px; margin: 0 auto; }
+    @media (min-width: 1000px) { .wrap { grid-template-columns: minmax(0, 1fr) 640px; align-items: start; } .pv { position: sticky; top: 16px; } }
+    .card { background: #fff; border-radius: 20px; padding: clamp(18px, 2.4vw, 28px); }
+    .card + .card { margin-top: 20px; }
+    h2 { margin: 0 0 14px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+    label small { font-weight: 400; color: var(--muted); }
+    input[type=text], input[type=url], textarea { width: 100%; font: 16px/1.45 var(--font); padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+    input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(98,94,255,.18); }
+    textarea { resize: vertical; min-height: 200px; }
+    .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    @media (max-width: 560px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+    .tip { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+    .tip code { background: #EEEDFB; color: #3A36C9; padding: 1px 6px; border-radius: 6px; font: 600 13px/1.4 var(--font); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font: 600 14px/1 var(--font); cursor: pointer; color: var(--ink); }
+    .chip:hover { border-color: var(--brand); }
+    .chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .check { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 15px; font-weight: 600; }
+    .check input { width: 20px; height: 20px; accent-color: var(--brand); }
+    .pic { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .pic img { width: 120px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--bg); }
+    .pic .st { font-size: 14px; color: var(--muted); }
+    .linkbtn { background: none; border: 0; padding: 0; font: 600 14px/1.4 var(--font); color: var(--ink); text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
+    .filebtn { position: relative; overflow: hidden; }
+    .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    /* site pill buttons: purple pill, Hoffman Sans Bold, black disc with a white arrow */
+    .go { display: inline-flex; align-items: center; gap: .7em; padding: .32em .32em .32em 1.05em; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: 700 20px/1 var(--font); letter-spacing: -.025em; cursor: pointer; text-decoration: none; }
+    .go .pt { display: inline-block; line-height: 1; position: relative; top: -.074em; }   /* optical centre, same nudge as the site */
+    .go-dot { display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: 50%; background: #000; color: #fff; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); flex: none; }
+    .go-dot svg { width: 62%; height: 62%; }
+    .go:hover .go-dot { transform: translateX(4px); }
+    .go:disabled { opacity: .45; cursor: not-allowed; }
+    .go:disabled .go-dot { transform: none; }
+    .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .go.quiet { background: var(--ink); }
+    .go.quiet .go-dot { background: #fff; color: #000; }
+    .go.small { font-size: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+
+    .pv .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .pv .bar h2 { margin: 0; flex: 1; }
+    .meta { font-size: 14px; color: var(--muted); margin: 0 0 10px; overflow-wrap: anywhere; }
+    .meta b { color: var(--ink); }
+    .frame { background: var(--bg); border-radius: 14px; overflow: hidden; display: flex; justify-content: center; }
+    .frame iframe { width: 100%; height: 640px; border: 0; display: block; transition: width .3s; background: #f3f2f7; }
+    .frame.phone iframe { width: 390px; max-width: 100%; }
+
+    .people { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; border: 1.5px solid var(--line); border-radius: 12px; }
+    .people li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--line); font-size: 15px; }
+    .people li:first-child { border-top: 0; }
+    .people .nm { font-weight: 600; white-space: nowrap; }
+    .people .em { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .people .off { font-size: 12px; font-weight: 700; color: var(--bad); background: #FCE8EB; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .people li.unsub .nm, .people li.unsub .em { opacity: .5; }
+    .people .x { background: none; border: 0; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 20px; line-height: 1; color: var(--muted); flex: none; }
+    .people .x:hover { background: var(--bg); color: var(--bad); }
+    .empty { padding: 18px; text-align: center; color: var(--muted); font-size: 15px; }
+    .count { font-size: 15px; color: var(--muted); margin: 0 0 10px; }
+    .count b { color: var(--ink); }
+    details.add { margin-top: 14px; }
+    details.add summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+    details.add textarea { min-height: 110px; }
+
+    .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 140%); background: #000; color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 600; max-width: min(92vw, 520px); transition: transform .3s, opacity .3s; z-index: 30; opacity: 0; pointer-events: none; }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; }
+    .toast.bad { background: var(--bad); }
+    dialog { border: 0; border-radius: 22px; padding: 26px; max-width: min(92vw, 460px); }
+    dialog::backdrop { background: rgba(10,10,10,.5); }
+    dialog h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
+    dialog p { margin: 0 0 6px; color: var(--muted); }
+    .gate { max-width: 520px; margin: 12vh auto; text-align: center; }
+    .gate p { color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <img src="/assets/email/logo-badge.png" alt="Hoffman Design" width="125" height="34">
+    <h1>Client emails</h1>
+    <span class="sp"></span>
+    <a href="/admin/">Back to editor</a>
+  </header>
+
+  <div class="gate card" id="gate" hidden>
+    <h2>Log in first</h2>
+    <p>The email tool uses your editor login. Log in there, then come back.</p>
+    <div class="actions" style="justify-content:center"><a class="go" href="/admin/"><span class="pt">Open the editor</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
+  </div>
+
+  <main class="wrap" id="app" hidden>
+    <div>
+      <section class="card">
+        <h2>Write your email</h2>
+        <div class="chips" role="group" aria-label="Start from">
+          <button class="chip" type="button" data-tpl="christmas">Christmas</button>
+          <button class="chip" type="button" data-tpl="blank">Blank</button>
+        </div>
+        <label for="f-subject">Subject</label>
+        <input type="text" id="f-subject" maxlength="200" placeholder="Merry Christmas, [first name]">
+        <label for="f-preheader">Preview text <small>(the grey line after the subject in their inbox)</small></label>
+        <input type="text" id="f-preheader" maxlength="200">
+        <label for="f-heading">Heading</label>
+        <input type="text" id="f-heading" maxlength="300">
+
+        <label>Picture <small>(optional, goes under the logo)</small></label>
+        <div class="pic">
+          <img id="pic-thumb" alt="" hidden>
+          <span class="go small quiet filebtn"><span class="pt" id="pic-label">Add a picture</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><input type="file" id="f-image" accept="image/*" aria-label="Add a picture"></span>
+          <button class="linkbtn" type="button" id="pic-remove" hidden>Remove</button>
+          <span class="st" id="pic-status"></span>
+        </div>
+        <label for="f-imagealt" id="alt-label" hidden>Describe the picture <small>(for people who can't see it)</small></label>
+        <input type="text" id="f-imagealt" maxlength="200" hidden>
+
+        <label for="f-body">Message</label>
+        <textarea id="f-body" maxlength="20000"></textarea>
+        <p class="tip">Leave a blank line between paragraphs. Type <code>[first name]</code> anywhere and each client sees their own name.</p>
+
+        <div class="row2">
+          <div><label for="f-btnlabel">Button text <small>(optional)</small></label><input type="text" id="f-btnlabel" maxlength="60" placeholder="See my latest work"></div>
+          <div><label for="f-btnurl">Button link</label><input type="url" id="f-btnurl" maxlength="500" placeholder="hoffmandesign.com.au"></div>
+        </div>
+        <label for="f-signoff">Sign-off <small>(your name goes under it)</small></label>
+        <input type="text" id="f-signoff" maxlength="120">
+        <label class="check"><input type="checkbox" id="f-photo"> Show my photo next to my name</label>
+      </section>
+
+      <section class="card">
+        <h2>Who it goes to</h2>
+        <p class="count" id="count">Loading your client list…</p>
+        <ul class="people" id="people"></ul>
+        <details class="add" id="add">
+          <summary>Add clients</summary>
+          <label for="f-add">One per line: first name, then email</label>
+          <textarea id="f-add" placeholder="Nick, nick@example.com&#10;Maree, maree@example.com"></textarea>
+          <div class="actions"><button class="go small quiet" type="button" id="add-btn"><span class="pt">Add to list</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></button><span class="tip" id="add-status"></span></div>
+        </details>
+      </section>
+    </div>
+
+    <aside class="pv card">
+      <div class="bar">
+        <h2>Preview</h2>
+        <div class="chips" role="group" aria-label="Preview size">
+          <button class="chip" type="button" data-size="desk" aria-pressed="true">Laptop</button>
+          <button class="chip" type="button" data-size="phone" aria-pressed="false">Phone</button>
+        </div>
+      </div>
+      <p class="meta" id="meta"></p>
+      <div class="frame" id="frame"><iframe id="preview" title="Email preview" sandbox="allow-same-origin"></iframe></div>
+      <div class="actions">
+        <button class="go quiet" type="button" id="test-btn"><span class="pt">Send me a test</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+        <button class="go" type="button" id="send-btn"><span class="pt" id="send-label">Send to clients</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
+      <p class="tip" id="send-note"></p>
+    </aside>
+  </main>
+
+  <dialog id="confirm">
+    <h3 id="c-title">Send to clients?</h3>
+    <p id="c-text"></p>
+    <div class="actions">
+      <button class="linkbtn" type="button" id="c-no">Cancel</button>
+      <button class="go" type="button" id="c-yes"><span class="pt">Send it</span><span class="go-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/admin/mail/template.js"></script>
+  <script src="/admin/mail/mail.js"></script>
+</body>
+</html>
