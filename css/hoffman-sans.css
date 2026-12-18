@@ -83,3 +83,6 @@ body .hero-intro { letter-spacing: -.025em !important; }
 body .project-name { font-size: min(calc(var(--t-h3) * 1.69), calc((100cqi - 4px) / 9.25)); }   /* 50% bigger again, capped so the longest name (about 9.2em wide) still fits its column on one line */
 body .project-name a { padding: 0; background: none; border: 0; border-radius: 0; color: var(--ink); }
 body .project-name a:hover { background: none; color: var(--brand); }
+
+/* "View project": the same size as "See branding packages and prices", sitting close under the project name */
+body .project-link { font-size: clamp(17px, 1.3vw, 24px); margin-top: calc(clamp(14px, 1.4vw, 28px) * -1 + 2px); }
