@@ -21,9 +21,16 @@
     a: 2.0,             // half-width of the ellipse
     b: 8,             // half-depth of the ellipse
     zc: -5.6,           // centre of the ellipse, in front of the lens (the near end is behind the lens)
-    card: 0.95,         // card size
+    card: 1.08,         // card size
     fov: 58,            // camera lens
-    fovPhone: 7.5,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
+    edge: 32,           // gap between the pictures and the screen edge (px); the glow shows in it
+    edgePhone: 16,
+    round: 3,           // how square the oval is (2 = a plain ellipse)
+    flatMid: 0.35,      // how far from the middle the cards stay facing the lens
+    aPhone: 1.2,       // phones: walls closer, so the outer pictures stand about 50% taller
+    cardPhone: 1.08,    // phones: bigger cards, smaller gaps
+    hazeColour: '#2D4BFF', // the glow at the outer edges, the blue from the reference
+    fovPhone: 21,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
     cruise: 0.55,       // cards per second when left alone
     drag: 1,            // how far a drag moves the track
     wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
@@ -31,10 +38,12 @@
     exitStretch: 0.55,  // how much the track ahead stretches as a card leaves
     smear: 0.34,        // how long the streaks get
     fringe: 0.014,      // spectral fringe width
-    haze: 0.55,         // haze strength
+    haze: 0.8,          // haze strength
     spring: 3.2         // spring stiffness (higher settles quicker)
   };
   try { (new URLSearchParams(location.search).get('tn') || '').split(',').forEach(function (kv) { var q = kv.split(':'); if (q[0] in CFG) CFG[q[0]] = isNaN(+q[1]) ? q[1] : +q[1]; }); } catch (e) {}   // live tuning: ?tn=card:1,a:3
+  var phone = window.innerWidth < 600;
+  if (phone) { CFG.a = CFG.aPhone; CFG.card = CFG.cardPhone; }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- pictures, in project order */
@@ -104,10 +113,12 @@
     '  p = vec3(px + dx * c, p.y, p.z - dx * s);',            // fold about the leading edge, like a door
     '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
     '}'].join('\n');
+  var clipU = { value: null };   // set once three.js is ready
   var FRAG_CARD = [
-    'uniform sampler2D map; uniform float uSmear; uniform float uFringe; uniform float uLoaded; uniform vec3 uTint; uniform float uStretch;',
+    'uniform sampler2D map; uniform float uSmear; uniform float uFringe; uniform float uLoaded; uniform vec3 uTint; uniform float uStretch; uniform vec2 uClip;',
     'varying vec2 vUv;',
     'void main(){',
+    '  if (gl_FragCoord.x < uClip.x || gl_FragCoord.x > uClip.y) discard;',   // pictures stop a little in from the screen edge; their glow carries on past it
     '  vec2 uv = vUv;',
     '  vec3 col = vec3(0.0);',
     '  for (int i = 0; i < 14; i++) {',                       // smear: average along the track, so detail turns into horizontal streaks
@@ -135,6 +146,7 @@
   function build() {
     if (!window.THREE || !webglOK() || !pics.length) { still(); return; }
     var T = window.THREE;
+    clipU.value = new T.Vector2(0, 1e5);
     var renderer;
     try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); }
     catch (e) { still(); return; }
@@ -173,7 +185,7 @@
 
     var cards = [];
     for (var k = 0; k < CFG.slots; k++) {
-      var cu = { map: { value: blank }, uSmear: { value: 0 }, uFringe: { value: 0 }, uLoaded: { value: 0 }, uTint: { value: new T.Color() },
+      var cu = { uClip: clipU, map: { value: blank }, uSmear: { value: 0 }, uFringe: { value: 0 }, uLoaded: { value: 0 }, uTint: { value: new T.Color() },
         uStretch: { value: 0 }, uFold: { value: 0 }, uPivot: { value: 1 }, uGrow: { value: 1 } };
       var hu = { uTint: cu.uTint, uAlpha: { value: 0 }, uStretch: cu.uStretch, uFold: cu.uFold, uPivot: cu.uPivot, uGrow: { value: 1.55 } };
       var card = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: cu, vertexShader: VERT, fragmentShader: FRAG_CARD, side: T.DoubleSide }));
@@ -198,6 +210,8 @@
       if (!w || !h) return;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
+      var pr = renderer.getPixelRatio(), gut = w < 600 ? CFG.edgePhone : CFG.edge;
+      clipU.value.set(gut * pr, (w - gut) * pr);
       camera.aspect = w / h;
       // phones: a tighter lens, zoomed in so the pictures read clearly (the near cards run off the sides)
       camera.fov = w < 600 ? CFG.fovPhone : CFG.fov;
@@ -207,9 +221,17 @@
 
     // equal spacing along the ellipse (not equal angles), so far cards keep their gaps like the near ones
     var arcT = null;
+    // the track: a rounded rectangle-ish oval (a superellipse), so the far end is a flat wall facing the lens,
+    // like the recording, instead of a tight hairpin that splays the middle cards apart
+    function pos(th, out) {
+      var e = 2 / CFG.round, sn = Math.sin(th), cs = Math.cos(th);
+      out[0] = CFG.a * (sn < 0 ? -1 : 1) * Math.pow(Math.abs(sn), e);
+      out[1] = CFG.zc - CFG.b * (cs < 0 ? -1 : 1) * Math.pow(Math.abs(cs), e);
+      return out;
+    }
     function buildArc() {
-      var n = 720, acc = [0], th, px = 0, pz = -CFG.b, L = 0;
-      for (var i = 1; i <= n; i++) { th = Math.PI * i / n; var x = CFG.a * Math.sin(th), z = -CFG.b * Math.cos(th); L += Math.hypot(x - px, z - pz); acc.push(L); px = x; pz = z; }
+      var n = 1440, acc = [0], q = [0, 0], px = 0, pz = CFG.zc - CFG.b, L = 0;
+      for (var i = 1; i <= n; i++) { pos(Math.PI * i / n, q); L += Math.hypot(q[0] - px, q[1] - pz); acc.push(L); px = q[0]; pz = q[1]; }
       arcT = { acc: acc, L: L, n: n };
     }
     function thetaAt(f) {                       // f 0..1 from the far middle to the lens, returns the angle
@@ -219,6 +241,7 @@
       return Math.PI * (lo + g) / arcT.n;
     }
     buildArc();
+    var P0 = [0, 0], P1 = [0, 0];
     function place() {
       var N = CFG.slots, fl = Math.floor(P), frac = P - fl;
       var centreDist = 9, centrePic = 0;
@@ -230,13 +253,14 @@
         var au = Math.abs(u);
         var w = au;                             // even gaps all the way round, like the recording
         var th = (u < 0 ? -1 : 1) * thetaAt(w);
-        var x = CFG.a * Math.sin(th), z = CFG.zc - CFG.b * Math.cos(th);
-        var nx = -CFG.b * Math.sin(th), nz = CFG.a * Math.cos(th);           // facing into the tunnel
-        c.grp.position.set(x, 0, z);
-        c.grp.rotation.y = Math.atan2(nx, nz);
+        pos(th, P0); pos(th + 0.002, P1);
+        var tx = P1[0] - P0[0], tz = P1[1] - P0[1];                          // along the track
+        c.grp.position.set(P0[0], 0, P0[1]);
+        var turn = Math.min(1, au / CFG.flatMid); turn = turn * turn * (3 - 2 * turn);   // the middle cards face the lens, then turn side-on toward the edges
+        c.grp.rotation.y = Math.atan2(-tz, tx) * turn;
         // which picture this card carries
-        var pic = ((fl - k + Math.floor(N / 2)) % pics.length + pics.length) % pics.length;
-        if (pic !== c.pic) { c.pic = pic; c.rec = getTex(pic); c.cu.uLoaded.value = 0; }
+        var pic = ((fl - k + Math.floor(N / 2)) % pics.length + pics.length) % pics.length;   // as the track steps, each card takes the picture of the card it replaces
+        if (pic !== c.pic) { c.pic = pic; c.rec = getTex(pic); c.cu.uLoaded.value = c.rec.ready ? 1 : 0; if (c.rec.ready) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); } }
         if (c.rec.ready && c.cu.map.value !== c.rec.tex) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); }
         c.cu.uLoaded.value = Math.min(1, c.cu.uLoaded.value + (c.rec.ready ? 0.08 : 0));
         if (!c.rec.ready) c.cu.uTint.value.copy(c.rec.tint);
@@ -246,7 +270,8 @@
         c.cu.uStretch.value = CFG.exitStretch * e * 1.6 * speed;
         c.cu.uSmear.value = CFG.smear * e * speed;
         c.cu.uFringe.value = CFG.fringe * e * speed;
-        c.hu.uAlpha.value = CFG.haze * Math.min(1, e * 1.4) * speed * 0.6;
+        var edge = Math.min(1, Math.max(0, (au - (phone ? 0.62 : 0.55)) / 0.3));   // a soft glow, in each picture's own colour, on the outermost cards only
+        c.hu.uAlpha.value = CFG.haze * Math.min(1, edge * edge + e * 1.4) * speed * 0.6;
         // fold about the leading edge (the edge in the direction of travel)
         c.cu.uFold.value = fold;
         c.cu.uPivot.value = foldSign;
