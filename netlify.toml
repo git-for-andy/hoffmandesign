@@ -84,67 +84,67 @@
 
 [[redirects]]
   from = "/work/potters-hands"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/cc-c"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/homeslice"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/tsquat"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/round-round"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/subterrain"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/crew-burger"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/double-take-in-wood"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/the-bicycle-workshop"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/ludwig-will"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
 [[redirects]]
   from = "/work/michelle-limosani"
-  to = "/#work"
+  to = "/work"
   status = 301
   force = true
 
