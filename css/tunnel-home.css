@@ -49,7 +49,7 @@
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
 @media (max-width: 600px) {
-  .tunnel { height: 200px; }   /* like Andy's phone recording: a 200px strip with a small gap at each screen edge */
+  .tunnel { height: 300px; }   /* like Andy's phone recording: a 200px strip with a small gap at each screen edge */
   .mode-home .word-web { margin-bottom: 0; }
   .tunnel-title { margin-top: 14px; height: 92px; }   /* about the same gap under the pictures as the word web leaves above them */
   .mode-home .word-web { height: clamp(120px, 20svh, 170px); }

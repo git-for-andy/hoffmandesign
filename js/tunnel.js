@@ -25,12 +25,14 @@
     fov: 58,            // camera lens
     edge: 32,           // gap between the pictures and the screen edge (px); the glow shows in it
     edgePhone: 16,
+    nearGrow: 0.14,
+    slotsPhone: 14,     // phones: half as many pictures in view, each one bigger
     round: 3,           // how square the oval is (2 = a plain ellipse)
     flatMid: 0.35,      // how far from the middle the cards stay facing the lens
-    aPhone: 1.2,       // phones: walls closer, so the outer pictures stand about 50% taller
-    cardPhone: 1.08,    // phones: bigger cards, smaller gaps
+    aPhone: 0.8,       // phones: walls closer, so the outer pictures stand about 50% taller
+    cardPhone: 1.15,    // phones: bigger cards, smaller gaps
     hazeColour: '#2D4BFF', // the glow at the outer edges, the blue from the reference
-    fovPhone: 21,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
+    fovPhone: 20,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
     cruise: 0.55,       // cards per second when left alone
     drag: 1,            // how far a drag moves the track
     wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
@@ -45,7 +47,7 @@
   };
   try { (new URLSearchParams(location.search).get('tn') || '').split(',').forEach(function (kv) { var q = kv.split(':'); if (q[0] in CFG) CFG[q[0]] = isNaN(+q[1]) ? q[1] : +q[1]; }); } catch (e) {}   // live tuning: ?tn=card:1,a:3
   var phone = window.innerWidth < 600;
-  if (phone) { CFG.a = CFG.aPhone; CFG.card = CFG.cardPhone; }
+  if (phone) { CFG.a = CFG.aPhone; CFG.card = CFG.cardPhone; CFG.slots = CFG.slotsPhone; }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- pictures, in project order */
@@ -263,6 +265,7 @@
         pos(th, P0); pos(th + 0.002, P1);
         var tx = P1[0] - P0[0], tz = P1[1] - P0[1];                          // along the track
         c.grp.position.set(P0[0], 0, P0[1]);
+        c.grp.scale.setScalar(CFG.card * (1 + CFG.nearGrow * au * au));   // near cards a touch bigger, so the gaps stay small close to the lens
         var turn = Math.min(1, au / CFG.flatMid); turn = turn * turn * (3 - 2 * turn);   // the middle cards face the lens, then turn side-on toward the edges
         c.grp.rotation.y = Math.atan2(-tz, tx) * turn;
         // which picture this card carries
