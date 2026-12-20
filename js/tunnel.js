@@ -23,6 +23,7 @@
     zc: -5.6,           // centre of the ellipse, in front of the lens (the near end is behind the lens)
     card: 0.95,         // card size
     fov: 58,            // camera lens
+    fovPhone: 7.5,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
     cruise: 0.55,       // cards per second when left alone
     drag: 1,            // how far a drag moves the track
     wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
@@ -198,10 +199,8 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // keep the whole width of the tunnel in view on narrow screens
-      var hf = CFG.fov;
-      if (camera.aspect < 1.25) hf = 2 * Math.atan(Math.tan(CFG.fov * Math.PI / 360) * 1.25 / camera.aspect) * 180 / Math.PI;
-      camera.fov = Math.min(hf, 100);
+      // phones: a tighter lens, zoomed in so the pictures read clearly (the near cards run off the sides)
+      camera.fov = w < 600 ? CFG.fovPhone : CFG.fov;
       camera.updateProjectionMatrix();
     }
     var ro = new ResizeObserver(size); ro.observe(stage);

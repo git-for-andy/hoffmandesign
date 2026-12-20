@@ -49,7 +49,9 @@
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
 @media (max-width: 600px) {
-  .tunnel { height: clamp(200px, 32svh, 300px); }
+  .tunnel { height: 150px; }
+  .mode-home .word-web { margin-bottom: 0; }
+  .tunnel-title { margin-top: 14px; height: 92px; }   /* about the same gap under the pictures as the word web leaves above them */
   .mode-home .word-web { height: clamp(120px, 20svh, 170px); }
   .mode-home .home-secs { gap: 8px 6px; padding-top: 4px; }
   .mode-home .home-secs .sh { font-size: 15px; gap: 8px; }
@@ -57,3 +59,8 @@
 .mode-work #work .sh { pointer-events: none; }   /* on its own page the list stays open: the pill is just the title */
 .mode-work #work .sh-dot { display: none; }
 .mode-work #work .sh { padding-right: .55em; }
+/* phones: all four pills on one row */
+@media (max-width: 600px) {
+  .mode-home .home-secs { gap: 10px 5px; padding-left: 12px; padding-right: 12px; }
+  .mode-home .home-secs .sh { font-size: clamp(11px, 3.3vw, 14px); gap: 5px; border-width: 2px; --pad: 3px; }
+}
