@@ -34,7 +34,9 @@
     cruise: 0.55,       // cards per second when left alone
     drag: 1,            // how far a drag moves the track
     wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
-    fold: 0.95,         // most a card folds open, in radians
+    fold: 0.95,         // (drives the swing below)
+    foldMax: 1.42,      // how far the trailing cards fold while swiping (nearly edge-on, like the recording)
+    skew: 0.42,         // how far the narrow middle slides while swiping
     exitStretch: 0.55,  // how much the track ahead stretches as a card leaves
     smear: 0.34,        // how long the streaks get
     fringe: 0.014,      // spectral fringe width
@@ -246,10 +248,15 @@
       var N = CFG.slots, fl = Math.floor(P), frac = P - fl;
       var centreDist = 9, centrePic = 0;
       var foldSign = fold >= 0 ? 1 : -1;
+      // swiping (like Andy's recording): the narrow middle slides across, and the cards on the side they're
+      // coming from spread apart and fold edge-on like doors; the spring brings it all back
+      var swing = Math.max(-1, Math.min(1, fold / CFG.fold));   // -1..1, follows the drag and springs back
+      var sk = -CFG.skew * swing;
       for (var k = 0; k < N; k++) {
         var c = cards[k];
         var s = (k + frac) / N;                 // 0 = beside the lens on the left, 0.5 = far middle, 1 = beside the lens on the right
-        var u = 2 * s - 1;
+        var u0 = 2 * s - 1;
+        var u = u0 - sk * (1 - u0 * u0);       // spreads one side, squeezes the other, keeps both ends in place
         var au = Math.abs(u);
         var w = au;                             // even gaps all the way round, like the recording
         var th = (u < 0 ? -1 : 1) * thetaAt(w);
@@ -273,7 +280,8 @@
         var edge = Math.min(1, Math.max(0, (au - (phone ? 0.62 : 0.55)) / 0.3));   // a soft glow, in each picture's own colour, on the outermost cards only
         c.hu.uAlpha.value = CFG.haze * Math.min(1, edge * edge + e * 1.4) * speed * 0.6;
         // fold about the leading edge (the edge in the direction of travel)
-        c.cu.uFold.value = fold;
+        var trail = Math.max(0, (sk < 0 ? -u0 : u0)) * Math.abs(swing);          // 0 on the leading side, up to 1 at the trailing edge
+        c.cu.uFold.value = foldSign * CFG.foldMax * Math.pow(Math.min(1, trail * 1.6), 0.8);
         c.cu.uPivot.value = foldSign;
         if (Math.abs(u) < centreDist) { centreDist = Math.abs(u); centrePic = pic; }
       }
