@@ -9,7 +9,8 @@
 
 .tunnel-wrap { position: relative; }
 .mode-work .tunnel-wrap { display: none; }
-.tunnel { position: relative; height: clamp(250px, 44svh, 560px); }
+.tunnel { position: relative; width: min(100%, calc(50svh * 1.96), 1240px); aspect-ratio: 1.96; margin-inline: auto; }   /* the stage keeps the reference shape */
+.tn-stage canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4.5%, #000 95.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4.5%, #000 95.5%, transparent); }   /* soft fade at each side, like the reference */
 .tn-stage { position: absolute; inset: 0; outline: none; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .tn-stage:active { cursor: grabbing; }
 .tn-stage canvas { display: block; width: 100% !important; height: 100% !important; }
@@ -49,7 +50,7 @@
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
 @media (max-width: 600px) {
-  .tunnel { height: 300px; }   /* like Andy's phone recording: a 200px strip with a small gap at each screen edge */
+  .tunnel { width: 100%; aspect-ratio: auto; height: 300px; }   /* like Andy's phone recording: a 200px strip with a small gap at each screen edge */
   .mode-home .word-web { margin-bottom: 0; }
   .tunnel-title { margin-top: 14px; height: 92px; }   /* about the same gap under the pictures as the word web leaves above them */
   .mode-home .word-web { height: clamp(120px, 20svh, 170px); }

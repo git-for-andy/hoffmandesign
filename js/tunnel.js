@@ -1,6 +1,6 @@
-/* Tunnel fold slider: every portfolio picture as a square card riding a closed ellipse seen from inside.
-   Cards come in beside the lens on the left, shrink into the distance, cross the middle small and flat,
-   then grow and turn side-on as they come back towards the lens on the right and leave the stage.
+/* Tunnel fold slider: every portfolio picture as a card riding a closed ellipse seen from inside.
+   Each card starts small and flat deep in the frame, grows and turns side-on as it travels toward the lens,
+   and finally leaves the stage.
    As a card leaves, the track ahead of it stretches: the picture smears into horizontal streaks, picks up a
    thin spectral fringe and bleeds a haze tinted with its own colour.
    Drag, a sideways wheel/trackpad swipe or the arrow keys add momentum: the cards fold about their leading
@@ -17,29 +17,29 @@
 
   /* ---------- settings (all in one place to tweak) */
   var CFG = {
-    slots: 28,          // cards on the ellipse at once (the pictures cycle through them)
-    a: 2.0,             // half-width of the ellipse
-    b: 8,             // half-depth of the ellipse
-    zc: -5.6,           // centre of the ellipse, in front of the lens (the near end is behind the lens)
-    card: 1.08,         // card size
-    fov: 58,            // camera lens
-    edge: 32,           // gap between the pictures and the screen edge (px); the glow shows in it
-    edgePhone: 16,
-    nearGrow: 0.14,
-    slotsPhone: 14,     // phones: half as many pictures in view, each one bigger
-    round: 3,           // how square the oval is (2 = a plain ellipse)
-    flatMid: 0.35,      // how far from the middle the cards stay facing the lens
-    aPhone: 0.8,       // phones: walls closer, so the outer pictures stand about 50% taller
-    cardPhone: 1.15,    // phones: bigger cards, smaller gaps
-    hazeColour: '#2D4BFF', // the glow at the outer edges, the blue from the reference
-    fovPhone: 20,      // camera lens on phones: zoomed right in, with a short stage, so the pictures read clearly
+    // the track: a closed ellipse seen from inside. The lens sits inside it near one end and looks down its length,
+    // so the far end is a curved wall of small, flat cards and the sides run past the lens, big and side-on.
+    round: 6,           // how square the oval is (2 = a plain ellipse): a broad far wall with about five cards facing the lens
+    a: 2.2,             // half-width of the oval
+    b: 5,               // half-depth of the oval
+    zc: -2.5,           // centre of the oval, in front of the lens (its near end is behind the lens)
+    fov: 41,            // camera lens (vertical) at the reference stage shape...
+    ref: 1.96,          // ...which is this wide for its height; other shapes keep the same sideways view
+    // phones: a narrower ring, so fewer, bigger pictures fill the strip
+    aPhone: 1.2, bPhone: 2.5, zcPhone: -1.75, fovPhone: 50, refPhone: 1.3,
+    card: 1,            // card height
+    asp: 0.75,          // card width for its height (portrait, like the reference)
+    grow: 0.4,          // cards stand this much taller by the time they reach the screen edge
+    gap: 0.04,          // card spacing: the gap between neighbours, as a share of a card
+    edge: 0,            // hard cut in from the screen edge (px); the soft fade is in the CSS
+    edgePhone: 0,
+    hazeColour: '#2D4BFF', // (unused: each card's haze takes its own colour)
     cruise: 0.55,       // cards per second when left alone
     drag: 1,            // how far a drag moves the track
     wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
-    fold: 0.95,         // (drives the swing below)
-    foldMax: 1.42,      // how far the trailing cards fold while swiping (nearly edge-on, like the recording)
-    skew: 0.42,         // how far the narrow middle slides while swiping
-    exitStretch: 0.55,  // how much the track ahead stretches as a card leaves
+    fold: 0.95,         // how strongly momentum turns into fold
+    foldMax: 1.2,       // the most a card folds about its leading edge (radians)
+    exitStretch: 0.35,  // how much the track ahead stretches as a card leaves
     smear: 0.34,        // how long the streaks get
     fringe: 0.014,      // spectral fringe width
     haze: 0.8,          // haze strength
@@ -47,7 +47,7 @@
   };
   try { (new URLSearchParams(location.search).get('tn') || '').split(',').forEach(function (kv) { var q = kv.split(':'); if (q[0] in CFG) CFG[q[0]] = isNaN(+q[1]) ? q[1] : +q[1]; }); } catch (e) {}   // live tuning: ?tn=card:1,a:3
   var phone = window.innerWidth < 600;
-  if (phone) { CFG.a = CFG.aPhone; CFG.card = CFG.cardPhone; CFG.slots = CFG.slotsPhone; }
+  if (phone) { CFG.a = CFG.aPhone; CFG.b = CFG.bPhone; CFG.zc = CFG.zcPhone; CFG.fov = CFG.fovPhone; CFG.ref = CFG.refPhone; CFG.edge = CFG.edgePhone; }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- pictures, in project order */
@@ -170,10 +170,10 @@
       var img = new Image(); img.decoding = 'async';
       var tried = false;
       img.onload = function () {
-        var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+        var cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
         var g = cv.getContext('2d');
-        var s = Math.min(img.naturalWidth, img.naturalHeight);
-        g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 512, 512);
+        var iw = img.naturalWidth, ih = img.naturalHeight, sw = Math.min(iw, ih * 0.75), sh = sw / 0.75;   // portrait crop from the middle
+        g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, 384, 512);
         var px = document.createElement('canvas'); px.width = px.height = 1;
         var pg = px.getContext('2d'); pg.drawImage(cv, 0, 0, 1, 1);
         var d = pg.getImageData(0, 0, 1, 1).data;
@@ -187,6 +187,9 @@
       return rec;
     }
 
+    buildArc();
+    var SP = CFG.card * CFG.asp * (1 + CFG.gap), M = Math.ceil(arcT.L / SP) + 1;   // cards each side of the far middle, packed edge to edge
+    CFG.slots = 2 * M + 1;
     var cards = [];
     for (var k = 0; k < CFG.slots; k++) {
       var cu = { uClip: clipU, map: { value: blank }, uSmear: { value: 0 }, uFringe: { value: 0 }, uLoaded: { value: 0 }, uTint: { value: new T.Color() },
@@ -197,7 +200,7 @@
       haze.renderOrder = 1;
       haze.position.z = -0.002;
       var grp = new T.Group(); grp.add(haze); grp.add(card);
-      grp.scale.setScalar(CFG.card);
+      grp.scale.set(CFG.card * CFG.asp, CFG.card, 1);
       scene.add(grp);
       cards.push({ grp: grp, card: card, cu: cu, hu: hu, pic: -1 });
     }
@@ -218,75 +221,71 @@
       clipU.value.set(gut * pr, (w - gut) * pr);
       camera.aspect = w / h;
       // phones: a tighter lens, zoomed in so the pictures read clearly (the near cards run off the sides)
-      camera.fov = w < 600 ? CFG.fovPhone : CFG.fov;
+      var hf = Math.atan(Math.tan(CFG.fov * Math.PI / 360) * CFG.ref);   // half the sideways view, kept whatever the stage shape
+      camera.fov = Math.atan(Math.tan(hf) / camera.aspect) * 360 / Math.PI;
       camera.updateProjectionMatrix();
     }
     var ro = new ResizeObserver(size); ro.observe(stage);
 
-    // equal spacing along the ellipse (not equal angles), so far cards keep their gaps like the near ones
-    var arcT = null;
-    // the track: a rounded rectangle-ish oval (a superellipse), so the far end is a flat wall facing the lens,
-    // like the recording, instead of a tight hairpin that splays the middle cards apart
-    function pos(th, out) {
-      var e = 2 / CFG.round, sn = Math.sin(th), cs = Math.cos(th);
-      out[0] = CFG.a * (sn < 0 ? -1 : 1) * Math.pow(Math.abs(sn), e);
-      out[1] = CFG.zc - CFG.b * (cs < 0 ? -1 : 1) * Math.pow(Math.abs(cs), e);
-      return out;
-    }
+    // the track: a plain ellipse, angle 0 at the far middle, PI/2 at the widest point, PI at the near end behind the lens
+    var arcT;
+    function pos(th, out) { var e = 2 / CFG.round, sn = Math.sin(th), cs = Math.cos(th); out[0] = CFG.a * (sn < 0 ? -1 : 1) * Math.pow(Math.abs(sn), e); out[1] = CFG.zc - CFG.b * (cs < 0 ? -1 : 1) * Math.pow(Math.abs(cs), e); return out; }
+    // equal spacing along the ellipse (not equal angles), so the cards sit edge to edge all the way round
     function buildArc() {
-      var n = 1440, acc = [0], q = [0, 0], px = 0, pz = CFG.zc - CFG.b, L = 0;
+      var n = 2400, acc = [0], q = [0, 0], px = 0, pz = CFG.zc - CFG.b, L = 0;
       for (var i = 1; i <= n; i++) { pos(Math.PI * i / n, q); L += Math.hypot(q[0] - px, q[1] - pz); acc.push(L); px = q[0]; pz = q[1]; }
       arcT = { acc: acc, L: L, n: n };
     }
-    function thetaAt(f) {                       // f 0..1 from the far middle to the lens, returns the angle
-      var t = f * arcT.L, acc = arcT.acc, lo = 0, hi = arcT.n;
-      while (hi - lo > 1) { var m = (lo + hi) >> 1; if (acc[m] < t) lo = m; else hi = m; }
-      var g = (t - acc[lo]) / Math.max(1e-6, acc[hi] - acc[lo]);
+    function thetaAt(d) {                       // distance along the track from the far middle → angle
+      var acc = arcT.acc, lo = 0, hi = arcT.n;
+      while (hi - lo > 1) { var m = (lo + hi) >> 1; if (acc[m] < d) lo = m; else hi = m; }
+      var g = (d - acc[lo]) / Math.max(1e-6, acc[hi] - acc[lo]);
       return Math.PI * (lo + g) / arcT.n;
     }
-    buildArc();
-    var P0 = [0, 0], P1 = [0, 0];
+    var P0 = [0, 0], P1 = [0, 0], tanHalf = 1;
     function place() {
       var N = CFG.slots, fl = Math.floor(P), frac = P - fl;
-      var centreDist = 9, centrePic = 0;
+      var centreDist = 1e9, centrePic = 0;
       var foldSign = fold >= 0 ? 1 : -1;
-      // swiping (like Andy's recording): the narrow middle slides across, and the cards on the side they're
-      // coming from spread apart and fold edge-on like doors; the spring brings it all back
-      var swing = Math.max(-1, Math.min(1, fold / CFG.fold));   // -1..1, follows the drag and springs back
-      var sk = -CFG.skew * swing;
+      var swing = Math.max(-1, Math.min(1, fold / CFG.fold));   // -1..1: follows the momentum, a spring lays it flat again
+      var hx = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;   // screen half-width, per unit of depth
+      var speed = 1 + Math.min(2.5, Math.abs(boost) * 0.25);
       for (var k = 0; k < N; k++) {
-        var c = cards[k];
-        var s = (k + frac) / N;                 // 0 = beside the lens on the left, 0.5 = far middle, 1 = beside the lens on the right
-        var u0 = 2 * s - 1;
-        var u = u0 - sk * (1 - u0 * u0);       // spreads one side, squeezes the other, keeps both ends in place
-        var au = Math.abs(u);
-        var w = au;                             // even gaps all the way round, like the recording
-        var th = (u < 0 ? -1 : 1) * thetaAt(w);
-        pos(th, P0); pos(th + 0.002, P1);
-        var tx = P1[0] - P0[0], tz = P1[1] - P0[1];                          // along the track
-        c.grp.position.set(P0[0], 0, P0[1]);
-        c.grp.scale.setScalar(CFG.card * (1 + CFG.nearGrow * au * au));   // near cards a touch bigger, so the gaps stay small close to the lens
-        var turn = Math.min(1, au / CFG.flatMid); turn = turn * turn * (3 - 2 * turn);   // the middle cards face the lens, then turn side-on toward the edges
-        c.grp.rotation.y = Math.atan2(-tz, tx) * turn;
-        // which picture this card carries
-        var pic = ((fl - k + Math.floor(N / 2)) % pics.length + pics.length) % pics.length;   // as the track steps, each card takes the picture of the card it replaces
+        var c = cards[k], i = k - M;
+        var d = (i + frac) * SP;                // along the track from the far middle: negative on the left, positive on the right
+        var ad = Math.abs(d);
+        if (ad > arcT.L) { c.grp.visible = false; continue; }
+        // both side edges of the card sit on the track, so neighbours meet even where it bends
+        var hw = CFG.card * CFG.asp / 2;
+        var dA = d - hw, dB = d + hw;
+        pos((dA < 0 ? -1 : 1) * thetaAt(Math.min(arcT.L, Math.abs(dA))), P0);
+        pos((dB < 0 ? -1 : 1) * thetaAt(Math.min(arcT.L, Math.abs(dB))), P1);
+        var cx = (P0[0] + P1[0]) / 2, cz = (P0[1] + P1[1]) / 2;
+        if (cz > -0.15) { c.grp.visible = false; continue; }          // behind the lens: off the stage
+        c.grp.visible = true;
+        var tx = P1[0] - P0[0], tz = P1[1] - P0[1];                  // along the track
+        c.grp.position.set(cx, 0, cz);
+        c.grp.rotation.y = Math.atan2(-tz, tx);                       // each card lies on the wall: flat at the far end, side-on beside the lens
+        var sx = cx / (-cz) / hx;                               // where it sits across the screen, -1..1
+        var asx = Math.abs(sx);
+        c.grp.scale.y = CFG.card * (1 + CFG.grow * Math.min(1, asx) * Math.min(1, asx));   // grows as it nears the lens
+        // which picture this card carries: as the track steps, each card takes the picture of the one it replaces
+        var pic = ((fl - i) % pics.length + pics.length) % pics.length;
         if (pic !== c.pic) { c.pic = pic; c.rec = getTex(pic); c.cu.uLoaded.value = c.rec.ready ? 1 : 0; if (c.rec.ready) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); } }
         if (c.rec.ready && c.cu.map.value !== c.rec.tex) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); }
         c.cu.uLoaded.value = Math.min(1, c.cu.uLoaded.value + (c.rec.ready ? 0.08 : 0));
         if (!c.rec.ready) c.cu.uTint.value.copy(c.rec.tint);
-        // leaving: stretch, streaks, fringe and haze grow as the card nears the lens (more when moving fast)
-        var e = Math.pow(Math.max(0, (au - 0.66) / 0.34), 2);   // only the last stretch before the lens
-        var speed = 1 + Math.min(2.5, Math.abs(boost) * 0.25);
-        c.cu.uStretch.value = CFG.exitStretch * e * 1.6 * speed;
-        c.cu.uSmear.value = CFG.smear * e * speed;
-        c.cu.uFringe.value = CFG.fringe * e * speed;
-        var edge = Math.min(1, Math.max(0, (au - (phone ? 0.62 : 0.55)) / 0.3));   // a soft glow, in each picture's own colour, on the outermost cards only
-        c.hu.uAlpha.value = CFG.haze * Math.min(1, edge * edge + e * 1.4) * speed * 0.6;
-        // fold about the leading edge (the edge in the direction of travel)
-        var trail = Math.max(0, (sk < 0 ? -u0 : u0)) * Math.abs(swing);          // 0 on the leading side, up to 1 at the trailing edge
-        c.cu.uFold.value = foldSign * CFG.foldMax * Math.pow(Math.min(1, trail * 1.6), 0.8);
+        // leaving the frame: the track ahead stretches, the picture smears into streaks with a fringe, and bleeds its own colour
+        var e = Math.pow(Math.max(0, Math.min(1.4, (asx - 0.72) / 0.28)), 2);
+        c.cu.uStretch.value = CFG.exitStretch * e * speed;
+        c.cu.uSmear.value = CFG.smear * Math.min(1, e) * speed;
+        c.cu.uFringe.value = CFG.fringe * Math.min(1, e) * speed;
+        c.hu.uAlpha.value = CFG.haze * Math.min(1, e) * 0.6 * Math.min(1.6, speed);
+        // momentum folds every card about its leading edge like a door in the wind; the side the cards come from folds most
+        var trail = Math.max(0, swing > 0 ? -sx : sx);
+        c.cu.uFold.value = foldSign * CFG.foldMax * Math.abs(swing) * (0.45 + 0.55 * Math.min(1, trail));
         c.cu.uPivot.value = foldSign;
-        if (Math.abs(u) < centreDist) { centreDist = Math.abs(u); centrePic = pic; }
+        if (ad < centreDist) { centreDist = ad; centrePic = pic; }
       }
       return centrePic;
     }
