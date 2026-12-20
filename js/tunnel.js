@@ -38,7 +38,7 @@
 
   /* ---------- pictures, in project order */
   var pics = [], projects = [];
-  function thumb(src) { return src.replace(/(^|\/)assets\/work\//, '$1assets/tunnel/'); }
+  function thumb(src) { return src.replace(/(^|\/)assets\/(work|uploads)\//, function (m, a, b) { return a + 'assets/tunnel/' + (b === 'uploads' ? 'uploads/' : ''); }); }
 
   /* ---------- page parts: stage, accessible list, live region, play/pause, title */
   var stage = document.createElement('div'); stage.className = 'tn-stage';
