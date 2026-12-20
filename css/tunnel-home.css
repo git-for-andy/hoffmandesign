@@ -1,0 +1,59 @@
+/* Alternative homepage (Dec 2026): word web, then the tunnel slider of every portfolio picture with the
+   centre project's name under it, then a row of section pills. The work list moves to its own page (/work). */
+
+/* ---------- home ---------- */
+.mode-home .hero { min-height: 0; padding: var(--header-room) var(--gr) 0 var(--gl); }
+.mode-home .hero > * { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* headline kept for search engines and screen readers */
+.mode-home .word-web { position: relative; z-index: 0; left: auto; right: auto; top: auto; height: clamp(110px, 15svh, 190px); margin: clamp(4px, 1vw, 16px) var(--gr) 0 var(--gl); }
+.mode-home #work, .mode-home .section-note { display: none; }
+
+.tunnel-wrap { position: relative; }
+.mode-work .tunnel-wrap { display: none; }
+.tunnel { position: relative; height: clamp(250px, 44svh, 560px); }
+.tn-stage { position: absolute; inset: 0; outline: none; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.tn-stage:active { cursor: grabbing; }
+.tn-stage canvas { display: block; width: 100% !important; height: 100% !important; }
+.tn-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+.tn-play { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.tn-play:focus-visible { opacity: 1; pointer-events: auto; }
+
+/* the centre project's number, name and link: the old one fades down and out, the next fades in moving down */
+.tunnel-title { position: relative; height: clamp(92px, 7.4vw, 136px); margin-top: clamp(4px, .8vw, 14px); }
+.tt-item { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
+.tt-item.is-in { opacity: 0; transform: translateY(-18px); transition: none; }
+.tt-item.is-out { opacity: 0; transform: translateY(18px); pointer-events: none; }
+.tt-num { font-size: var(--t-label); font-weight: 600; line-height: 1; }
+.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: clamp(26px, 3vw, 54px); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tt-item { transition: opacity .2s; } .tt-item.is-in, .tt-item.is-out { transform: none; } }
+
+/* the section pills in one centred row; whichever opens shows full width underneath */
+.home-secs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(8px, 1vw, 16px); padding: clamp(8px, 1.4vw, 24px) var(--gr) clamp(40px, 6vw, 96px) var(--gl); }
+.home-secs > section { display: contents; }
+.home-secs .section-head { order: 0; flex: 0 0 auto; }
+.home-secs .sec-body { order: 1; flex: 0 0 100%; min-width: 0; }
+.mode-home .home-secs .sh { font-size: clamp(17px, 1.75vw, 32px); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
+.home-work-pill .sh-dot svg { transform: none; }   /* a link to another page: the arrow points across, not down */
+.mode-home .home-secs .sh-text { white-space: nowrap; }
+@media (max-width: 600px) {
+  .mode-home .home-secs { gap: 8px; }
+  .mode-home .home-secs .sh { font-size: 16px; border-width: 2px; gap: 10px; }
+}
+
+/* ---------- /work: the list on its own page ---------- */
+.mode-work .hero, .mode-work .word-web, .mode-work .home-work-pill, .mode-work #about, .mode-work #kind-words, .mode-work #contact { display: none; }
+.mode-work .home-secs { display: block; padding: 0; }
+.mode-work .home-secs > section { display: block; }
+.mode-work #work { padding-top: calc(var(--header-room) + clamp(16px, 2vw, 40px)); }
+
+.home-secs a.sh { text-decoration: none; color: inherit; }
+.home-secs a.sh:hover { color: var(--paper); }
+@media (max-width: 600px) {
+  .tunnel { height: clamp(200px, 32svh, 300px); }
+  .mode-home .word-web { height: clamp(120px, 20svh, 170px); }
+  .mode-home .home-secs { gap: 8px 6px; padding-top: 4px; }
+  .mode-home .home-secs .sh { font-size: 15px; gap: 8px; }
+}
+.mode-work #work .sh { pointer-events: none; }   /* on its own page the list stays open: the pill is just the title */
+.mode-work #work .sh-dot { display: none; }
+.mode-work #work .sh { padding-right: .55em; }

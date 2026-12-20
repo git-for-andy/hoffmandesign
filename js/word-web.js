@@ -9,6 +9,7 @@
   const home = document.getElementById('home'), sub = document.querySelector('.hero-sub'), workBtn = document.querySelector('#work .sh');
   // fit the web into the gap between the hero text and the Work button
   function place() {
+    if (document.documentElement.classList.contains('mode-home') && document.getElementById('tunnel')) { boxVersion++; return; }   // new homepage: sized by CSS above the slider
     if (!home || !sub || !workBtn) return;
     const h0 = home.getBoundingClientRect().top, gap = innerWidth < 700 ? 14 : 24;
     const top = sub.getBoundingClientRect().bottom - h0 + gap, bottom = workBtn.getBoundingClientRect().top - h0 - gap;

@@ -36,10 +36,17 @@
   status = 301
   force = true
 
+# the work list has its own page: /work serves the home page file, which shows only the list there (mode-work)
 [[redirects]]
   from = "/work"
-  to = "/#work"
-  status = 301
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/work/"
+  to = "/index.html"
+  status = 200
   force = true
 
 [[redirects]]

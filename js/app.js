@@ -388,7 +388,7 @@ window.whenContent(function () {
       return '<figure><img src="' + esc(src) + '" alt="' + esc(p.title) + ' branding by Hoffman Design, image ' + (i + 1) + '" loading="lazy" decoding="async"></figure>';
     }).join('');
     view.innerHTML =
-      '<div class="project-back"><a class="back-link" href="#work">&larr; All work</a></div>' +
+      '<div class="project-back"><a class="back-link" href="' + (document.documentElement.classList.contains('mode-home') ? '/work' : '#work') + '">&larr; All work</a></div>' +
       '<div class="project-head"><span class="project-index">' + pad(index + 1) + ' / ' + pad(projects.length) + '</span>' +
       '<h2 class="project-title">' + esc(p.title) + '</h2></div>' +
       '<figure class="project-hero"><img src="' + esc(p.hero) + '" alt="' + esc(p.title) + ' branding by Hoffman Design"></figure>' +
@@ -419,7 +419,7 @@ window.whenContent(function () {
   };
   Array.prototype.forEach.call(document.querySelectorAll('section'), function (sec) {
     if (!sec.querySelector('.sec-body')) return;
-    setSection(sec, sec.hasAttribute('data-open'));   // closed to start, unless the section is marked data-open (Kind words)
+    setSection(sec, sec.hasAttribute('data-open') || (sec.id === 'work' && document.documentElement.classList.contains('mode-work')));   // closed to start, unless the section is marked data-open (Kind words)
     sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); });
   });
 
