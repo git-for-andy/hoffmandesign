@@ -33,6 +33,9 @@
     flare: 0.5,
     fringe: 1,
     blur: 6,            // added: blur on the outer cards (px at the very edge), like the reference
+    slit: 0.04,         // the slits: how far in from each side of the stage (share of its width)
+    slitShadow: 0.12,   // darkness of the soft shadow at each slit
+    slitSoft: 60,       // how far the shadow reaches in from the slit, px
     blurFrom: 4,        // how many cards out from the middle the blur starts
     haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
     autoplaySpeed: 0.23,
@@ -62,7 +65,9 @@
   stage.setAttribute('aria-label', 'Portfolio pictures. Use the left and right arrow keys to move.');
   var viewport = document.createElement('div'); viewport.className = 'tn-viewport'; viewport.setAttribute('aria-hidden', 'true');
   var track = document.createElement('div'); track.className = 'tn-track';
-  viewport.appendChild(track); stage.appendChild(viewport);
+  var slitL = document.createElement('div'); slitL.className = 'tn-slit is-l'; slitL.setAttribute('aria-hidden', 'true');
+  var slitR = document.createElement('div'); slitR.className = 'tn-slit is-r'; slitR.setAttribute('aria-hidden', 'true');
+  viewport.appendChild(track); stage.append(viewport, slitL, slitR);
   var list = document.createElement('ul'); list.className = 'tn-sr';
   var live = document.createElement('p'); live.className = 'tn-sr'; live.setAttribute('aria-live', 'polite');
   var playBtn = document.createElement('button'); playBtn.type = 'button'; playBtn.className = 'tn-play'; playBtn.textContent = 'Pause';
@@ -118,10 +123,17 @@
 
   /* ---------- sizing */
   function resize() {
-    width = stage.clientWidth; height = stage.clientHeight;
+    var sw = stage.clientWidth;
+    K = Object.assign({}, config, sw < 600 ? config.phone : {});
+    var inset = Math.round(sw * (K.slit || 0));
+    viewport.style.left = viewport.style.right = inset + 'px';
+    slitL.style.left = slitR.style.right = inset + 'px';
+    slitL.style.width = slitR.style.width = (K.slitSoft || 0) + 'px';
+    stage.style.setProperty('--tn-slit-a', K.slitShadow || 0);
+    slitL.hidden = slitR.hidden = !(K.slitShadow > 0 && K.slitSoft > 0);
+    width = sw - 2 * inset; height = stage.clientHeight;
     if (!width || !height) return;
-    var mobile = width < 600;
-    K = Object.assign({}, config, mobile ? config.phone : {});
+    var mobile = sw < 600;
     var baseW = K.cardWpx > 0 ? K.cardWpx : Math.min(width * K.cwW, height * K.cwH);
     cardWidth = baseW * K.size;
     cardHeight = (K.cardHpx > 0 ? K.cardHpx : baseW * K.tall) * K.size;

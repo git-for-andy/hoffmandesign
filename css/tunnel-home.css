@@ -28,7 +28,11 @@
 .tunnel { position: relative; height: var(--hd-stage-h); }
 .tn-stage { position: absolute; inset: 0; overflow: hidden; outline: none; cursor: grab; user-select: none; touch-action: pan-y; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .tn-stage.is-drag { cursor: grabbing; }
-.tn-viewport { position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
+.tn-viewport { position: absolute; inset: 0; overflow: hidden; perspective: 1200px; perspective-origin: 50% 50%; }   /* left/right set by the slit */
+/* the slits the cards enter and leave through: a hard edge with a soft shadow falling inward */
+.tn-slit { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; mix-blend-mode: multiply; }
+.tn-slit.is-l { background: linear-gradient(to right, rgba(0,0,0,var(--tn-slit-a, .12)), rgba(0,0,0,0)); }
+.tn-slit.is-r { background: linear-gradient(to left, rgba(0,0,0,var(--tn-slit-a, .12)), rgba(0,0,0,0)); }
 .tn-track { position: absolute; inset: 0; transform-style: preserve-3d; }
 .tn-slide { position: absolute; top: 50%; left: 50%; overflow: hidden; background: #d9d9d9; transform-origin: center center; backface-visibility: hidden; will-change: transform, opacity; pointer-events: none; }
 .tn-slide img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; user-select: none; -webkit-user-drag: none; }
@@ -45,7 +49,7 @@
 .tt-item.is-in { opacity: 0; transform: translateY(-18px); transition: none; }
 .tt-item.is-out { opacity: 0; transform: translateY(18px); pointer-events: none; }
 .tt-num { font-size: var(--t-label); font-weight: 600; line-height: 1; }
-.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: var(--hd-name); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
+.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 700; text-transform: uppercase; letter-spacing: 0; font-size: var(--hd-name); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .tt-item { transition: opacity .2s; } .tt-item.is-in, .tt-item.is-out { transform: none; } }
 
 /* the section pills in one centred row; whichever opens shows full width underneath */
