@@ -22,6 +22,11 @@
     depth: 8,           // perspective, in card widths
     tall: 1.85,         // card height for its width
     cut: 8.5,           // cards shown each side of the middle
+    cwW: 0.06,          // card width as a share of the stage width...
+    cwH: 0.126,         // ...or of its height, whichever is smaller
+    radius: 0.06,       // corner rounding, as a share of the card width
+    // phones: any setting here replaces the one above when the stage is under 600px wide
+    phone: { cwW: 0.12, cwH: 0.19 },
     flare: 0.5,
     fringe: 1,
     haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
@@ -31,6 +36,7 @@
     dragSensitivity: 1,
     wheelSensitivity: 0.85
   };
+  var K = config;   // the settings in use: config, with the phone ones on top on small screens
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var playing = !reduce;
 
@@ -109,12 +115,13 @@
     width = stage.clientWidth; height = stage.clientHeight;
     if (!width || !height) return;
     var mobile = width < 600;
-    cardWidth = mobile ? Math.min(width * 0.12, height * 0.19) : Math.min(width * 0.06, height * 0.126);
-    cardHeight = cardWidth * config.tall;
-    spacing = cardWidth * config.gap;
-    perspective = cardWidth * config.depth;
+    K = Object.assign({}, config, mobile ? config.phone : {});
+    cardWidth = Math.min(width * K.cwW, height * K.cwH);
+    cardHeight = cardWidth * K.tall;
+    spacing = cardWidth * K.gap;
+    perspective = cardWidth * K.depth;
     viewport.style.perspective = perspective + 'px';
-    var rad = Math.round(cardWidth * 0.06) + 'px';
+    var rad = Math.round(cardWidth * K.radius) + 'px';
     slides.forEach(function (s) { s.element.style.width = cardWidth + 'px'; s.element.style.height = cardHeight + 'px'; s.element.style.borderRadius = rad; });
     // the title and section pills sit just under the middle cards
     document.documentElement.style.setProperty('--tn-h', height + 'px');
@@ -125,14 +132,14 @@
   function getTunnelTransform(distance) {
     var sign = Math.sign(distance), abs = Math.abs(distance);
     // the middle card stays mostly flat; outer cards bend toward the camera
-    var maxAngle = clamp(config.maxAngle * config.fold, 0, 88);
-    var angle = maxAngle * Math.tanh(abs * config.bend);
+    var maxAngle = clamp(K.maxAngle * K.fold, 0, 88);
+    var angle = maxAngle * Math.tanh(abs * K.bend);
     var rotationY = -sign * angle;
     // integrate the curved path, so the panels all move along the same tunnel surface
     var steps = 24, x = 0, z = 0, step = abs / steps;
     for (var i = 0; i < steps; i++) {
       var position = (i + 0.5) * step;
-      var localAngle = maxAngle * Math.tanh(position * config.bend) * Math.PI / 180;
+      var localAngle = maxAngle * Math.tanh(position * K.bend) * Math.PI / 180;
       x += Math.cos(localAngle) * step * spacing;
       z += Math.sin(localAngle) * step * spacing;
     }
@@ -148,7 +155,7 @@
       var distance = wrapDistance(s.index - current, n);
       var abs = Math.abs(distance);
       if (abs < centreAbs) { centreAbs = abs; centre = s; }
-      if (abs > config.cut) {   // cards past the edges are hidden
+      if (abs > K.cut) {   // cards past the edges are hidden
         if (s.shown) { s.element.style.display = 'none'; s.shown = false; }
         return;
       }
@@ -157,14 +164,14 @@
       var t = getTunnelTransform(distance);
       var depth = clamp(abs / 3, 0, 1);
       s.element.style.transform = 'translate(-50%, -50%) translate3d(' + t.x + 'px, 0px, ' + t.z + 'px) rotateY(' + t.rotationY + 'deg)';
-      s.element.style.opacity = clamp((config.cut - abs) / 0.75, 0, 1);
+      s.element.style.opacity = clamp((K.cut - abs) / 0.75, 0, 1);
       // haze
-      s.haze.style.opacity = clamp(Math.pow(depth, 1.7) * 0.34 * config.haze, 0, 1);
+      s.haze.style.opacity = clamp(Math.pow(depth, 1.7) * 0.34 * K.haze, 0, 1);
       // flare
-      var flareAmount = depth * 0.28 * config.flare;
+      var flareAmount = depth * 0.28 * K.flare;
       s.light.style.background = 'linear-gradient(' + (distance < 0 ? 'to left' : 'to right') + ', rgba(255,255,255,0), rgba(255,255,255,' + flareAmount + '))';
       // chromatic fringe
-      var fa = depth * 2.5 * config.fringe, fo = depth * 0.2;
+      var fa = depth * 2.5 * K.fringe, fo = depth * 0.2;
       s.fringe.style.boxShadow = 'inset ' + fa + 'px 0 rgba(255,60,60,' + fo + '), inset ' + (-fa) + 'px 0 rgba(50,120,255,' + fo + ')';
     });
     if (centre) setTitle(pics[centre.index].project, false);
@@ -180,11 +187,11 @@
     var frames = dt * 60;
     if (!dragging) {
       target += velocity * frames;   // inertia
-      velocity *= Math.pow(config.friction, frames);
+      velocity *= Math.pow(K.friction, frames);
       if (Math.abs(velocity) < 0.00001) velocity = 0;
-      if (playing && time > resumeAt) target += config.autoplaySpeed * config.speed * dt;   // cruise
+      if (playing && time > resumeAt) target += K.autoplaySpeed * K.speed * dt;   // cruise
     }
-    var smoothing = dragging ? 0.32 : config.smoothing;
+    var smoothing = dragging ? 0.32 : K.smoothing;
     current = lerp(current, target, 1 - Math.pow(1 - smoothing, frames));
     if (Math.abs(current) > 10000) { var off = Math.trunc(current / slides.length) * slides.length; current -= off; target -= off; }
     render();
@@ -208,7 +215,7 @@
   stage.addEventListener('pointermove', function (e) {
     if (!dragging || e.pointerId !== pointerId) return;
     var now = performance.now(), dx = e.clientX - lastX, dt = Math.max(now - lastMoveTime, 8);
-    var movement = -dx / spacing * config.dragSensitivity;
+    var movement = -dx / spacing * K.dragSensitivity;
     target += movement;
     velocity = clamp(movement * (16.67 / dt), -0.18, 0.18);
     lastX = e.clientX; lastMoveTime = now; moved = Math.max(moved, Math.abs(e.clientX - downX));
@@ -236,7 +243,7 @@
     e.preventDefault();
     if (e.deltaMode === 1) delta *= 16;
     if (e.deltaMode === 2) delta *= width;
-    target += delta / spacing * config.wheelSensitivity;
+    target += delta / spacing * K.wheelSensitivity;
     velocity = 0;
     resumeAt = performance.now() + 1000;
     schedule();
@@ -274,6 +281,15 @@
     var a = document.createElement('a'); a.href = '/work/' + p.slug; a.hidden = true;
     document.body.appendChild(a); a.click(); a.remove();
   }
+
+  // for the tuning page: change any setting live
+  window.tunnelSlider = {
+    config: config,
+    refresh: function () { resize(); render(); schedule(); },
+    play: function () { playing = true; playBtn.textContent = 'Pause'; schedule(); },
+    pause: function () { playing = false; playBtn.textContent = 'Play'; },
+    isPlaying: function () { return playing; }
+  };
 
   function start() {
     projects = window.PROJECTS || [];

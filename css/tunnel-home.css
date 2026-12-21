@@ -1,15 +1,31 @@
 /* Alternative homepage (Dec 2026): word web, then the tunnel slider of every portfolio picture with the
    centre project's name under it, then a row of section pills. The work list moves to its own page (/work). */
 
+:root {   /* homepage spacing: one setting each, so the tuning page can change them live */
+  --hd-top: var(--header-room);                 /* header to word web */
+  --hd-web-h: clamp(150px, 24svh, 300px);       /* word web height */
+  --hd-overlap: calc(-0.42 * clamp(150px, 24svh, 300px));   /* how far the slider rides up under the word web */
+  --hd-stage-h: clamp(420px, 68svh, 980px);     /* slider height */
+  --hd-title-gap: 14px;                         /* middle cards to project title */
+  --hd-tt-h: clamp(64px, 5.4vw, 96px);          /* room the title takes */
+  --hd-name: clamp(24px, 2.3vw, 44px);          /* project name size */
+  --hd-pill-gap: 12px;                          /* title to pills */
+  --hd-pill: clamp(16px, 1.4vw, 26px);          /* pill text size */
+  --hd-pill-space: clamp(8px, 1vw, 16px);       /* space between pills */
+}
+@media (max-width: 600px) {
+  :root { --hd-web-h: clamp(140px, 22svh, 190px); --hd-overlap: -28px; --hd-stage-h: 240px; --hd-title-gap: 6px; --hd-tt-h: 66px; --hd-name: clamp(24px, 2.3vw, 44px); --hd-pill-gap: 6px; --hd-pill: clamp(11px, 3.3vw, 14px); --hd-pill-space: 5px; }
+}
+
 /* ---------- home ---------- */
-.mode-home .hero { min-height: 0; padding: var(--header-room) var(--gr) 0 var(--gl); }
+.mode-home .hero { min-height: 0; padding: var(--hd-top) var(--gr) 0 var(--gl); }
 .mode-home .hero > * { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* headline kept for search engines and screen readers */
-.mode-home .word-web { position: relative; z-index: 2; left: auto; right: auto; top: auto; height: clamp(150px, 24svh, 300px); margin: 0 var(--gr) 0 var(--gl); }   /* the web floats over the space above the middle cards */
+.mode-home .word-web { position: relative; z-index: 2; left: auto; right: auto; top: auto; height: var(--hd-web-h); margin: 0 var(--gr) 0 var(--gl); }   /* the web floats over the space above the middle cards */
 .mode-home #work, .mode-home .section-note { display: none; }
 
-.tunnel-wrap { position: relative; z-index: 1; margin-top: calc(-0.42 * clamp(150px, 24svh, 300px)); }
+.tunnel-wrap { position: relative; z-index: 1; margin-top: var(--hd-overlap); }
 .mode-work .tunnel-wrap { display: none; }
-.tunnel { position: relative; height: clamp(420px, 68svh, 980px); }
+.tunnel { position: relative; height: var(--hd-stage-h); }
 .tn-stage { position: absolute; inset: 0; overflow: hidden; outline: none; cursor: grab; user-select: none; touch-action: pan-y; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .tn-stage.is-drag { cursor: grabbing; }
 .tn-viewport { position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
@@ -24,18 +40,18 @@
 .tn-play:focus-visible { opacity: 1; pointer-events: auto; }
 
 /* the centre project's number, name and link: the old one fades down and out, the next fades in moving down */
-.tunnel-title { --tt-h: clamp(64px, 5.4vw, 96px); position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--tn-h, 500px) / 2 + var(--tn-ch, 140px) / 2 + 14px); height: var(--tt-h); }   /* under the middle cards, over the stage */
+.tunnel-title { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--tn-h, 500px) / 2 + var(--tn-ch, 140px) / 2 + var(--hd-title-gap)); height: var(--hd-tt-h); }   /* under the middle cards, over the stage */
 .tt-item { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
 .tt-item.is-in { opacity: 0; transform: translateY(-18px); transition: none; }
 .tt-item.is-out { opacity: 0; transform: translateY(18px); pointer-events: none; }
 .tt-num { font-size: var(--t-label); font-weight: 600; line-height: 1; }
-.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: clamp(24px, 2.3vw, 44px); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
+.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: var(--hd-name); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .tt-item { transition: opacity .2s; } .tt-item.is-in, .tt-item.is-out { transform: none; } }
 
 /* the section pills in one centred row; whichever opens shows full width underneath */
 .home-secs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(8px, 1vw, 16px); padding: 0 var(--gr) clamp(40px, 6vw, 96px) var(--gl); }
-.mode-home .home-secs { position: relative; z-index: 2; margin-top: calc(var(--tn-ch, 140px) / 2 + 14px + clamp(64px, 5.4vw, 96px) + 12px - var(--tn-h, 500px) / 2); }   /* the pill row overlays the stage, just under the title */
-.mode-home .home-secs .sec-body { margin-top: max(0px, calc(var(--tn-h, 500px) / 2 - var(--tn-ch, 140px) / 2 - 14px - clamp(64px, 5.4vw, 96px) - 12px - 2.6em)); }   /* an open section starts below the slider, never over it */
+.mode-home .home-secs { position: relative; z-index: 2; gap: var(--hd-pill-space); margin-top: calc(var(--tn-ch, 140px) / 2 + var(--hd-title-gap) + var(--hd-tt-h) + var(--hd-pill-gap) - var(--tn-h, 500px) / 2); }   /* the pill row overlays the stage, just under the title */
+.mode-home .home-secs .sec-body { margin-top: max(0px, calc(var(--tn-h, 500px) / 2 - var(--tn-ch, 140px) / 2 - var(--hd-title-gap) - var(--hd-tt-h) - var(--hd-pill-gap) - 2.6em)); }   /* an open section starts below the slider, never over it */
 
 /* About, Kind words and Contact: centred, to match the homepage */
 .mode-home .about-body { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(28px, 3vw, 56px); }
@@ -56,12 +72,11 @@
 .home-secs > section { display: contents; }
 .home-secs .section-head { order: 0; flex: 0 0 auto; }
 .home-secs .sec-body { order: 1; flex: 0 0 100%; min-width: 0; }
-.mode-home .home-secs .sh { font-size: clamp(16px, 1.4vw, 26px); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
+.mode-home .home-secs .sh { font-size: var(--hd-pill); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
 .home-work-pill .sh-dot svg { transform: none; }   /* a link to another page: the arrow points across, not down */
 .mode-home .home-secs .sh-text { white-space: nowrap; }
 @media (max-width: 600px) {
-  .mode-home .home-secs { gap: 8px; }
-  .mode-home .home-secs .sh { font-size: 16px; border-width: 2px; gap: 10px; }
+  .mode-home .home-secs .sh { border-width: 2px; gap: 10px; }
 }
 
 /* ---------- /work: the list on its own page ---------- */
@@ -73,19 +88,14 @@
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
 @media (max-width: 600px) {
-  .tunnel { height: 240px; }
-  .tunnel-wrap { margin-top: -28px; }
-  .tunnel-title { --tt-h: 66px; top: calc(var(--tn-h, 240px) / 2 + var(--tn-ch, 85px) / 2 + 6px); }
-  .mode-home .home-secs { margin-top: calc(var(--tn-ch, 85px) / 2 + 6px + 66px + 6px - var(--tn-h, 240px) / 2); }
-  .mode-home .word-web { height: clamp(140px, 22svh, 190px); }
-  .mode-home .home-secs { gap: 8px 6px; padding-top: 4px; }
-  .mode-home .home-secs .sh { font-size: 15px; gap: 8px; }
+  .mode-home .home-secs { padding-top: 4px; }
+  .mode-home .home-secs .sh { gap: 8px; }
 }
 .mode-work #work .sh { pointer-events: none; }   /* on its own page the list stays open: the pill is just the title */
 .mode-work #work .sh-dot { display: none; }
 .mode-work #work .sh { padding-right: .55em; }
 /* phones: all four pills on one row */
 @media (max-width: 600px) {
-  .mode-home .home-secs { gap: 10px 5px; padding-left: 12px; padding-right: 12px; }
-  .mode-home .home-secs .sh { font-size: clamp(11px, 3.3vw, 14px); gap: 5px; border-width: 2px; --pad: 3px; }
+  .mode-home .home-secs { padding-left: 12px; padding-right: 12px; }
+  .mode-home .home-secs .sh { gap: 5px; border-width: 2px; --pad: 3px; }
 }
