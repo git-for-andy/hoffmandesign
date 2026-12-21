@@ -92,3 +92,13 @@
   .mode-home .home-secs { padding-left: 12px; padding-right: 12px; }
   .mode-home .home-secs .sh { gap: 5px; border-width: 2px; --pad: 3px; }
 }
+
+/* Kind words on the homepage (Dec 2026): 20% smaller, more room around it, its left edge on the logo's left
+   edge, and the pills halfway between the project title and it (the same gap above and below the pills) */
+:root { --hd-kw-ink: calc(.283 * var(--hd-kw-scale) * clamp(160px, 18vw, 380px)); --hd-logo-x: var(--gl); --hd-secs-pl: var(--gl); --hd-kw-scale: .8; --hd-kw-after: clamp(56px, 7vw, 128px); --hd-pill-gap: 56px; }
+@media (max-width: 760px) { :root { --hd-logo-x: calc(var(--gl) + 10px); --hd-kw-ink: calc(-.108 * var(--hd-kw-scale) * 150px); } }
+@media (max-width: 600px) { :root { --hd-secs-pl: 12px; --hd-pill-gap: 32px; } }
+.mode-home .home-secs #kind-body { margin-top: calc(var(--hd-pill-gap) - var(--hd-kw-ink)); margin-left: calc(var(--hd-logo-x) - var(--hd-secs-pl)); margin-right: calc(var(--hd-logo-x) - var(--hd-secs-pl)); padding-bottom: var(--hd-kw-after); flex-basis: calc(100% - 2 * (var(--hd-logo-x) - var(--hd-secs-pl))); }
+.mode-home #kind-body .sec-inner { zoom: var(--hd-kw-scale); }
+.mode-home .kind .tm, body.mode-home .kind .tm { margin-top: 0; }
+.mode-home .tm-a-mark { transform: translateX(.023em); }   /* the quote mark's ink, not its box, lines up with the logo */
