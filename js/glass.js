@@ -190,7 +190,7 @@
     var xT = cx + (T - cy + lift) / tn, yR = cy + tn * (R - cx) - lift;           // where that edge meets the top and the right
     var Lx = R - xT, Ly = yR - T;
     if (Lx < 220 || Ly < 160) return;
-    var w = Math.min(Lx * 0.56, 640), h = Math.min(Ly * 0.56, 520);               // a corner just past the diagonal
+    var w = Math.min(Lx * 0.74, 820), h = Math.min(Ly * 0.56, 520);               // reaching further left (Andy, 21 Dec), its lower-left corner just past the diagonal
     var hNow = web.offsetHeight, ovNow = px(getComputedStyle(wrap).marginTop);
     root.style.setProperty('--hd-web-w', Math.round(w) + 'px');
     root.style.setProperty('--hd-web-left', Math.round(R - w - boxLeft) + 'px');

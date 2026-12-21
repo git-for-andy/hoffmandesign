@@ -651,7 +651,7 @@ window.whenContent(function () {
     var applySolid = function () {
       if (!logoEl || !logoEl.setSolid) return;
       var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      logoEl.setSolid(solidQ.matches, dark ? '#000000' : '#FFFFFF');   // the lettering shows the page colour, filled solid
+      logoEl.setSolid(false, dark ? '#000000' : '#FFFFFF');   // knocked-out lettering everywhere again (Andy, 21 Dec): whatever is behind the logo, like the glass ribbon, shows through
     };
     document.addEventListener('themechange', applySolid);
     ready.then(applySolid);
