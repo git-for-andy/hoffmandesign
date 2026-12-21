@@ -352,7 +352,8 @@
         field('Project name', input(base + '.title', 'e.g. Studio 3 Espresso')) +
         field('Web address', '<label class="input input-bordered flex items-center gap-0 bg-base-100 focus-within:input-primary pr-3"><span class="text-base-content/45 text-[15px] whitespace-nowrap">…/work/</span><input class="grow min-w-0 bg-transparent" autocapitalize="off" autocorrect="off" spellcheck="false" data-path="' + base + '.slug" value="' + esc(p.slug) + '"></label>',
           'Lowercase words joined by hyphens. It becomes the project’s link, so avoid changing it once the project is live.') +
-        field('Short summary', area(base + '.summary', 3), 'Shown on the home page.')) +
+        field('Short summary', area(base + '.summary', 3), 'Shown on the home page.') +
+        '<label class="flex items-start gap-3 cursor-pointer mt-1"><input type="checkbox" class="toggle toggle-primary mt-0.5" data-path="' + base + '.highlight"' + (p.highlight ? ' checked' : '') + '><span><span class="font-semibold">Highlight on the Work page</span><span class="block text-sm text-base-content/60">Shows this project as a big tile in the Work page grid.</span></span></label>') +
       card('Photos',
         field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. It’s also added to the gallery below, so you can choose where it sits in the home page stack.') +
         '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +
@@ -586,6 +587,7 @@
     const el = e.target.closest('[data-path]');
     if (!el || !('value' in el) || !data) return;
     const path = el.dataset.path;
+    if (el.type === 'checkbox') { set(path, el.checked); clearTimeout(barTimer); barTimer = setTimeout(refreshBar, 250); return; }
     if (path === 'testimonials.seconds') {   // the slider: keep it a number and update its label as it moves
       const n = Math.max(0, Math.min(30, Math.round(Number(el.value) || 0)));
       data.testimonials.seconds = n;

@@ -24,7 +24,8 @@
         "/assets/uploads/le-cup-saucer-mockup.jpg",
         "/assets/uploads/le-mug-stack-mockup.jpg",
         "/assets/uploads/s3-bike.jpg"
-      ]
+      ],
+      "highlight": true
     },
     {
       "title": "Bird Wise Commercial",
@@ -42,7 +43,8 @@
         "/assets/work/bird-wise-commercial/02.jpg",
         "/assets/work/bird-wise-commercial/03.jpg",
         "/assets/work/bird-wise-commercial/04.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Enhanced Car Detailing",
@@ -60,7 +62,8 @@
         "/assets/uploads/enhanced-bottle.jpg",
         "/assets/uploads/enhanced-pen.jpg",
         "/assets/uploads/enhanced-hangtag.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Compostable Alternatives",
@@ -84,7 +87,8 @@
         "/assets/work/compostable-alternatives/04.jpg",
         "/assets/work/compostable-alternatives/05.jpg",
         "/assets/work/compostable-alternatives/06.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Good Neighbour",
@@ -107,7 +111,8 @@
         "/assets/work/good-neighbour/03.jpg",
         "/assets/work/good-neighbour/04.jpg",
         "/assets/work/good-neighbour/05.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Terrapotter Studios",
@@ -129,7 +134,8 @@
         "/assets/uploads/8181225.jpg",
         "/assets/uploads/8181237.jpg",
         "/assets/uploads/8181353.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "BrightGuard",
@@ -151,7 +157,8 @@
         "/assets/work/brightguard/01.jpg",
         "/assets/work/brightguard/02.jpg",
         "/assets/work/brightguard/03.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Sandbox Cafe",
@@ -172,7 +179,8 @@
         "/assets/work/sandbox/02.jpg",
         "/assets/work/sandbox/03.jpg",
         "/assets/work/sandbox/04.jpg"
-      ]
+      ],
+      "highlight": false
     },
     {
       "title": "Tapsquire",
@@ -195,7 +203,8 @@
         "/assets/work/tapsquire/02.jpg",
         "/assets/work/tapsquire/03.jpg",
         "/assets/work/tapsquire/04.jpg"
-      ]
+      ],
+      "highlight": true
     },
     {
       "title": "Redtail Contracting",
@@ -215,7 +224,8 @@
         "/assets/work/redtail-contracting/hero.jpg",
         "/assets/uploads/redtail1b.jpg",
         "/assets/uploads/redtail1c.jpg"
-      ]
+      ],
+      "highlight": false
     }
   ]
 }

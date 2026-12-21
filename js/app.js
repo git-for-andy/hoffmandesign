@@ -331,50 +331,59 @@ window.whenContent(function () {
     };
   }
 
+  /* ---------- Work page: a bento grid. Projects switched to "Highlight" in the editor get a big tile ---------- */
   function renderWork() {
     list.innerHTML = '';
+    list.classList.add('bento');
+    var cols = function () { return window.innerWidth >= 1000 ? 4 : 2; };
     projects.forEach(function (p, i) {
-      var opt = fanOptions(p.slug, i);
-      var row = document.createElement('article');
-      row.className = 'project';
-      // nudge fans toward the text, never past the page edge
-      row.style.setProperty('--drop', opt.drop + 'px');
-      row.style.setProperty('--lean', opt.lean + 'deg');
-      row.innerHTML =
-        '<div class="project-text">' +
-        '<span class="project-index">' + pad(i + 1) + '</span>' +
+      var big = !!p.highlight;
+      var img = p.hero || (p.images && p.images[0]) || '';
+      var tile = document.createElement('article');
+      tile.className = 'bento-tile' + (big ? ' is-big' : '');
+      tile.innerHTML =
+        '<a class="bento-link" href="/work/' + esc(p.slug) + '" aria-label="' + esc(p.title) + ': view project">' +
+        '<img src="' + esc(img) + '" alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 4 ? 'eager' : 'lazy') + '" decoding="async"></a>' +
+        '<div class="bento-text"><span class="project-index">' + pad(i + 1) + '</span>' +
         '<h3 class="project-name"><a href="/work/' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
-        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>' +
-        '</div><div class="project-fan"></div>';
-      list.appendChild(row);
-      var imgs = p.images.length ? p.images.slice() : [p.hero];   // the gallery, in the order set in the editor (the main image is only for the project page)
-      Fan(row.querySelector('.project-fan'), imgs.map(function (src, k) {
-        return { src: src, alt: p.title + ' branding by Hoffman Design, image ' + (k + 1), href: '/work/' + p.slug };
-      }), opt);
+        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a></div>';
+      list.appendChild(tile);
     });
-    count.textContent = projects.length + ' projects';
-    measureWorkLead();
-  }
-
-  /* The first project row centres its text against the tall fan, so its first visible
-     thing (the number or the cards) sits well below the row's top. Measure that drop and
-     hand it to the CSS, so the gap under the WORK button matches the other sections. */
-  function measureWorkLead() {
-    var go = function () {
-      var row = list.querySelector('.project');
-      if (!row) return;
-      var top = row.getBoundingClientRect().top;
-      var first = row.querySelector('.project-text').getBoundingClientRect().top;
-      row.querySelectorAll('.fan-card').forEach(function (c) { first = Math.min(first, c.getBoundingClientRect().top); });
-      list.style.setProperty('--wk-lead', Math.max(0, Math.round(first - top)) + 'px');
+    // pack the tiles so the grid never has holes: each big tile takes two rows on one side (alternating
+    // left and right) with four ordinary tiles beside it; a short last row stretches to fill
+    var fill = function () {
+      var c = cols(), queue = [].slice.call(list.children), r = 1, side = 0, order = [];
+      if (c === 4) {   // a big tile needs four ordinary tiles after it: move it up a few places if it sits too near the end
+        for (var q = queue.length - 1; q >= 0; q--) {
+          if (!queue[q].classList.contains('is-big')) continue;
+          var after = function (i) { return queue.slice(i + 1).filter(function (t) { return !t.classList.contains('is-big'); }).length; };
+          var i = q; while (i > 0 && after(i) < 4) { var tmp = queue[i - 1]; queue[i - 1] = queue[i]; queue[i] = tmp; i--; }
+        }
+      }
+      var put = function (t, col, row, w, h) { t.style.gridColumn = col + ' / span ' + w; t.style.gridRow = row + ' / span ' + h; order.push(t); };
+      var takeNormals = function (n) { var got = []; for (var k = 0; k < queue.length && got.length < n; ) { if (!queue[k].classList.contains('is-big')) got.push(queue.splice(k, 1)[0]); else k++; } return got; };
+      var normalsLeft = function () { return queue.filter(function (t) { return !t.classList.contains('is-big'); }).length; };
+      while (queue.length) {
+        var t = queue.shift(), big = t.classList.contains('is-big');
+        if (big && c === 4 && normalsLeft() < 4) { t.classList.remove('is-big'); big = false; t.dataset.wasBig = '1'; }
+        if (big && c === 4) {
+          var beside = takeNormals(4), bc = side ? 3 : 1, nc = side ? 1 : 3;
+          put(t, bc, r, 2, 2); beside.forEach(function (n, k) { put(n, nc + k % 2, r + (k > 1 ? 1 : 0), 1, 1); });
+          r += 2; side = 1 - side;
+        } else if (big) { put(t, 1, r, 2, 2); r += 2; }
+        else {
+          var row = [t].concat(takeNormals(c - 1)), w = c / row.length;
+          row.forEach(function (n, k) { var span = (row.length === 3 && k === 2) ? 2 : (row.length === 3 ? 1 : w); put(n, row.length === 3 ? [1, 2, 3][k] : 1 + k * w, r, span, 1); });
+          r += 1;
+        }
+      }
+      order.forEach(function (t, k) { t.querySelector('.project-index').textContent = pad(k + 1); });
     };
-    requestAnimationFrame(go); setTimeout(go, 400); setTimeout(go, 1500);
-    if (!measureWorkLead.ro && window.ResizeObserver) {
-      var last = 0;
-      measureWorkLead.ro = new ResizeObserver(function () { var w = innerWidth; if (w !== last) { last = w; requestAnimationFrame(go); setTimeout(go, 400); } });
-      measureWorkLead.ro.observe(list);
-    }
+    fill();
+    if (!renderWork.bound) { renderWork.bound = true; var lc = cols(); window.addEventListener('resize', function () { if (cols() !== lc) { lc = cols(); [].slice.call(list.children).forEach(function (t) { if (t.dataset.wasBig) { t.classList.add('is-big'); delete t.dataset.wasBig; } }); fill(); } }); }
+    count.textContent = projects.length + ' projects';
   }
+  function measureWorkLead() {}
 
   /* ---------- project page ---------- */
   function renderProject(p, index) {
