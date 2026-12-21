@@ -383,10 +383,10 @@
     var b = e.target.closest('.home-secs section .sh'), s = b && b.closest('section');
     if (!s || SECS.indexOf(s.id) < 0 || !s.classList.contains('is-open')) return;
     SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
-    place();
+    placeSection();
   });
   // About and Contact start exactly as far under the pills as Kind words does
-  function place() {
+  function placeSection() {
     var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
     if (!heads.length) return;
     var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; }));
@@ -399,11 +399,11 @@
       body.style.setProperty('--hd-sec-fix', fix.toFixed(1) + 'px');
     });
   }
-  window.addEventListener('resize', place);
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(place);
+  window.addEventListener('resize', placeSection);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(placeSection);
   // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
   function goTo(id, smooth) {
-    showOnly(id); place();
+    showOnly(id); placeSection();
     var pills = document.querySelector('.home-secs .section-head');
     if (!pills) return;
     var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
