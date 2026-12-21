@@ -30,7 +30,10 @@
 .tn-stage.is-drag { cursor: grabbing; }
 .tn-viewport { position: absolute; inset: 0; overflow: hidden; perspective: 1200px; perspective-origin: 50% 50%; }   /* left/right set by the slit */
 /* the slits the cards enter and leave through: a hard edge with a soft shadow falling inward */
-.tn-slit { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; mix-blend-mode: multiply; }
+.tn-slit { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; mix-blend-mode: multiply;
+  /* fades out just above and below, like the recording */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--tn-slit-fade, 18%), #000 calc(100% - var(--tn-slit-fade, 18%)), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 var(--tn-slit-fade, 18%), #000 calc(100% - var(--tn-slit-fade, 18%)), transparent 100%); }
 .tn-slit.is-l { background: linear-gradient(to right, rgba(0,0,0,var(--tn-slit-a, .12)), rgba(0,0,0,0)); }
 .tn-slit.is-r { background: linear-gradient(to left, rgba(0,0,0,var(--tn-slit-a, .12)), rgba(0,0,0,0)); }
 .tn-track { position: absolute; inset: 0; transform-style: preserve-3d; }

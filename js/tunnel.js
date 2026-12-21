@@ -36,6 +36,7 @@
     slit: 0.04,         // the slits: how far in from each side of the stage (share of its width)
     slitShadow: 0.12,   // darkness of the soft shadow at each slit
     slitSoft: 60,       // how far the shadow reaches in from the slit, px
+    slitFade: 0.18,     // how much of the top and bottom the shadow fades out over (share of the slider height)
     blurFrom: 4,        // how many cards out from the middle the blur starts
     haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
     autoplaySpeed: 0.23,
@@ -130,6 +131,7 @@
     slitL.style.left = slitR.style.right = inset + 'px';
     slitL.style.width = slitR.style.width = (K.slitSoft || 0) + 'px';
     stage.style.setProperty('--tn-slit-a', K.slitShadow || 0);
+    stage.style.setProperty('--tn-slit-fade', ((K.slitFade || 0) * 100) + '%');
     slitL.hidden = slitR.hidden = !(K.slitShadow > 0 && K.slitSoft > 0);
     width = sw - 2 * inset; height = stage.clientHeight;
     if (!width || !height) return;
