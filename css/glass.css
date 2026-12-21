@@ -78,3 +78,6 @@ html.gl-on.mode-home #about-body blockquote, html.gl-on.mode-home #contact-body 
 
 /* the ribbon's glass ends can reach down into the footer: the footer goes see-through (it's the page colour anyway) so they aren't cut off at its top edge */
 html.gl-on.mode-home #hoffman-footer { background-color: transparent; }
+
+/* laptops: the four section pills 50% bigger (21 Dec) */
+@media (min-width: 601px) { html.gl-on.mode-home { --hd-pill: clamp(24px, 2.1vw, 39px); } }
