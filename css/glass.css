@@ -35,3 +35,14 @@ html.gl-on .tt-item { right: auto; align-items: flex-start; text-align: left; }
   html.gl-on { --hd-web-left: 108px; --hd-web-w: 253px; --hd-web-drop: 0px; --hd-web-h: 216px; --hd-overlap: -81px; --hd-stage-h: 320px;
     --hd-title-gap: 125px; --hd-tt-x: 43px; --hd-pill-gap: 120px; --hd-kw-gap: 39px; --hd-kw-after: 0px; }
 }
+
+/* the ribbon's cards fly past the screen edges: clip them sideways only, so the page never gets wider than the
+   screen (that made phone scrolling wobble and jump); top and bottom stay open so no corner is cut off */
+html.gl-on .tunnel-wrap { overflow-x: clip; overflow-y: visible; }
+
+/* the four pills always sit on one line: on narrow phones the text shrinks just enough to fit (the row also holds the open sections, so it must still wrap) */
+@media (max-width: 600px) {
+  html.gl-on.mode-home .home-secs .sh { font-size: min(var(--hd-pill), calc((100vw - 40px) / 24)); }
+}
+/* the word web's area never runs past the right edge of the screen (on phones narrower than the one it was tuned on) */
+html.gl-on.mode-home .word-web { max-width: calc(100vw - var(--hd-web-left) - 8px); }
