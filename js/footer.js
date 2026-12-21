@@ -5,8 +5,8 @@
     socialColor: "#625EFF",
     smileyColor: "#000000",
     hLogoColor: "#000000",
-    desktop: { totalFloaters: 38, iconSize: 88 },
-    mobile: { totalFloaters: 16, iconSize: 60 },
+    desktop: { totalFloaters: 38, iconSize: 62 },   // 30% smaller (21 Dec; was 88)
+    mobile: { totalFloaters: 16, iconSize: 42 },    // 30% smaller (21 Dec; was 60)
 
     /* ---- Physics (same parameter names as ReactDrops' ShapePhysics) ----
        gravity            px/s². Absolute, not a multiplier: 10 = almost weightless, ~1600 = a normal fall
