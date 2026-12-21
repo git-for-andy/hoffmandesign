@@ -51,13 +51,16 @@
     .hf-nav a[aria-current] { color: var(--brand); }
 
     /* project page: same look as the project view on the home page */
-    :root { --t-label: clamp(14px, 1.05vw, 20px); --t-h2: clamp(40px, 5vw, 104px); --r: 22px; }
+    :root { --t-label: clamp(14px, 1.05vw, 20px); --t-h2: clamp(40px, 5vw, 104px);
+      /* corners match the H circle in the homepage logo (half its height): phones, then laptops */
+      --logo-r: calc(min(64px, calc((100vw - 164px) / 5.03)) / 2); --r: var(--logo-r); }
+    @media (min-width: 761px) { :root { --logo-r: clamp(21.5px, 2.935vw, 61.5px); } }
     main { padding-top: clamp(32px, 5vw, 96px); }
     .p-index { font-size: var(--t-label); font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
     .p-head { display: flex; flex-direction: column; gap: 16px; padding: 0 0 clamp(24px, 3vw, 56px); }
     .p-title { margin: 0; font-size: clamp(56px, 11vw, 220px); font-weight: 800; line-height: .88; letter-spacing: -.055em; }
     .p-hero { margin: 0; }
-    .p-hero img { display: block; width: 100%; max-height: 86vh; object-fit: cover; border-radius: 28px; }
+    .p-hero img { display: block; width: 100%; max-height: 86vh; object-fit: cover; border-radius: var(--logo-r); }
     .p-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 96px); padding: clamp(48px, 6vw, 120px) 0; }
     .p-copy p { margin: 0 0 .8em; max-width: 34ch; font-size: clamp(22px, 2vw, 38px); font-weight: 400; line-height: 1.2; letter-spacing: -.015em; }
     .p-copy p:first-child { font-weight: 500; }
@@ -73,7 +76,7 @@
     .p-gallery figure:nth-child(4n+3) { grid-column: 1 / span 5; }
     .p-gallery figure:nth-child(4n+4) { grid-column: 6 / span 7; margin-top: clamp(24px, 5vw, 96px); }
     .p-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: clamp(64px, 8vw, 160px);
-      padding: clamp(28px, 4vw, 64px); border-radius: 28px; background: var(--brand); color: #fff; }
+      padding: clamp(28px, 4vw, 64px); border-radius: var(--logo-r); background: var(--brand); color: #fff; }
     .p-cta h2 { margin: 0; font-size: clamp(32px, 4vw, 80px); font-weight: 800; line-height: .95; letter-spacing: -.045em; max-width: 14ch; }
     .p-cta a { display: inline-flex; align-items: center; gap: .5em; text-decoration: none; font-weight: 600; font-size: clamp(21px, 1.7vw, 30px);
       background: #fff; color: #0A0A0A; border-radius: 999px; padding: .7em 1.2em .58em; transition: background .2s, color .2s; }
