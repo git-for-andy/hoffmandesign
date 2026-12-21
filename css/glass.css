@@ -1,5 +1,7 @@
 /* Glass exit ribbon (js/glass.js). Uses the tunnel stage layout from tunnel-home.css. */
-.gl-stage .tn-viewport { overflow: hidden; }
+/* no cropping: the ribbon runs right out to the screen edges */
+.gl-stage, .gl-stage .tn-viewport { overflow: visible; }
+.tunnel-wrap:has(.gl-stage) { overflow: visible; }
 .gl-card { position: absolute; top: 50%; left: 50%; overflow: hidden; background: #000; isolation: isolate; will-change: transform; pointer-events: none; }
 .gl-img, .gl-ch { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
 /* the glass split: three single-colour copies, screened together over black, pulled apart */

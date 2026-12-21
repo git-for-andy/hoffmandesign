@@ -186,16 +186,20 @@
     return 'translate(-50%, -50%) translate3d(' + t.x.toFixed(2) + 'px,' + t.y.toFixed(2) + 'px,' + t.z.toFixed(2) + 'px) rotateZ(' + t.rz.toFixed(2) + 'deg) rotateY(' + t.ry.toFixed(2) + 'deg) rotateX(' + t.rx.toFixed(2) + 'deg)';
   }
   // fully off the stage, or past the lens?
+  // (measured against the whole window, since the ribbon is not cropped to the slider)
+  var sr = { cx: 0, cy: 0 };
   function offScreen(t) {
     if (t.z >= perspective * 0.97) return true;
     var k = perspective / (perspective - t.z), r = 0.62 * Math.hypot(cardWidth, cardHeight) * k;
-    return Math.abs(t.x * k) - r > width / 2 || Math.abs(t.y * k) - r > height / 2;
+    var px = sr.cx + t.x * k, py = sr.cy + t.y * k, vw = window.innerWidth, vh = window.innerHeight;
+    return px + r < 0 || px - r > vw || py + r < -vh * 0.5 || py - r > vh * 1.5;
   }
   function hide(el) { if (el.style.display !== 'none') el.style.display = 'none'; }
   function show(el) { if (el.style.display === 'none') el.style.display = ''; }
 
   function render() {
     var n = slides.length, centre = null, centreAbs = 1e9;
+    var b = stage.getBoundingClientRect(); sr.cx = b.left + b.width / 2; sr.cy = b.top + b.height / 2;
     var nGhosts = Math.round(clamp(K.ghosts, 0, 6));
     slides.forEach(function (s) {
       var d = wrapDistance(s.index - current, n), ad = Math.abs(d);
