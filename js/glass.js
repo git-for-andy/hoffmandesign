@@ -1,0 +1,361 @@
+/* Glass exit ribbon (Dec 2026), built to Andy's screen recording: every portfolio picture as a card on a
+   diagonal ribbon that flows from the bottom right to the top left. Cards in the middle sit almost flat;
+   toward each end they grow, twist and tumble toward you, then break up like glass as they leave: the
+   colour channels split, a trail of ghost copies follows them, and they soften.
+   Same page parts as the tunnel slider (stage, title under the middle card, accessibility, drag, wheel,
+   arrow keys, pause off screen), and the same window.tunnelSlider hooks so the tuning page works with it. */
+(function () {
+  'use strict';
+  var root = document.getElementById('tunnel');
+  if (!root) return;
+
+  var config = {
+    // shape
+    cwW: 0.13,          // card width as a share of the stage width...
+    cwH: 0.3,           // ...or of its height, whichever is smaller
+    tall: 1.25,         // card height for its width (portrait, like the recording)
+    cardWpx: 0,         // card width in px instead (0 = from the stage size)
+    cardHpx: 0,         // card height in px instead (0 = width x tall)
+    size: 1,            // scales the cards, width and height together
+    radius: 0,          // corner rounding, as a share of the card width
+    gap: 0.92,          // card spacing along the ribbon (1 = touching)
+    pathAngle: 32,      // slope of the ribbon, degrees below level (bottom right to top left)
+    pathCurve: 0,       // bends the ribbon: + curves the ends down, - curves them up
+    grow: 0.6,          // how fast the cards come toward you away from the middle
+    depth: 5.5,         // perspective, in card widths (lower = stronger 3D)
+    tilt: 2,            // turn of the middle card (degrees)
+    twist: 11,          // extra turn per card along the ribbon (degrees)
+    tumble: 3.5,        // how much the end cards swing toward you, side to side
+    tumbleX: -2,        // ...and top to bottom
+    cut: 12,            // safety limit: cards each side ever drawn (they hide once off screen)
+    // glass exit
+    glassFrom: 1.6,     // cards out from the middle where the glass effect starts
+    glassRange: 1.6,    // cards over which it builds to full strength
+    chroma: 1,          // colour split
+    ghosts: 4,          // ghost copies trailing each leaving card (0 to 6)
+    ghostStep: 0.08,    // spacing of the ghost copies, in cards
+    ghostAlpha: 0.45,   // how strong the ghost copies are
+    blur: 3,            // softening at full strength, px
+    flare: 0.4,         // light sheen at full strength
+    titleScale: 1,
+    // motion
+    autoplaySpeed: 0.3,
+    speed: 1,
+    smoothing: 0.085,
+    friction: 0.94,
+    dragSensitivity: 1,
+    wheelSensitivity: 0.85,
+    // phones: any setting here replaces the one above when the stage is under 600px wide
+    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3 }
+  };
+  var K = config;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var playing = !reduce;
+
+  var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function modulo(v, n) { return ((v % n) + n) % n; }
+  function wrapDistance(v, n) { return modulo(v + n / 2, n) - n / 2; }
+
+  var pics = [], projects = [];
+  function thumb(src) { return src.replace(/(^|\/)assets\/(work|uploads)\//, function (m, a, b) { return a + 'assets/tunnel/' + (b === 'uploads' ? 'uploads/' : ''); }); }
+
+  // colour-channel filters for the glass split (each keeps one channel; screened together they rebuild the picture)
+  var NS = 'http://www.w3.org/2000/svg';
+  var defs = document.createElementNS(NS, 'svg');
+  defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.setAttribute('aria-hidden', 'true');
+  defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  defs.innerHTML = ['r', 'g', 'b'].map(function (c, i) {
+    var m = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]; m[i * 6] = 1;
+    return '<filter id="gl-' + c + '" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + m.join(' ') + '"/></filter>';
+  }).join('');
+  document.body.appendChild(defs);
+
+  /* ---------- page parts (same as the tunnel slider, so the homepage layout and title work unchanged) */
+  var stage = document.createElement('div'); stage.className = 'tn-stage gl-stage';
+  stage.tabIndex = 0;
+  stage.setAttribute('role', 'region');
+  stage.setAttribute('aria-roledescription', 'carousel');
+  stage.setAttribute('aria-label', 'Portfolio pictures. Use the left and right arrow keys to move.');
+  var viewport = document.createElement('div'); viewport.className = 'tn-viewport'; viewport.setAttribute('aria-hidden', 'true');
+  var track = document.createElement('div'); track.className = 'tn-track';
+  viewport.appendChild(track); stage.appendChild(viewport);
+  var list = document.createElement('ul'); list.className = 'tn-sr';
+  var live = document.createElement('p'); live.className = 'tn-sr'; live.setAttribute('aria-live', 'polite');
+  var playBtn = document.createElement('button'); playBtn.type = 'button'; playBtn.className = 'tn-play'; playBtn.textContent = 'Pause';
+  root.append(stage, list, live, playBtn);
+  var titleBox = document.getElementById('tunnel-title');
+
+  var shownProject = -1;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function setTitle(pi, announce) {
+    if (pi === shownProject || !titleBox || !projects[pi]) return;
+    shownProject = pi;
+    var p = projects[pi];
+    titleBox.querySelectorAll('.tt-item').forEach(function (old) {
+      old.classList.add('is-out'); old.setAttribute('aria-hidden', 'true');
+      old.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+      setTimeout(function () { old.remove(); }, 700);
+    });
+    var it = document.createElement('div'); it.className = 'tt-item is-in';
+    it.innerHTML = '<span class="tt-num">' + String(pi + 1).padStart(2, '0') + '</span>' +
+      '<a class="tt-name" href="/work/' + esc(p.slug) + '">' + esc(p.title) + '</a>' +
+      '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>';
+    titleBox.appendChild(it);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', Math.ceil(it.getBoundingClientRect().height) + 'px'); }).observe(it);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { it.classList.remove('is-in'); }); });
+    if (announce) live.textContent = p.title;
+  }
+
+  /* ---------- the ribbon */
+  var slides = [];
+  var current = 0, target = 0, velocity = 0, moveDir = 1;
+  var dragging = false, pointerId = null, lastX = 0, lastMoveTime = 0, downX = 0, moved = 0;
+  var lastFrameTime = 0, resumeAt = 0;
+  var width = 0, height = 0, cardWidth = 0, cardHeight = 0, spacing = 0, perspective = 0;
+
+  function makeCard(cls) {
+    var el = document.createElement('div'); el.className = cls;
+    var base = document.createElement('img'); base.className = 'gl-img'; base.alt = ''; base.draggable = false; base.decoding = 'async';
+    el.appendChild(base);
+    return { el: el, base: base };
+  }
+  function build() {
+    pics.forEach(function (p, index) {
+      var c = makeCard('gl-card');
+      c.base.onerror = function () { this.onerror = null; this.src = p.full; };
+      var light = document.createElement('div'); light.className = 'gl-light'; c.el.appendChild(light);
+      track.appendChild(c.el);
+      slides.push({ el: c.el, base: c.base, light: light, ch: null, ghosts: [], index: index, src: '', shown: true });
+    });
+    resize();
+    new ResizeObserver(resize).observe(stage);
+    render();
+    schedule();
+  }
+  // the three colour layers, made the first time a card starts to break up
+  function channels(s) {
+    if (s.ch) return s.ch;
+    s.ch = ['r', 'g', 'b'].map(function (c) {
+      var im = document.createElement('img'); im.className = 'gl-ch gl-ch-' + c; im.alt = ''; im.draggable = false; im.src = s.src;
+      s.el.insertBefore(im, s.light); return im;
+    });
+    return s.ch;
+  }
+  function ghost(s, k) {
+    while (s.ghosts.length <= k) {
+      var g = makeCard('gl-card gl-ghost'); g.base.src = s.src;
+      track.insertBefore(g.el, s.el); s.ghosts.push(g);
+    }
+    return s.ghosts[k];
+  }
+
+  function resize() {
+    var sw = stage.clientWidth;
+    K = Object.assign({}, config, sw < 600 ? config.phone : {});
+    document.documentElement.style.setProperty('--hd-tt-scale', K.titleScale || 1);
+    width = sw; height = stage.clientHeight;
+    if (!width || !height) return;
+    var baseW = K.cardWpx > 0 ? K.cardWpx : Math.min(width * K.cwW, height * K.cwH);
+    cardWidth = baseW * K.size;
+    cardHeight = (K.cardHpx > 0 ? K.cardHpx : baseW * K.tall) * K.size;
+    spacing = cardWidth * K.gap;
+    perspective = cardWidth * K.depth;
+    viewport.style.perspective = perspective + 'px';
+    var rad = Math.round(cardWidth * K.radius) + 'px';
+    function size(el) { el.style.width = cardWidth + 'px'; el.style.height = cardHeight + 'px'; el.style.borderRadius = rad; }
+    slides.forEach(function (s) { size(s.el); s.ghosts.forEach(function (g) { size(g.el); }); });
+    document.documentElement.style.setProperty('--tn-h', height + 'px');
+    document.documentElement.style.setProperty('--tn-ch', cardHeight + 'px');
+  }
+
+  /* where a card sits at distance d (in cards) from the middle: along the slope, coming toward you, turning */
+  function place(d) {
+    var a = K.pathAngle * Math.PI / 180, ad = Math.abs(d);
+    var s = d * spacing;
+    var x = s * Math.cos(a), y = s * Math.sin(a) + K.pathCurve * spacing * d * d * 0.15;
+    var z = K.grow * cardWidth * d * d;
+    return {
+      x: x, y: y, z: z,
+      rz: K.tilt + K.twist * d,
+      ry: -K.tumble * d * ad,
+      rx: K.tumbleX * d * ad
+    };
+  }
+  function css(t) {
+    return 'translate(-50%, -50%) translate3d(' + t.x.toFixed(2) + 'px,' + t.y.toFixed(2) + 'px,' + t.z.toFixed(2) + 'px) rotateZ(' + t.rz.toFixed(2) + 'deg) rotateY(' + t.ry.toFixed(2) + 'deg) rotateX(' + t.rx.toFixed(2) + 'deg)';
+  }
+  // fully off the stage, or past the lens?
+  function offScreen(t) {
+    if (t.z >= perspective * 0.97) return true;
+    var k = perspective / (perspective - t.z), r = 0.62 * Math.hypot(cardWidth, cardHeight) * k;
+    return Math.abs(t.x * k) - r > width / 2 || Math.abs(t.y * k) - r > height / 2;
+  }
+  function hide(el) { if (el.style.display !== 'none') el.style.display = 'none'; }
+  function show(el) { if (el.style.display === 'none') el.style.display = ''; }
+
+  function render() {
+    var n = slides.length, centre = null, centreAbs = 1e9;
+    var nGhosts = Math.round(clamp(K.ghosts, 0, 6));
+    slides.forEach(function (s) {
+      var d = wrapDistance(s.index - current, n), ad = Math.abs(d);
+      if (ad < centreAbs) { centreAbs = ad; centre = s; }
+      var t = ad <= K.cut ? place(d) : null;
+      if (!t || offScreen(t)) {
+        hide(s.el); s.ghosts.forEach(function (g) { hide(g.el); });
+        return;
+      }
+      show(s.el);
+      if (!s.src) { s.src = pics[s.index].thumb; s.base.src = s.src; }
+      s.el.style.transform = css(t);
+      // glass: nothing in the middle, building toward each end
+      var g = clamp((ad - K.glassFrom) / Math.max(0.1, K.glassRange), 0, 1);
+      g = g * g * (3 - 2 * g);
+      var split = K.chroma * g * cardWidth * 0.07;
+      if (split > 0.4) {
+        var ch = channels(s);
+        s.el.classList.add('is-split');
+        ch[0].style.transform = 'translateX(' + split.toFixed(2) + 'px)';
+        ch[2].style.transform = 'translateX(' + (-split).toFixed(2) + 'px)';
+        ch[1].style.transform = 'translateY(' + (split * 0.35).toFixed(2) + 'px)';
+      } else s.el.classList.remove('is-split');
+      var bl = K.blur * g * g;
+      s.el.style.filter = bl > 0.05 ? 'blur(' + bl.toFixed(2) + 'px)' : '';
+      s.light.style.opacity = (K.flare * g).toFixed(3);
+      // ghost copies trail where the card has just been
+      for (var k = 0; k < 6; k++) {
+        if (k >= nGhosts || g < 0.02 || K.ghostAlpha <= 0) { if (s.ghosts[k]) hide(s.ghosts[k].el); continue; }
+        var gh = ghost(s, k);
+        var gt = place(d + (k + 1) * K.ghostStep * moveDir);
+        show(gh.el);
+        gh.el.style.transform = css(gt);
+        gh.el.style.opacity = (K.ghostAlpha * g * (1 - k / (nGhosts + 1))).toFixed(3);
+        gh.el.style.filter = bl > 0.05 ? 'blur(' + (bl * 1.4).toFixed(2) + 'px)' : '';
+      }
+    });
+    if (centre) setTitle(pics[centre.index].project, false);
+  }
+
+  /* ---------- animation loop */
+  var visible = true, raf = 0;
+  function animate(time) {
+    raf = 0;
+    if (!visible || document.hidden) { lastFrameTime = 0; return; }
+    var dt = lastFrameTime ? Math.min((time - lastFrameTime) / 1000, 0.05) : 1 / 60;
+    lastFrameTime = time;
+    var frames = dt * 60;
+    if (!dragging) {
+      target += velocity * frames;
+      velocity *= Math.pow(K.friction, frames);
+      if (Math.abs(velocity) < 0.00001) velocity = 0;
+      if (playing && time > resumeAt) target += K.autoplaySpeed * K.speed * dt;
+    }
+    var before = current;
+    current = lerp(current, target, 1 - Math.pow(1 - (dragging ? 0.32 : K.smoothing), frames));
+    if (Math.abs(current - before) > 1e-5) moveDir = current > before ? 1 : -1;
+    if (Math.abs(current) > 10000) { var off = Math.trunc(current / slides.length) * slides.length; current -= off; target -= off; }
+    render();
+    if (playing || dragging || Math.abs(target - current) > 0.0005 || velocity) schedule();
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(animate); }
+  new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) schedule(); }, { rootMargin: '80px' }).observe(stage);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(); });
+
+  /* ---------- drag, wheel, keys, tap */
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    dragging = true; pointerId = e.pointerId; velocity = 0;
+    lastX = downX = e.clientX; lastMoveTime = performance.now(); moved = 0;
+    stage.classList.add('is-drag');
+    stage.setPointerCapture(e.pointerId);
+    schedule();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    var now = performance.now(), dx = e.clientX - lastX, dt = Math.max(now - lastMoveTime, 8);
+    var movement = -dx / spacing * K.dragSensitivity;
+    target += movement;
+    velocity = clamp(movement * (16.67 / dt), -0.18, 0.18);
+    lastX = e.clientX; lastMoveTime = now; moved = Math.max(moved, Math.abs(e.clientX - downX));
+  });
+  function endDrag(e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    dragging = false;
+    if (performance.now() - lastMoveTime > 80) velocity = 0;
+    if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
+    pointerId = null;
+    stage.classList.remove('is-drag');
+    resumeAt = performance.now() + 1200;
+    if (moved < 6 && e.type === 'pointerup') openAt(e.clientX, e.clientY);
+    else setTimeout(function () { if (projects[shownProject]) live.textContent = projects[shownProject].title; }, 700);
+    schedule();
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('wheel', function (e) {
+    var delta = e.deltaX;
+    if (e.shiftKey && !delta) delta = e.deltaY;
+    if (Math.abs(delta) < 0.1 || Math.abs(e.deltaX) < Math.abs(e.deltaY) && !e.shiftKey) return;
+    e.preventDefault();
+    if (e.deltaMode === 1) delta *= 16;
+    if (e.deltaMode === 2) delta *= width;
+    target += delta / spacing * K.wheelSensitivity;
+    velocity = 0;
+    resumeAt = performance.now() + 1000;
+    schedule();
+  }, { passive: false });
+  stage.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    target = Math.round(target) + (e.key === 'ArrowRight' ? 1 : -1);
+    velocity = 0;
+    resumeAt = performance.now() + 1200;
+    schedule();
+    setTimeout(function () { if (projects[shownProject]) live.textContent = projects[shownProject].title; }, reduce ? 0 : 700);
+  });
+  playBtn.addEventListener('click', function () {
+    playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play';
+    playBtn.setAttribute('aria-pressed', String(!playing)); schedule();
+  });
+  if (reduce) { playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'true'); }
+  function openAt(x, y) {
+    var hit = null, best = 1e9, n = slides.length;
+    slides.forEach(function (s) {
+      if (s.el.style.display === 'none') return;
+      var r = s.el.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+      var d = Math.abs(wrapDistance(s.index - current, n));
+      if (d < best) { best = d; hit = s; }
+    });
+    if (!hit) return;
+    var p = projects[pics[hit.index].project];
+    if (!p) return;
+    var a = document.createElement('a'); a.href = '/work/' + p.slug; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // for the tuning page (same hooks as the tunnel slider)
+  window.tunnelSlider = {
+    config: config,
+    refresh: function () { resize(); render(); schedule(); },
+    play: function () { playing = true; playBtn.textContent = 'Pause'; schedule(); },
+    pause: function () { playing = false; playBtn.textContent = 'Play'; },
+    isPlaying: function () { return playing; },
+    autoCardHeight: function () { return cardWidth / K.size * K.tall; },
+    autoCardWidth: function () { return Math.min(width * K.cwW, height * K.cwH); }
+  };
+
+  function start() {
+    projects = window.PROJECTS || [];
+    projects.forEach(function (p, pi) {
+      var imgs = (p.images && p.images.length ? p.images : [p.hero]).filter(Boolean);
+      imgs.forEach(function (src, n) { pics.push({ project: pi, full: src, thumb: thumb(src), n: n + 1, of: imgs.length }); });
+    });
+    list.innerHTML = pics.map(function (q) { return '<li>' + esc(projects[q.project].title) + ', picture ' + q.n + ' of ' + q.of + '</li>'; }).join('');
+    list.setAttribute('aria-label', 'Portfolio pictures');
+    if (!pics.length) return;
+    build();
+    if (shownProject < 0) setTitle(0);
+  }
+  if (window.whenContent) window.whenContent(start); else start();
+})();
