@@ -470,6 +470,10 @@
     var link = it.querySelector('.project-link'), lr = (link || it).getBoundingClientRect();
     var tb = lr.bottom + (link ? px(getComputedStyle(link).textUnderlineOffset) : 0);
     var above = Math.min.apply(null, rs.map(function (r) { return r.top; })) - tb;
+    if (rs.every(function (r) { return r.height < 1; })) {   // pills hidden (top menu does the job): the open section sits one gap under the title
+      if (Math.abs(above) >= .5) { root.style.setProperty('--hd-pill-gap', (px(cs.getPropertyValue('--hd-pill-gap')) - above).toFixed(1) + 'px'); placeSection(); }
+      return;
+    }
     var below = px(cs.getPropertyValue('--hd-kw-gap'));      // pills to the first line of the open section
     var even = (above + below) / 2;
     if (Math.abs(above - even) < .5) return;
@@ -491,6 +495,10 @@
     if (!pills) return;
     var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
     var y = pills.getBoundingClientRect().top + window.scrollY - hdr - 16;
+    if (pills.getBoundingClientRect().height < 1) {   // no pill row: the project title sits just under the header, with the section right below it
+      var tt = document.querySelector('.tunnel-title .tt-item:not(.is-out)');
+      if (tt) y = tt.getBoundingClientRect().top + window.scrollY - hdr - 16;
+    }
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }
   document.addEventListener('click', function (e) {

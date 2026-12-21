@@ -81,3 +81,8 @@ html.gl-on.mode-home #hoffman-footer { background-color: transparent; }
 
 /* laptops: the four section pills 50% bigger (21 Dec) */
 @media (min-width: 601px) { html.gl-on.mode-home { --hd-pill: clamp(24px, 2.1vw, 39px); } }
+
+/* draft (21 Dec): no pill row on the homepage. The top menu (and the phone menu) open About, Kind words and Contact.
+   The row stays in the page at zero height so the sections still know where to start. */
+html.gl-on.mode-home .home-secs .section-head, html.gl-on.mode-home .home-secs > .home-work-pill { height: 0; overflow: hidden; visibility: hidden; margin-top: 0; margin-bottom: 0; padding: 0; border: 0; }
+html.gl-on.mode-home .home-secs .section-head .sh, html.gl-on.mode-home .home-secs > .home-work-pill .sh { height: 0; padding: 0; border-width: 0; }
