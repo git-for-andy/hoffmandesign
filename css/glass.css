@@ -17,5 +17,6 @@
 
 /* with the glass ribbon, the word web sits in the open space above and to the right of the ribbon (laptops) */
 html.gl-on { --hd-web-left: 46vw; --hd-web-drop: 0px; --hd-web-h: clamp(220px, 44svh, 560px); --hd-overlap: calc(-0.68 * clamp(220px, 44svh, 560px)); }
-@media (min-width: 601px) { html.gl-on.mode-home .word-web { margin-left: var(--hd-web-left); transform: translateY(var(--hd-web-drop)); } }
+html.gl-on.mode-home .word-web { transform: translateY(var(--hd-web-drop)); }
+@media (min-width: 601px) { html.gl-on.mode-home .word-web { margin-left: var(--hd-web-left); } }
 @media (max-width: 600px) { html.gl-on { --hd-web-left: 0px; --hd-web-h: clamp(140px, 22svh, 190px); --hd-overlap: -28px; } }
