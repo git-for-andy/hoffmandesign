@@ -20,3 +20,8 @@ html.gl-on { --hd-web-left: 46vw; --hd-web-drop: 0px; --hd-web-h: clamp(220px, 4
 html.gl-on.mode-home .word-web { transform: translateY(var(--hd-web-drop)); }
 html.gl-on.mode-home .word-web { margin-left: var(--hd-web-left); width: var(--hd-web-w, auto); }   /* area: left edge, width (auto fills to the right margin), height */
 @media (max-width: 600px) { html.gl-on { --hd-web-left: var(--gl); --hd-web-h: clamp(140px, 22svh, 190px); --hd-overlap: -28px; } }
+
+/* project title block: left aligned, with its own across position (starts in line with the logo) */
+html.gl-on { --hd-tt-x: var(--hd-logo-x, var(--gl)); }
+html.gl-on .tunnel-title { left: var(--hd-tt-x); right: 0; }
+html.gl-on .tt-item { right: auto; align-items: flex-start; text-align: left; }
