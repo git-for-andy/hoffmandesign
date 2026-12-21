@@ -1,54 +1,43 @@
-/* Tunnel fold slider: every portfolio picture as a card riding a closed ellipse seen from inside.
-   Each card starts small and flat deep in the frame, grows and turns side-on as it travels toward the lens,
-   and finally leaves the stage.
-   As a card leaves, the track ahead of it stretches: the picture smears into horizontal streaks, picks up a
-   thin spectral fringe and bleeds a haze tinted with its own colour.
-   Drag, a sideways wheel/trackpad swipe or the arrow keys add momentum: the cards fold about their leading
-   edge like a door in the wind, and a critically damped spring lays them flat again as the track settles
-   back to its cruise. The project of the picture in the middle is named underneath, with View project.
+/* Tunnel fold slider, built from the code Andy supplied (Dec 2026): every portfolio picture as a card on a
+   curved track. The middle card stays flat; cards further out bend toward the lens, so the stage reads as the
+   inside of a tunnel. Cards get a soft haze, a light flare and a thin chromatic fringe with distance.
+   Drag, a sideways wheel/trackpad swipe or the arrow keys move it, with inertia, then it cruises again.
+   The project of the picture in the middle is named underneath, with View project.
    Accessibility: a list of the pictures for screen readers, a live region when you move it, a play/pause
-   button that appears on keyboard focus, reduced motion holds the track still, drawing pauses off screen
-   and in hidden tabs, and a browser without WebGL sees a still picture instead of a hole.
-   Needs js/vendor/three.min.js (r147). */
+   button that appears on keyboard focus, reduced motion holds the track still, and animation pauses off
+   screen and in hidden tabs. */
 (function () {
   'use strict';
   var root = document.getElementById('tunnel');
   if (!root) return;
 
-  /* ---------- settings (all in one place to tweak) */
-  var CFG = {
-    // the track: a closed ellipse seen from inside. The lens sits inside it near one end and looks down its length,
-    // so the far end is a curved wall of small, flat cards and the sides run past the lens, big and side-on.
-    round: 6,           // how square the oval is (2 = a plain ellipse): a broad far wall with about five cards facing the lens
-    a: 2.2,             // half-width of the oval
-    b: 5,               // half-depth of the oval
-    zc: -2.5,           // centre of the oval, in front of the lens (its near end is behind the lens)
-    fov: 41,            // camera lens (vertical) at the reference stage shape...
-    ref: 1.96,          // ...which is this wide for its height; other shapes keep the same sideways view
-    // phones: a narrower ring, so fewer, bigger pictures fill the strip
-    aPhone: 1.2, bPhone: 2.5, zcPhone: -1.75, fovPhone: 50, refPhone: 1.3,
-    card: 1,            // card height
-    asp: 0.75,          // card width for its height (portrait, like the reference)
-    grow: 0.4,          // cards stand this much taller by the time they reach the screen edge
-    gap: 0.04,          // card spacing: the gap between neighbours, as a share of a card
-    edge: 0,            // hard cut in from the screen edge (px); the soft fade is in the CSS
-    edgePhone: 0,
-    hazeColour: '#2D4BFF', // (unused: each card's haze takes its own colour)
-    cruise: 0.55,       // cards per second when left alone
-    drag: 1,            // how far a drag moves the track
-    wheelAxis: 'x',     // sideways wheel / trackpad only, so the page still scrolls normally
-    fold: 0.95,         // how strongly momentum turns into fold
-    foldMax: 1.2,       // the most a card folds about its leading edge (radians)
-    exitStretch: 0.35,  // how much the track ahead stretches as a card leaves
-    smear: 0.34,        // how long the streaks get
-    fringe: 0.014,      // spectral fringe width
-    haze: 0.8,          // haze strength
-    spring: 3.2         // spring stiffness (higher settles quicker)
+  /* ---------- settings: as supplied */
+  var config = {
+    gap: 1.06,
+    speed: 1,
+    fold: 1,
+    // tuned to Andy's mockup (Dec 2026): many small, tall cards in the middle that sweep out to huge cards at the edges
+    maxAngle: 85,       // how far the outer cards turn toward the lens (degrees)
+    bend: 0.8,          // how quickly the track bends from flat to side-on
+    depth: 8,           // perspective, in card widths
+    tall: 1.85,         // card height for its width
+    cut: 8.5,           // cards shown each side of the middle
+    flare: 0.5,
+    fringe: 1,
+    haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
+    autoplaySpeed: 0.23,
+    smoothing: 0.085,
+    friction: 0.94,
+    dragSensitivity: 1,
+    wheelSensitivity: 0.85
   };
-  try { (new URLSearchParams(location.search).get('tn') || '').split(',').forEach(function (kv) { var q = kv.split(':'); if (q[0] in CFG) CFG[q[0]] = isNaN(+q[1]) ? q[1] : +q[1]; }); } catch (e) {}   // live tuning: ?tn=card:1,a:3
-  var phone = window.innerWidth < 600;
-  if (phone) { CFG.a = CFG.aPhone; CFG.b = CFG.bPhone; CFG.zc = CFG.zcPhone; CFG.fov = CFG.fovPhone; CFG.ref = CFG.refPhone; CFG.edge = CFG.edgePhone; }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var playing = !reduce;
+
+  var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function modulo(v, n) { return ((v % n) + n) % n; }
+  function wrapDistance(v, n) { return modulo(v + n / 2, n) - n / 2; }
 
   /* ---------- pictures, in project order */
   var pics = [], projects = [];
@@ -60,6 +49,9 @@
   stage.setAttribute('role', 'region');
   stage.setAttribute('aria-roledescription', 'carousel');
   stage.setAttribute('aria-label', 'Portfolio pictures. Use the left and right arrow keys to move.');
+  var viewport = document.createElement('div'); viewport.className = 'tn-viewport'; viewport.setAttribute('aria-hidden', 'true');
+  var track = document.createElement('div'); track.className = 'tn-track';
+  viewport.appendChild(track); stage.appendChild(viewport);
   var list = document.createElement('ul'); list.className = 'tn-sr';
   var live = document.createElement('p'); live.className = 'tn-sr'; live.setAttribute('aria-live', 'polite');
   var playBtn = document.createElement('button'); playBtn.type = 'button'; playBtn.className = 'tn-play'; playBtn.textContent = 'Pause';
@@ -87,290 +79,200 @@
     if (announce) live.textContent = p.title;
   }
 
-  /* ---------- no WebGL: a still picture instead of a hole */
-  function still() {
-    root.classList.add('is-still');
-    var img = document.createElement('img');
-    img.className = 'tn-still'; img.alt = ''; img.decoding = 'async';
-    img.src = pics.length ? pics[0].full : '';
-    stage.appendChild(img);
-    setTitle(0);
-  }
-
-  function webglOK() {
-    try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
-    catch (e) { return false; }
-  }
-
-  /* ---------- shaders */
-  var VERT = [
-    'uniform float uStretch; uniform float uFold; uniform float uPivot; uniform float uGrow;',
-    'varying vec2 vUv;',
-    'void main(){',
-    '  vUv = uv;',
-    '  vec3 p = position;',                                   // unit square, -0.5..0.5
-    '  p.xy *= uGrow;',                                       // the haze is a little bigger than its card
-    '  p.x = (p.x + 0.5) * (1.0 + uStretch) - 0.5;',          // the track ahead stretches: the card reaches forward from its trailing edge
-    '  float px = uPivot > 0.0 ? 0.5 + uStretch : -0.5;',     // the leading edge: front when moving forward, back when moving back
-    '  float dx = p.x - px;',
-    '  float c = cos(uFold), s = sin(uFold);',
-    '  p = vec3(px + dx * c, p.y, p.z - dx * s);',            // fold about the leading edge, like a door
-    '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
-    '}'].join('\n');
-  var clipU = { value: null };   // set once three.js is ready
-  var FRAG_CARD = [
-    'uniform sampler2D map; uniform float uSmear; uniform float uFringe; uniform float uLoaded; uniform vec3 uTint; uniform float uStretch; uniform vec2 uClip;',
-    'varying vec2 vUv;',
-    'void main(){',
-    '  if (gl_FragCoord.x < uClip.x || gl_FragCoord.x > uClip.y) discard;',   // pictures stop a little in from the screen edge; their glow carries on past it
-    '  vec2 uv = vUv;',
-    '  vec3 col = vec3(0.0);',
-    '  for (int i = 0; i < 14; i++) {',                       // smear: average along the track, so detail turns into horizontal streaks
-    '    float t = float(i) / 13.0;',
-    '    float x = clamp(uv.x - t * uSmear, 0.002, 0.998);',
-    '    col.r += texture2D(map, vec2(clamp(x - uFringe, 0.002, 0.998), uv.y)).r;',
-    '    col.g += texture2D(map, vec2(x, uv.y)).g;',
-    '    col.b += texture2D(map, vec2(clamp(x + uFringe, 0.002, 0.998), uv.y)).b;',
-    '  }',
-    '  col /= 14.0;',
-    '  col = mix(uTint, col, uLoaded);',
-    '  gl_FragColor = vec4(col, 1.0);',
-    '}'].join('\n');
-  var FRAG_HAZE = [
-    'uniform vec3 uTint; uniform float uAlpha; uniform float uGrow;',
-    'varying vec2 vUv;',
-    'void main(){',
-    '  vec2 d = abs(vUv - 0.5) * 2.0 * uGrow;',                // 0 at the middle, 1 at the card edge, uGrow at the haze edge
-    '  vec2 q = max(d - 1.0, 0.0) / (uGrow - 1.0);',
-    '  float f = 1.0 - smoothstep(0.0, 1.0, length(q));',
-    '  gl_FragColor = vec4(uTint, f * f * uAlpha);',
-    '}'].join('\n');
-
   /* ---------- the slider */
+  var slides = [];
+  var current = 0, target = 0, velocity = 0;
+  var dragging = false, pointerId = null, lastX = 0, lastMoveTime = 0, downX = 0, moved = 0;
+  var lastFrameTime = 0, resumeAt = 0;
+  var width = 0, height = 0, cardWidth = 0, cardHeight = 0, spacing = 0, perspective = 0;
+
   function build() {
-    if (!window.THREE || !webglOK() || !pics.length) { still(); return; }
-    var T = window.THREE;
-    clipU.value = new T.Vector2(0, 1e5);
-    var renderer;
-    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); }
-    catch (e) { still(); return; }
-    renderer.setClearColor(0x000000, 0);
-    stage.appendChild(renderer.domElement);
-    renderer.domElement.setAttribute('aria-hidden', 'true');
+    pics.forEach(function (p, index) {
+      var el = document.createElement('div'); el.className = 'tn-slide';
+      var img = document.createElement('img'); img.alt = ''; img.draggable = false; img.decoding = 'async';
+      img.onerror = function () { this.onerror = null; this.src = p.full; };   // no small copy yet: use the full picture
+      var light = document.createElement('div'); light.className = 'tn-light';
+      var haze = document.createElement('div'); haze.className = 'tn-haze';
+      var fringe = document.createElement('div'); fringe.className = 'tn-fringe';
+      el.append(img, light, haze, fringe);
+      track.appendChild(el);
+      slides.push({ element: el, image: img, light: light, haze: haze, fringe: fringe, index: index, loaded: false, shown: true });
+    });
+    resize();
+    new ResizeObserver(resize).observe(stage);
+    render();
+    schedule();
+  }
 
-    var scene = new T.Scene();
-    var camera = new T.PerspectiveCamera(CFG.fov, 1, 0.05, 60);
-    var geo = new T.PlaneGeometry(1, 1, 24, 1);
-    var loader = {};            // picture index → { tex, tint, ready }
-    var blank = new T.DataTexture(new Uint8Array([224, 222, 230, 255]), 1, 1); blank.needsUpdate = true;
+  /* ---------- sizing */
+  function resize() {
+    width = stage.clientWidth; height = stage.clientHeight;
+    if (!width || !height) return;
+    var mobile = width < 600;
+    cardWidth = mobile ? Math.min(width * 0.12, height * 0.19) : Math.min(width * 0.06, height * 0.126);
+    cardHeight = cardWidth * config.tall;
+    spacing = cardWidth * config.gap;
+    perspective = cardWidth * config.depth;
+    viewport.style.perspective = perspective + 'px';
+    var rad = Math.round(cardWidth * 0.06) + 'px';
+    slides.forEach(function (s) { s.element.style.width = cardWidth + 'px'; s.element.style.height = cardHeight + 'px'; s.element.style.borderRadius = rad; });
+    // the title and section pills sit just under the middle cards
+    document.documentElement.style.setProperty('--tn-h', height + 'px');
+    document.documentElement.style.setProperty('--tn-ch', cardHeight + 'px');
+  }
 
-    function getTex(i) {
-      if (loader[i]) return loader[i];
-      var rec = loader[i] = { tex: blank, tint: new T.Color(0xe0dee6), ready: false };
-      var img = new Image(); img.decoding = 'async';
-      var tried = false;
-      img.onload = function () {
-        var cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
-        var g = cv.getContext('2d');
-        var iw = img.naturalWidth, ih = img.naturalHeight, sw = Math.min(iw, ih * 0.75), sh = sw / 0.75;   // portrait crop from the middle
-        g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, 384, 512);
-        var px = document.createElement('canvas'); px.width = px.height = 1;
-        var pg = px.getContext('2d'); pg.drawImage(cv, 0, 0, 1, 1);
-        var d = pg.getImageData(0, 0, 1, 1).data;
-        rec.tint.setRGB(d[0] / 255, d[1] / 255, d[2] / 255);
-        var tex = new T.CanvasTexture(cv);
-        tex.minFilter = T.LinearMipmapLinearFilter; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        rec.tex = tex; rec.ready = true;
-      };
-      img.onerror = function () { if (!tried) { tried = true; img.src = pics[i].full; } };   // no small copy yet: use the full picture
-      img.src = pics[i].thumb;
-      return rec;
+  /* ---------- 3D tunnel geometry */
+  function getTunnelTransform(distance) {
+    var sign = Math.sign(distance), abs = Math.abs(distance);
+    // the middle card stays mostly flat; outer cards bend toward the camera
+    var maxAngle = clamp(config.maxAngle * config.fold, 0, 88);
+    var angle = maxAngle * Math.tanh(abs * config.bend);
+    var rotationY = -sign * angle;
+    // integrate the curved path, so the panels all move along the same tunnel surface
+    var steps = 24, x = 0, z = 0, step = abs / steps;
+    for (var i = 0; i < steps; i++) {
+      var position = (i + 0.5) * step;
+      var localAngle = maxAngle * Math.tanh(position * config.bend) * Math.PI / 180;
+      x += Math.cos(localAngle) * step * spacing;
+      z += Math.sin(localAngle) * step * spacing;
     }
+    x *= sign;
+    z = Math.min(z, perspective * 0.8);   // stop short of the camera
+    return { x: x, z: z, rotationY: rotationY };
+  }
 
-    buildArc();
-    var SP = CFG.card * CFG.asp * (1 + CFG.gap), M = Math.ceil(arcT.L / SP) + 1;   // cards each side of the far middle, packed edge to edge
-    CFG.slots = 2 * M + 1;
-    var cards = [];
-    for (var k = 0; k < CFG.slots; k++) {
-      var cu = { uClip: clipU, map: { value: blank }, uSmear: { value: 0 }, uFringe: { value: 0 }, uLoaded: { value: 0 }, uTint: { value: new T.Color() },
-        uStretch: { value: 0 }, uFold: { value: 0 }, uPivot: { value: 1 }, uGrow: { value: 1 } };
-      var hu = { uTint: cu.uTint, uAlpha: { value: 0 }, uStretch: cu.uStretch, uFold: cu.uFold, uPivot: cu.uPivot, uGrow: { value: 1.55 } };
-      var card = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: cu, vertexShader: VERT, fragmentShader: FRAG_CARD, side: T.DoubleSide }));
-      var haze = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: hu, vertexShader: VERT, fragmentShader: FRAG_HAZE, transparent: true, depthWrite: false, side: T.DoubleSide }));
-      haze.renderOrder = 1;
-      haze.position.z = -0.002;
-      var grp = new T.Group(); grp.add(haze); grp.add(card);
-      grp.scale.set(CFG.card * CFG.asp, CFG.card, 1);
-      scene.add(grp);
-      cards.push({ grp: grp, card: card, cu: cu, hu: hu, pic: -1 });
-    }
-
-    /* ---------- motion: cruise + momentum, with a critically damped spring back to cruise */
-    var P = 0;                 // track position, in cards
-    var boost = 0, boostV = 0; // extra speed from drag / wheel / keys
-    var fold = 0, foldV = 0;   // the fold follows the momentum through its own spring
-    var playing = !reduce;
-    var dragging = false, lastX = 0, lastT = 0, dragVel = 0, downX = 0, moved = 0;
-
-    function size() {
-      var w = stage.clientWidth, h = stage.clientHeight;
-      if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h, false);
-      var pr = renderer.getPixelRatio(), gut = w < 600 ? CFG.edgePhone : CFG.edge;
-      clipU.value.set(gut * pr, (w - gut) * pr);
-      camera.aspect = w / h;
-      // phones: a tighter lens, zoomed in so the pictures read clearly (the near cards run off the sides)
-      var hf = Math.atan(Math.tan(CFG.fov * Math.PI / 360) * CFG.ref);   // half the sideways view, kept whatever the stage shape
-      camera.fov = Math.atan(Math.tan(hf) / camera.aspect) * 360 / Math.PI;
-      camera.updateProjectionMatrix();
-    }
-    var ro = new ResizeObserver(size); ro.observe(stage);
-
-    // the track: a plain ellipse, angle 0 at the far middle, PI/2 at the widest point, PI at the near end behind the lens
-    var arcT;
-    function pos(th, out) { var e = 2 / CFG.round, sn = Math.sin(th), cs = Math.cos(th); out[0] = CFG.a * (sn < 0 ? -1 : 1) * Math.pow(Math.abs(sn), e); out[1] = CFG.zc - CFG.b * (cs < 0 ? -1 : 1) * Math.pow(Math.abs(cs), e); return out; }
-    // equal spacing along the ellipse (not equal angles), so the cards sit edge to edge all the way round
-    function buildArc() {
-      var n = 2400, acc = [0], q = [0, 0], px = 0, pz = CFG.zc - CFG.b, L = 0;
-      for (var i = 1; i <= n; i++) { pos(Math.PI * i / n, q); L += Math.hypot(q[0] - px, q[1] - pz); acc.push(L); px = q[0]; pz = q[1]; }
-      arcT = { acc: acc, L: L, n: n };
-    }
-    function thetaAt(d) {                       // distance along the track from the far middle → angle
-      var acc = arcT.acc, lo = 0, hi = arcT.n;
-      while (hi - lo > 1) { var m = (lo + hi) >> 1; if (acc[m] < d) lo = m; else hi = m; }
-      var g = (d - acc[lo]) / Math.max(1e-6, acc[hi] - acc[lo]);
-      return Math.PI * (lo + g) / arcT.n;
-    }
-    var P0 = [0, 0], P1 = [0, 0], tanHalf = 1;
-    function place() {
-      var N = CFG.slots, fl = Math.floor(P), frac = P - fl;
-      var centreDist = 1e9, centrePic = 0;
-      var foldSign = fold >= 0 ? 1 : -1;
-      var swing = Math.max(-1, Math.min(1, fold / CFG.fold));   // -1..1: follows the momentum, a spring lays it flat again
-      var hx = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;   // screen half-width, per unit of depth
-      var speed = 1 + Math.min(2.5, Math.abs(boost) * 0.25);
-      for (var k = 0; k < N; k++) {
-        var c = cards[k], i = k - M;
-        var d = (i + frac) * SP;                // along the track from the far middle: negative on the left, positive on the right
-        var ad = Math.abs(d);
-        if (ad > arcT.L) { c.grp.visible = false; continue; }
-        // both side edges of the card sit on the track, so neighbours meet even where it bends
-        var hw = CFG.card * CFG.asp / 2;
-        var dA = d - hw, dB = d + hw;
-        pos((dA < 0 ? -1 : 1) * thetaAt(Math.min(arcT.L, Math.abs(dA))), P0);
-        pos((dB < 0 ? -1 : 1) * thetaAt(Math.min(arcT.L, Math.abs(dB))), P1);
-        var cx = (P0[0] + P1[0]) / 2, cz = (P0[1] + P1[1]) / 2;
-        if (cz > -0.15) { c.grp.visible = false; continue; }          // behind the lens: off the stage
-        c.grp.visible = true;
-        var tx = P1[0] - P0[0], tz = P1[1] - P0[1];                  // along the track
-        c.grp.position.set(cx, 0, cz);
-        c.grp.rotation.y = Math.atan2(-tz, tx);                       // each card lies on the wall: flat at the far end, side-on beside the lens
-        var sx = cx / (-cz) / hx;                               // where it sits across the screen, -1..1
-        var asx = Math.abs(sx);
-        c.grp.scale.y = CFG.card * (1 + CFG.grow * Math.min(1, asx) * Math.min(1, asx));   // grows as it nears the lens
-        // which picture this card carries: as the track steps, each card takes the picture of the one it replaces
-        var pic = ((fl - i) % pics.length + pics.length) % pics.length;
-        if (pic !== c.pic) { c.pic = pic; c.rec = getTex(pic); c.cu.uLoaded.value = c.rec.ready ? 1 : 0; if (c.rec.ready) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); } }
-        if (c.rec.ready && c.cu.map.value !== c.rec.tex) { c.cu.map.value = c.rec.tex; c.cu.uTint.value.copy(c.rec.tint); }
-        c.cu.uLoaded.value = Math.min(1, c.cu.uLoaded.value + (c.rec.ready ? 0.08 : 0));
-        if (!c.rec.ready) c.cu.uTint.value.copy(c.rec.tint);
-        // leaving the frame: the track ahead stretches, the picture smears into streaks with a fringe, and bleeds its own colour
-        var e = Math.pow(Math.max(0, Math.min(1.4, (asx - 0.72) / 0.28)), 2);
-        c.cu.uStretch.value = CFG.exitStretch * e * speed;
-        c.cu.uSmear.value = CFG.smear * Math.min(1, e) * speed;
-        c.cu.uFringe.value = CFG.fringe * Math.min(1, e) * speed;
-        c.hu.uAlpha.value = CFG.haze * Math.min(1, e) * 0.6 * Math.min(1.6, speed);
-        // momentum folds every card about its leading edge like a door in the wind; the side the cards come from folds most
-        var trail = Math.max(0, swing > 0 ? -sx : sx);
-        c.cu.uFold.value = foldSign * CFG.foldMax * Math.abs(swing) * (0.45 + 0.55 * Math.min(1, trail));
-        c.cu.uPivot.value = foldSign;
-        if (ad < centreDist) { centreDist = ad; centrePic = pic; }
+  /* ---------- render */
+  function render() {
+    var n = slides.length, centre = null, centreAbs = 1e9;
+    slides.forEach(function (s) {
+      var distance = wrapDistance(s.index - current, n);
+      var abs = Math.abs(distance);
+      if (abs < centreAbs) { centreAbs = abs; centre = s; }
+      if (abs > config.cut) {   // cards past the edges are hidden
+        if (s.shown) { s.element.style.display = 'none'; s.shown = false; }
+        return;
       }
-      return centrePic;
-    }
+      if (!s.shown) { s.element.style.display = 'block'; s.shown = true; }
+      if (!s.loaded) { s.loaded = true; s.image.src = pics[s.index].thumb; }   // load each picture when it first comes into view
+      var t = getTunnelTransform(distance);
+      var depth = clamp(abs / 3, 0, 1);
+      s.element.style.transform = 'translate(-50%, -50%) translate3d(' + t.x + 'px, 0px, ' + t.z + 'px) rotateY(' + t.rotationY + 'deg)';
+      s.element.style.opacity = clamp((config.cut - abs) / 0.75, 0, 1);
+      // haze
+      s.haze.style.opacity = clamp(Math.pow(depth, 1.7) * 0.34 * config.haze, 0, 1);
+      // flare
+      var flareAmount = depth * 0.28 * config.flare;
+      s.light.style.background = 'linear-gradient(' + (distance < 0 ? 'to left' : 'to right') + ', rgba(255,255,255,0), rgba(255,255,255,' + flareAmount + '))';
+      // chromatic fringe
+      var fa = depth * 2.5 * config.fringe, fo = depth * 0.2;
+      s.fringe.style.boxShadow = 'inset ' + fa + 'px 0 rgba(255,60,60,' + fo + '), inset ' + (-fa) + 'px 0 rgba(50,120,255,' + fo + ')';
+    });
+    if (centre) setTitle(pics[centre.index].project, false);
+  }
 
-    var visible = true, raf = 0, last = 0;
-    function frame(now) {
-      raf = 0;
-      if (!visible || document.hidden) return;
-      var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-      var k = CFG.spring * CFG.spring;
-      if (dragging) { boost += (dragVel - boost) * Math.min(1, dt * 18); boostV = 0; }
-      else { boostV += (-k * boost - 2 * CFG.spring * boostV) * dt; boost += boostV * dt; }
-      var target = CFG.fold * Math.tanh(boost / 6);
-      var fk = 14;
-      foldV += (-fk * fk * (fold - target) - 2 * fk * foldV) * dt; fold += foldV * dt;
-      P += ((playing ? CFG.cruise : 0) + boost) * dt;
-      var cp = place();
-      setTitle(pics[cp].project, false);
-      renderer.render(scene, camera);
-      schedule();
+  /* ---------- animation loop */
+  var visible = true, raf = 0;
+  function animate(time) {
+    raf = 0;
+    if (!visible || document.hidden) { lastFrameTime = 0; return; }
+    var dt = lastFrameTime ? Math.min((time - lastFrameTime) / 1000, 0.05) : 1 / 60;
+    lastFrameTime = time;
+    var frames = dt * 60;
+    if (!dragging) {
+      target += velocity * frames;   // inertia
+      velocity *= Math.pow(config.friction, frames);
+      if (Math.abs(velocity) < 0.00001) velocity = 0;
+      if (playing && time > resumeAt) target += config.autoplaySpeed * config.speed * dt;   // cruise
     }
-    function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
-    // drawing pauses off screen and in hidden tabs
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; last = 0; if (visible) schedule(); }, { rootMargin: '80px' }).observe(stage);
-    document.addEventListener('visibilitychange', function () { last = 0; if (!document.hidden) schedule(); });
-    size(); place(); renderer.render(scene, camera); schedule();
+    var smoothing = dragging ? 0.32 : config.smoothing;
+    current = lerp(current, target, 1 - Math.pow(1 - smoothing, frames));
+    if (Math.abs(current) > 10000) { var off = Math.trunc(current / slides.length) * slides.length; current -= off; target -= off; }
+    render();
+    // keep going while it moves; rest when it has settled and is paused
+    if (playing || dragging || Math.abs(target - current) > 0.0005 || velocity) schedule();
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(animate); }
+  // animation pauses off screen and in hidden tabs
+  new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) schedule(); }, { rootMargin: '80px' }).observe(stage);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(); });
 
-    /* ---------- drag, sideways wheel, arrow keys */
-    stage.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      dragging = true; lastX = downX = e.clientX; lastT = performance.now(); dragVel = 0; moved = 0;
-      stage.setPointerCapture(e.pointerId); stage.classList.add('is-drag'); schedule();
-    });
-    stage.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
-      var t = performance.now(), dx = e.clientX - lastX, dtm = Math.max(1, t - lastT) / 1000;
-      var cardsPer = dx / (stage.clientWidth / 14) * CFG.drag;   // a drag across the stage moves about 14 cards
-      P += cardsPer;
-      dragVel = dragVel * 0.6 + (cardsPer / dtm) * 0.4;
-      lastX = e.clientX; lastT = t; moved = Math.max(moved, Math.abs(e.clientX - downX));
-    });
-    function endDrag(e) {
-      if (!dragging) return;
-      dragging = false; stage.classList.remove('is-drag');
-      if (performance.now() - lastT > 90) dragVel = 0;
-      boost = dragVel; boostV = 0;
-      if (moved < 6 && e && e.type === 'pointerup') openAt(e);
-      if (moved > 6) live.textContent = projects[shownProject] ? projects[shownProject].title : '';
-    }
-    stage.addEventListener('pointerup', endDrag);
-    stage.addEventListener('pointercancel', endDrag);
-    stage.addEventListener('wheel', function (e) {
-      var d = CFG.wheelAxis === 'x' ? e.deltaX : e.deltaY;
-      if (CFG.wheelAxis === 'x' && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;   // up/down still scrolls the page
-      e.preventDefault();
-      boost += d * 0.06 * CFG.drag; schedule();
-    }, { passive: false });
-    stage.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      var dir = e.key === 'ArrowRight' ? 1 : -1;
-      if (reduce) { P = Math.round(P) + dir; } else { boost += dir * 7; }
-      schedule();
-      setTimeout(function () { if (projects[shownProject]) live.textContent = projects[shownProject].title; }, reduce ? 0 : 700);
-    });
-    playBtn.addEventListener('click', function () {
-      playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play';
-      playBtn.setAttribute('aria-pressed', String(!playing)); schedule();
-    });
-    if (reduce) { playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'true'); }
+  /* ---------- pointer dragging */
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    dragging = true; pointerId = e.pointerId; velocity = 0;
+    lastX = downX = e.clientX; lastMoveTime = performance.now(); moved = 0;
+    stage.classList.add('is-drag');
+    stage.setPointerCapture(e.pointerId);
+    schedule();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    var now = performance.now(), dx = e.clientX - lastX, dt = Math.max(now - lastMoveTime, 8);
+    var movement = -dx / spacing * config.dragSensitivity;
+    target += movement;
+    velocity = clamp(movement * (16.67 / dt), -0.18, 0.18);
+    lastX = e.clientX; lastMoveTime = now; moved = Math.max(moved, Math.abs(e.clientX - downX));
+  });
+  function endDrag(e) {
+    if (!dragging || e.pointerId !== pointerId) return;
+    dragging = false;
+    if (performance.now() - lastMoveTime > 80) velocity = 0;
+    if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
+    pointerId = null;
+    stage.classList.remove('is-drag');
+    resumeAt = performance.now() + 1200;
+    if (moved < 6 && e.type === 'pointerup') openAt(e.clientX, e.clientY);
+    else setTimeout(function () { if (projects[shownProject]) live.textContent = projects[shownProject].title; }, 700);
+    schedule();
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
 
-    // a tap on a card opens its project
-    var ray = new T.Raycaster(), v2 = new T.Vector2();
-    function openAt(e) {
-      var r = stage.getBoundingClientRect();
-      v2.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(v2, camera);
-      var hit = ray.intersectObjects(cards.map(function (c) { return c.card; }), false)[0];
-      if (!hit) return;
-      var c = cards.find(function (x) { return x.card === hit.object; });
-      var p = projects[pics[c.pic].project];
-      if (!p) return;
-      var a = document.createElement('a'); a.href = '/work/' + p.slug; a.hidden = true;
-      document.body.appendChild(a); a.click(); a.remove();
-    }
+  /* ---------- sideways wheel / trackpad (up and down still scroll the page) */
+  stage.addEventListener('wheel', function (e) {
+    var delta = e.deltaX;
+    if (e.shiftKey && !delta) delta = e.deltaY;
+    if (Math.abs(delta) < 0.1 || Math.abs(e.deltaX) < Math.abs(e.deltaY) && !e.shiftKey) return;
+    e.preventDefault();
+    if (e.deltaMode === 1) delta *= 16;
+    if (e.deltaMode === 2) delta *= width;
+    target += delta / spacing * config.wheelSensitivity;
+    velocity = 0;
+    resumeAt = performance.now() + 1000;
+    schedule();
+  }, { passive: false });
+
+  /* ---------- arrow keys, while the slider has focus */
+  stage.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    target = Math.round(target) + (e.key === 'ArrowRight' ? 1 : -1);
+    velocity = 0;
+    resumeAt = performance.now() + 1200;
+    schedule();
+    setTimeout(function () { if (projects[shownProject]) live.textContent = projects[shownProject].title; }, reduce ? 0 : 700);
+  });
+  playBtn.addEventListener('click', function () {
+    playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play';
+    playBtn.setAttribute('aria-pressed', String(!playing)); schedule();
+  });
+  if (reduce) { playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'true'); }
+
+  /* ---------- a tap on a card opens its project (the nearest-to-middle card under the finger) */
+  function openAt(x, y) {
+    var hit = null, best = 1e9, n = slides.length;
+    slides.forEach(function (s) {
+      if (!s.shown) return;
+      var r = s.element.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+      var d = Math.abs(wrapDistance(s.index - current, n));
+      if (d < best) { best = d; hit = s; }
+    });
+    if (!hit) return;
+    var p = projects[pics[hit.index].project];
+    if (!p) return;
+    var a = document.createElement('a'); a.href = '/work/' + p.slug; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
   }
 
   function start() {
@@ -381,6 +283,7 @@
     });
     list.innerHTML = pics.map(function (q) { return '<li>' + esc(projects[q.project].title) + ', picture ' + q.n + ' of ' + q.of + '</li>'; }).join('');
     list.setAttribute('aria-label', 'Portfolio pictures');
+    if (!pics.length) return;
     build();
     if (shownProject < 0) setTitle(0);
   }

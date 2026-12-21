@@ -4,36 +4,59 @@
 /* ---------- home ---------- */
 .mode-home .hero { min-height: 0; padding: var(--header-room) var(--gr) 0 var(--gl); }
 .mode-home .hero > * { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* headline kept for search engines and screen readers */
-.mode-home .word-web { position: relative; z-index: 0; left: auto; right: auto; top: auto; height: clamp(110px, 15svh, 190px); margin: clamp(4px, 1vw, 16px) var(--gr) 0 var(--gl); }
+.mode-home .word-web { position: relative; z-index: 2; left: auto; right: auto; top: auto; height: clamp(150px, 24svh, 300px); margin: 0 var(--gr) 0 var(--gl); }   /* the web floats over the space above the middle cards */
 .mode-home #work, .mode-home .section-note { display: none; }
 
-.tunnel-wrap { position: relative; }
+.tunnel-wrap { position: relative; z-index: 1; margin-top: calc(-0.42 * clamp(150px, 24svh, 300px)); }
 .mode-work .tunnel-wrap { display: none; }
-.tunnel { position: relative; width: min(100%, calc(50svh * 1.96), 1240px); aspect-ratio: 1.96; margin-inline: auto; }   /* the stage keeps the reference shape */
-.tn-stage canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4.5%, #000 95.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4.5%, #000 95.5%, transparent); }   /* soft fade at each side, like the reference */
-.tn-stage { position: absolute; inset: 0; outline: none; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-.tn-stage:active { cursor: grabbing; }
-.tn-stage canvas { display: block; width: 100% !important; height: 100% !important; }
-.tn-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tunnel { position: relative; height: clamp(420px, 68svh, 980px); }
+.tn-stage { position: absolute; inset: 0; overflow: hidden; outline: none; cursor: grab; user-select: none; touch-action: pan-y; isolation: isolate; -webkit-tap-highlight-color: transparent; }
+.tn-stage.is-drag { cursor: grabbing; }
+.tn-viewport { position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 50%; transform-style: preserve-3d; }
+.tn-track { position: absolute; inset: 0; transform-style: preserve-3d; }
+.tn-slide { position: absolute; top: 50%; left: 50%; overflow: hidden; background: #d9d9d9; transform-origin: center center; backface-visibility: hidden; will-change: transform, opacity; pointer-events: none; }
+.tn-slide img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.tn-light, .tn-haze, .tn-fringe { position: absolute; inset: 0; pointer-events: none; }
+.tn-light, .tn-fringe { mix-blend-mode: screen; }
+.tn-haze { background: var(--paper); }   /* fades distant cards into the page colour, in light and dark mode */
 .tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 .tn-play { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .tn-play:focus-visible { opacity: 1; pointer-events: auto; }
 
 /* the centre project's number, name and link: the old one fades down and out, the next fades in moving down */
-.tunnel-title { position: relative; height: clamp(92px, 7.4vw, 136px); margin-top: clamp(4px, .8vw, 14px); }
+.tunnel-title { --tt-h: clamp(64px, 5.4vw, 96px); position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--tn-h, 500px) / 2 + var(--tn-ch, 140px) / 2 + 14px); height: var(--tt-h); }   /* under the middle cards, over the stage */
 .tt-item { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
 .tt-item.is-in { opacity: 0; transform: translateY(-18px); transition: none; }
 .tt-item.is-out { opacity: 0; transform: translateY(18px); pointer-events: none; }
 .tt-num { font-size: var(--t-label); font-weight: 600; line-height: 1; }
-.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: clamp(26px, 3vw, 54px); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
+.tt-name { font-family: 'Hoffman Sans Squeezed', var(--font); font-weight: 500; text-transform: uppercase; letter-spacing: 0; font-size: clamp(24px, 2.3vw, 44px); line-height: .8; padding-top: .08em; color: inherit; text-decoration: none; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .tt-item { transition: opacity .2s; } .tt-item.is-in, .tt-item.is-out { transform: none; } }
 
 /* the section pills in one centred row; whichever opens shows full width underneath */
-.home-secs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(8px, 1vw, 16px); padding: clamp(8px, 1.4vw, 24px) var(--gr) clamp(40px, 6vw, 96px) var(--gl); }
+.home-secs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(8px, 1vw, 16px); padding: 0 var(--gr) clamp(40px, 6vw, 96px) var(--gl); }
+.mode-home .home-secs { position: relative; z-index: 2; margin-top: calc(var(--tn-ch, 140px) / 2 + 14px + clamp(64px, 5.4vw, 96px) + 12px - var(--tn-h, 500px) / 2); }   /* the pill row overlays the stage, just under the title */
+.mode-home .home-secs .sec-body { margin-top: max(0px, calc(var(--tn-h, 500px) / 2 - var(--tn-ch, 140px) / 2 - 14px - clamp(64px, 5.4vw, 96px) - 12px - 2.6em)); }   /* an open section starts below the slider, never over it */
+
+/* About, Kind words and Contact: centred, to match the homepage */
+.mode-home .about-body { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(28px, 3vw, 56px); }
+.mode-home .about blockquote { grid-column: 1; grid-row: 1; max-width: 22ch; text-align: center; text-wrap: balance; }
+.mode-home .about-photo { grid-column: 1; grid-row: 2; width: min(100%, 440px); margin-top: 0; }
+.mode-home .tm-a-stage { text-align: center; }
+.mode-home .tm-a-quote { margin-inline: auto; }
+.mode-home .tm-a-who { justify-content: center; }
+.mode-home .tm-a-stage { --tm-arw: clamp(52px, 4.4vw, 84px); --tm-bgap: clamp(12px, 1.2vw, 20px); --tm-mw: calc(var(--tm-mark-fs) * .362); --tm-g: clamp(14px, 1.6vw, 28px);
+  --tm-bw: calc(2 * var(--tm-arw) + 2 * var(--tm-bgap) + var(--t-label) * 3.6);
+  --tm-pair: calc(var(--tm-mw) + var(--tm-g) + var(--tm-bw)); }
+.mode-home .tm-a-mark { left: calc(50% - var(--tm-pair) / 2 - var(--tm-mark-fs) * .06); }   /* the quote mark and its arrows sit together, centred */
+.mode-home .tm-a-stage .tm-a-bar { left: calc(50% - var(--tm-pair) / 2 + var(--tm-mw) + var(--tm-g)); right: auto; width: max-content; }
+.mode-home .contact-lede { margin-inline: auto; text-align: center; text-wrap: balance; }
+.mode-home .contact-pricing { text-align: center; }
+.mode-home .contact-grid { margin-inline: auto; }
+
 .home-secs > section { display: contents; }
 .home-secs .section-head { order: 0; flex: 0 0 auto; }
 .home-secs .sec-body { order: 1; flex: 0 0 100%; min-width: 0; }
-.mode-home .home-secs .sh { font-size: clamp(17px, 1.75vw, 32px); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
+.mode-home .home-secs .sh { font-size: clamp(16px, 1.4vw, 26px); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
 .home-work-pill .sh-dot svg { transform: none; }   /* a link to another page: the arrow points across, not down */
 .mode-home .home-secs .sh-text { white-space: nowrap; }
 @media (max-width: 600px) {
@@ -50,10 +73,11 @@
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
 @media (max-width: 600px) {
-  .tunnel { width: 100%; aspect-ratio: auto; height: 300px; }   /* like Andy's phone recording: a 200px strip with a small gap at each screen edge */
-  .mode-home .word-web { margin-bottom: 0; }
-  .tunnel-title { margin-top: 14px; height: 92px; }   /* about the same gap under the pictures as the word web leaves above them */
-  .mode-home .word-web { height: clamp(120px, 20svh, 170px); }
+  .tunnel { height: 240px; }
+  .tunnel-wrap { margin-top: -28px; }
+  .tunnel-title { --tt-h: 66px; top: calc(var(--tn-h, 240px) / 2 + var(--tn-ch, 85px) / 2 + 6px); }
+  .mode-home .home-secs { margin-top: calc(var(--tn-ch, 85px) / 2 + 6px + 66px + 6px - var(--tn-h, 240px) / 2); }
+  .mode-home .word-web { height: clamp(140px, 22svh, 190px); }
   .mode-home .home-secs { gap: 8px 6px; padding-top: 4px; }
   .mode-home .home-secs .sh { font-size: 15px; gap: 8px; }
 }
