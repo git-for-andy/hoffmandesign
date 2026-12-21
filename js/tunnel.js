@@ -22,6 +22,8 @@
     depth: 8,           // perspective, in card widths
     tall: 1.85,         // card height for its width
     cardHpx: 0,         // card height in px instead (0 = width × tall); the width stays the same
+    cardWpx: 0,         // card width in px instead (0 = from the stage size)
+    size: 1,            // scales the cards, width and height together
     cut: 8.5,           // cards shown each side of the middle
     cwW: 0.06,          // card width as a share of the stage width...
     cwH: 0.126,         // ...or of its height, whichever is smaller
@@ -118,8 +120,9 @@
     if (!width || !height) return;
     var mobile = width < 600;
     K = Object.assign({}, config, mobile ? config.phone : {});
-    cardWidth = Math.min(width * K.cwW, height * K.cwH);
-    cardHeight = K.cardHpx > 0 ? K.cardHpx : cardWidth * K.tall;
+    var baseW = K.cardWpx > 0 ? K.cardWpx : Math.min(width * K.cwW, height * K.cwH);
+    cardWidth = baseW * K.size;
+    cardHeight = (K.cardHpx > 0 ? K.cardHpx : baseW * K.tall) * K.size;
     spacing = cardWidth * K.gap;
     perspective = cardWidth * K.depth;
     viewport.style.perspective = perspective + 'px';
@@ -291,7 +294,8 @@
     play: function () { playing = true; playBtn.textContent = 'Pause'; schedule(); },
     pause: function () { playing = false; playBtn.textContent = 'Play'; },
     isPlaying: function () { return playing; },
-    autoCardHeight: function () { return cardWidth * K.tall; }
+    autoCardHeight: function () { return cardWidth / K.size * K.tall; },
+    autoCardWidth: function () { return Math.min(width * K.cwW, height * K.cwH); }
   };
 
   function start() {
