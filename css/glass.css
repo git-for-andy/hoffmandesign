@@ -42,7 +42,7 @@ html.gl-on .tunnel-wrap { overflow-x: clip; overflow-y: visible; }
 
 /* the four pills always sit on one line: on narrow phones the text shrinks just enough to fit (the row also holds the open sections, so it must still wrap) */
 @media (max-width: 600px) {
-  html.gl-on.mode-home .home-secs .sh { font-size: min(var(--hd-pill), calc((100vw - 40px) / 24)); }
+  html.gl-on.mode-home .home-secs .sh { font-size: var(--hd-pill-fit, min(var(--hd-pill), calc((100vw - 40px) / 24))); }   /* --hd-pill-fit (glass.js): the row runs exactly from the logo's left edge to the same distance from the right */
 }
 /* the word web's area never runs past the right edge of the screen (on phones narrower than the one it was tuned on) */
 html.gl-on.mode-home .word-web { max-width: calc(100vw - var(--hd-web-left) - 8px); }

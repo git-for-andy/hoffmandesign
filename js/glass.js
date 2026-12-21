@@ -400,6 +400,24 @@
     });
   }
   window.addEventListener('resize', placeSection);
+  // phones: size the four pills so the row spans from the logo's left edge to the same margin on the right
+  function fitPills() {
+    var root = document.documentElement, logo = document.querySelector('.site-header .brand');
+    root.style.removeProperty('--hd-pill-fit');
+    if (!isHome() || innerWidth > 600 || !logo) return;
+    for (var i = 0; i < 3; i++) {
+      var rs = [].slice.call(document.querySelectorAll('.home-secs .sh')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width; });
+      if (!rs.length) return;
+      var w = Math.max.apply(null, rs.map(function (r) { return r.right; })) - Math.min.apply(null, rs.map(function (r) { return r.left; }));
+      var fs = parseFloat(getComputedStyle(document.querySelector('.home-secs .sh')).fontSize);
+      var want = innerWidth - 2 * logo.getBoundingClientRect().left;
+      if (Math.abs(w - want) < .5) break;
+      root.style.setProperty('--hd-pill-fit', (fs * want / w).toFixed(3) + 'px');
+    }
+    placeSection();
+  }
+  window.addEventListener('resize', fitPills);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitPills);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(placeSection);
   // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
   function goTo(id, smooth) {
