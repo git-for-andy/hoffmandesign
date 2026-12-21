@@ -2,7 +2,7 @@
    "HOFFMAN DESIGN + HOFFMAN DESIGN + …", in Hoffman Sans Semi Squeezed Bold.
 
    It is drawn on one canvas fixed over the page (it never catches clicks). The text sits on a
-   rounded rectangle just inside the screen edge. On phones the corners follow the circle in the
+   rounded rectangle just inside the screen edge. The corners follow the circle in the
    logo: each corner is a quarter circle with the same centre as the logo's circle, so the text
    wraps round the H at top left and the other three corners match it.
 
@@ -63,7 +63,7 @@
     }
   }
 
-  // Phones: each corner is concentric with the logo's circle (centre = the circle's centre),
+  // Each corner is concentric with the logo's circle (centre = the circle's centre),
   // measured when the logo changes size, so it follows the logo as it shrinks on scroll.
   var logo = document.querySelector('.site-header hoffman-logo'), lastR = 0;
   function logoRadius(d) {
@@ -78,7 +78,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     var fs = phone() ? 9 : 11;                  // tiny text
     var d = phone() ? 7 : 9;                    // distance of the text's centre line from the edge
-    var r = phone() ? logoRadius(d) : 22;       // desktop corners: slightly rounded
+    var r = logoRadius(d);                      // every size: corners share the logo circle's centre
     lastR = r;
     r = Math.min(r, (W - 2 * d) / 2, (H - 2 * d) / 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -221,8 +221,8 @@
   }
 
   function follow() {
-    if (!phone() || !built) return;
-    if (Math.abs(logoRadius(7) - lastR) > 0.05) build();
+    if (!built) return;
+    if (Math.abs(logoRadius(phone() ? 7 : 9) - lastR) > 0.05) build();
   }
 
   /* Chrome on iPhone can leave a canvas made during the first load soft, even at the right size (a reload
