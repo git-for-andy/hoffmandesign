@@ -21,6 +21,7 @@
     bend: 0.8,          // how quickly the track bends from flat to side-on
     depth: 8,           // perspective, in card widths
     tall: 1.85,         // card height for its width
+    cardHpx: 0,         // card height in px instead (0 = width × tall); the width stays the same
     cut: 8.5,           // cards shown each side of the middle
     cwW: 0.06,          // card width as a share of the stage width...
     cwH: 0.126,         // ...or of its height, whichever is smaller
@@ -81,6 +82,7 @@
       '<a class="tt-name" href="/work/' + esc(p.slug) + '">' + esc(p.title) + '</a>' +
       '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>';
     titleBox.appendChild(it);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', it.offsetHeight + 'px'); }).observe(it);
     requestAnimationFrame(function () { requestAnimationFrame(function () { it.classList.remove('is-in'); }); });
     if (announce) live.textContent = p.title;
   }
@@ -117,7 +119,7 @@
     var mobile = width < 600;
     K = Object.assign({}, config, mobile ? config.phone : {});
     cardWidth = Math.min(width * K.cwW, height * K.cwH);
-    cardHeight = cardWidth * K.tall;
+    cardHeight = K.cardHpx > 0 ? K.cardHpx : cardWidth * K.tall;
     spacing = cardWidth * K.gap;
     perspective = cardWidth * K.depth;
     viewport.style.perspective = perspective + 'px';
@@ -288,7 +290,8 @@
     refresh: function () { resize(); render(); schedule(); },
     play: function () { playing = true; playBtn.textContent = 'Pause'; schedule(); },
     pause: function () { playing = false; playBtn.textContent = 'Play'; },
-    isPlaying: function () { return playing; }
+    isPlaying: function () { return playing; },
+    autoCardHeight: function () { return cardWidth * K.tall; }
   };
 
   function start() {
