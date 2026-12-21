@@ -242,7 +242,17 @@
         return;
       }
       show(s.el);
-      if (!s.src) { s.src = pics[s.index].thumb; s.base.src = s.src; }
+      if (!s.src) {
+        var pic = pics[s.index]; s.src = pic.thumb;
+        // a newly uploaded photo has no small ribbon copy yet: fall back to the full photo instead of an empty card
+        s.base.onerror = function () {
+          if (s.src === pic.full) return;
+          s.src = pic.full; s.base.src = pic.full;
+          if (s.ch) [].forEach.call(s.el.querySelectorAll('.gl-ch'), function (im) { im.src = pic.full; });
+          s.ghosts.forEach(function (g) { g.base.src = pic.full; });
+        };
+        s.base.src = s.src;
+      }
       s.el.style.transform = css(t);
       // glass: nothing in the middle, building toward each end
       var g = clamp((ad - K.glassFrom) / Math.max(0.1, K.glassRange), 0, 1);
