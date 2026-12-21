@@ -363,4 +363,62 @@
     if (shownProject < 0) setTitle(0);
   }
   if (window.whenContent) window.whenContent(start); else start();
+
+  /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot under the pills */
+  var SECS = ['about', 'kind-words', 'contact'], quiet = false;
+  var isHome = function () { return document.documentElement.classList.contains('mode-home'); };
+  var secEl = function (id) { return document.getElementById(id); };
+  var isOpen = function (id) { var s = secEl(id); return !!s && s.classList.contains('is-open'); };
+  var toggle = function (id) { var b = secEl(id) && secEl(id).querySelector('.sh'); if (b) { quiet = true; b.click(); quiet = false; } };
+  // the section being swapped out closes instantly, so the new one opens in place without the page jumping
+  var closeNow = function (id) {
+    var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.transition = 'none';
+    toggle(id);
+    if (b) { void b.offsetHeight; b.style.transition = ''; }
+  };
+  function showOnly(id) { SECS.forEach(function (o) { if (o !== id && isOpen(o)) closeNow(o); }); if (!isOpen(id)) toggle(id); }
+  // a pill that opens its section closes the other two
+  document.addEventListener('click', function (e) {
+    if (quiet || !isHome()) return;
+    var b = e.target.closest('.home-secs section .sh'), s = b && b.closest('section');
+    if (!s || SECS.indexOf(s.id) < 0 || !s.classList.contains('is-open')) return;
+    SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
+    place();
+  });
+  // About and Contact start exactly as far under the pills as Kind words does
+  function place() {
+    var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
+    if (!heads.length) return;
+    var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; }));
+    var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0;
+    ['about', 'contact'].forEach(function (id) {
+      var body = document.getElementById(id + '-body'); if (!body) return;
+      body.style.setProperty('--hd-sec-fix', '0px');
+      if (!isOpen(id)) return;
+      var fix = pb + gap - body.getBoundingClientRect().top;
+      body.style.setProperty('--hd-sec-fix', fix.toFixed(1) + 'px');
+    });
+  }
+  window.addEventListener('resize', place);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(place);
+  // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
+  function goTo(id, smooth) {
+    showOnly(id); place();
+    var pills = document.querySelector('.home-secs .section-head');
+    if (!pills) return;
+    var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
+    var y = pills.getBoundingClientRect().top + window.scrollY - hdr - 16;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  }
+  document.addEventListener('click', function (e) {
+    if (!isHome() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var a = e.target.closest('a[href^="#"]'), id = a && a.getAttribute('href').slice(1);
+    var view = document.getElementById('project-view');
+    if (!id || SECS.indexOf(id) < 0 || (view && !view.hidden)) return;
+    e.preventDefault();
+    setTimeout(function () { try { history.replaceState(null, '', '#' + id); } catch (err) {} goTo(id, true); }, 0);
+  }, true);
+  var startHash = (location.hash || '').slice(1);
+  if (SECS.indexOf(startHash) > -1) (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { goTo(startHash, false); }, 300); });
+
 })();

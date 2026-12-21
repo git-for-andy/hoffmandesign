@@ -202,6 +202,8 @@
       n.y = Math.min(H - n.h / 2, Math.max(n.h / 2, spline(a[k][1], b[k][1], c[k][1], d[k][1], t)));
     });
     separate();
+    // keep every pill wholly inside the web's area, after the pills have been pushed apart
+    nodes.forEach(n => { n.x = Math.min(W - n.w / 2 - 2, Math.max(n.w / 2 + 2, n.x)); n.y = Math.min(H - n.h / 2 - 2, Math.max(n.h / 2 + 2, n.y)); });
     render();
     rafId = requestAnimationFrame(frame);
   }

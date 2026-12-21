@@ -46,3 +46,25 @@ html.gl-on .tunnel-wrap { overflow-x: clip; overflow-y: visible; }
 }
 /* the word web's area never runs past the right edge of the screen (on phones narrower than the one it was tuned on) */
 html.gl-on.mode-home .word-web { max-width: calc(100vw - var(--hd-web-left) - 8px); }
+
+/* About and Contact open in the same spot as Kind words, at the same size and lined up with the logo.
+   (--hd-sec-fix is set by glass.js so the section starts exactly --hd-kw-gap under the pills) */
+html.gl-on.mode-home .home-secs #about-body, html.gl-on.mode-home .home-secs #contact-body {
+  margin-top: calc(var(--hd-kw-gap) + var(--hd-sec-fix, 0px)); margin-left: calc(var(--hd-logo-x) - var(--hd-secs-pl)); margin-right: calc(var(--hd-logo-x) - var(--hd-secs-pl));
+  padding-bottom: var(--hd-kw-after); flex-basis: calc(100% - 2 * (var(--hd-logo-x) - var(--hd-secs-pl))); }
+html.gl-on.mode-home #about-body .sec-inner, html.gl-on.mode-home #contact-body .sec-inner { zoom: var(--hd-kw-scale); }
+html.gl-on.mode-home #about-body .about-body, html.gl-on.mode-home #contact-body .contact-lede { margin-top: 0; padding-top: 0; }
+
+/* About and Contact open in the same spot as Kind words, with text the same size as the Kind words quotes */
+html.gl-on.mode-home #about-body .about-body { align-items: start; }
+html.gl-on.mode-home #about-body blockquote, html.gl-on.mode-home #contact-body .contact-lede { max-width: 30ch; font-size: clamp(28px, 3.3vw, 68px); font-weight: 500; line-height: 1.02; letter-spacing: -.035em; }
+html.gl-on.mode-home #about-body blockquote { grid-column: 1 / span 7; }
+html.gl-on.mode-home #about-body .about-photo { grid-column: 9 / -1; margin-top: 0; }
+@media (max-width: 600px) {
+  html.gl-on.mode-home #about-body blockquote { grid-column: 1 / -1; }
+  html.gl-on.mode-home #about-body .about-photo { grid-row: 2; grid-column: 4 / -1; margin-top: 28px; }
+}
+/* closed sections take no space, so whichever one is open starts the same distance under the pills */
+html.gl-on.mode-home .home-secs section:not(.is-open) > #kind-body, html.gl-on.mode-home .home-secs section:not(.is-open) > #about-body, html.gl-on.mode-home .home-secs section:not(.is-open) > #contact-body { margin-top: 0; padding-bottom: 0; }
+/* the text's cap height starts exactly at the top of its box, so the gap above it matches Kind words */
+html.gl-on.mode-home #about-body blockquote, html.gl-on.mode-home #contact-body .contact-lede { text-box: trim-start cap alphabetic; }
