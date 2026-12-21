@@ -68,3 +68,8 @@ html.gl-on.mode-home #about-body .about-photo { grid-column: 9 / -1; margin-top:
 html.gl-on.mode-home .home-secs section:not(.is-open) > #kind-body, html.gl-on.mode-home .home-secs section:not(.is-open) > #about-body, html.gl-on.mode-home .home-secs section:not(.is-open) > #contact-body { margin-top: 0; padding-bottom: 0; }
 /* the text's cap height starts exactly at the top of its box, so the gap above it matches Kind words */
 html.gl-on.mode-home #about-body blockquote, html.gl-on.mode-home #contact-body .contact-lede { text-box: trim-start cap alphabetic; }
+/* laptops: the pill row keeps its sizes and spacing but starts at the project title block's left edge */
+@media (min-width: 601px) {
+  html.gl-on.mode-home .home-secs { justify-content: flex-start; }
+  html.gl-on.mode-home .home-secs > .home-work-pill { margin-left: calc(var(--hd-tt-x) - var(--hd-secs-pl)); }
+}
