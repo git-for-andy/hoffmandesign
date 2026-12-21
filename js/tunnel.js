@@ -24,7 +24,7 @@
     cardHpx: 0,         // card height in px instead (0 = width × tall); the width stays the same
     cardWpx: 0,         // card width in px instead (0 = from the stage size)
     size: 1,            // scales the cards, width and height together
-    cut: 8.5,           // cards shown each side of the middle
+    cut: 14,            // safety limit: cards each side ever drawn (they hide once off screen)
     cwW: 0.06,          // card width as a share of the stage width...
     cwH: 0.126,         // ...or of its height, whichever is smaller
     radius: 0.06,       // corner rounding, as a share of the card width
@@ -32,6 +32,8 @@
     phone: { cwW: 0.12, cwH: 0.19 },
     flare: 0.5,
     fringe: 1,
+    blur: 6,            // added: blur on the outer cards (px at the very edge), like the reference
+    blurFrom: 4,        // how many cards out from the middle the blur starts
     haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
     autoplaySpeed: 0.23,
     smoothing: 0.085,
@@ -149,8 +151,18 @@
       z += Math.sin(localAngle) * step * spacing;
     }
     x *= sign;
-    z = Math.min(z, perspective * 0.8);   // stop short of the camera
     return { x: x, z: z, rotationY: rotationY };
+  }
+
+  /* is every part of the card outside the screen (or behind the camera)? */
+  function offScreen(t) {
+    var phi = t.rotationY * Math.PI / 180, half = cardWidth / 2, lim = width / 2 + 2, near = 1e9;
+    for (var u = -half; u <= half + 0.01; u += half / 4) {
+      var px = t.x + u * Math.cos(phi), pz = t.z - u * Math.sin(phi);
+      if (pz >= perspective - 1) continue;          // this part has passed the lens
+      near = Math.min(near, Math.abs(px * perspective / (perspective - pz)));
+    }
+    return near > lim;
   }
 
   /* ---------- render */
@@ -160,16 +172,19 @@
       var distance = wrapDistance(s.index - current, n);
       var abs = Math.abs(distance);
       if (abs < centreAbs) { centreAbs = abs; centre = s; }
-      if (abs > K.cut) {   // cards past the edges are hidden
+      // cards keep travelling along the curve; a card is hidden only once it has fully left the screen
+      var t = abs <= K.cut ? getTunnelTransform(distance) : null;
+      if (!t || offScreen(t)) {
         if (s.shown) { s.element.style.display = 'none'; s.shown = false; }
         return;
       }
       if (!s.shown) { s.element.style.display = 'block'; s.shown = true; }
       if (!s.loaded) { s.loaded = true; s.image.src = pics[s.index].thumb; }   // load each picture when it first comes into view
-      var t = getTunnelTransform(distance);
       var depth = clamp(abs / 3, 0, 1);
       s.element.style.transform = 'translate(-50%, -50%) translate3d(' + t.x + 'px, 0px, ' + t.z + 'px) rotateY(' + t.rotationY + 'deg)';
-      s.element.style.opacity = clamp((K.cut - abs) / 0.75, 0, 1);
+      // blur: none in the middle, building up toward the outer edges
+      var bf = K.blur > 0 ? clamp((abs - K.blurFrom) / 3, 0, 1) : 0;
+      s.element.style.filter = bf > 0.01 ? 'blur(' + (K.blur * bf * bf).toFixed(2) + 'px)' : 'none';
       // haze
       s.haze.style.opacity = clamp(Math.pow(depth, 1.7) * 0.34 * K.haze, 0, 1);
       // flare
