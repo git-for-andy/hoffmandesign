@@ -25,3 +25,13 @@ html.gl-on.mode-home .word-web { margin-left: var(--hd-web-left); width: var(--h
 html.gl-on { --hd-tt-x: var(--hd-logo-x, var(--gl)); }
 html.gl-on .tunnel-title { left: var(--hd-tt-x); right: 0; }
 html.gl-on .tt-item { right: auto; align-items: flex-start; text-align: left; }
+
+/* Andy's tuned layout (21 Dec, from the tuner: laptop at 1280 × 800, phone at 390 × 844) */
+@media (min-width: 601px) {
+  html.gl-on { --hd-web-left: 704px; --hd-web-w: 534px; --hd-web-drop: -17px; --hd-web-h: 450px; --hd-overlap: -582px; --hd-stage-h: 933px;
+    --hd-title-gap: 97px; --hd-tt-x: 388px; --hd-pill-gap: 97px; --hd-kw-gap: 66px; --hd-kw-after: 0px; }
+}
+@media (max-width: 600px) {
+  html.gl-on { --hd-web-left: 108px; --hd-web-w: 253px; --hd-web-drop: 0px; --hd-web-h: 216px; --hd-overlap: -81px; --hd-stage-h: 320px;
+    --hd-title-gap: 125px; --hd-tt-x: 43px; --hd-pill-gap: 120px; --hd-kw-gap: 39px; --hd-kw-after: 0px; }
+}

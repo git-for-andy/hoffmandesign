@@ -15,9 +15,9 @@
     cwW: 0.13,          // card width as a share of the stage width...
     cwH: 0.3,           // ...or of its height, whichever is smaller
     tall: 1.25,         // card height for its width (portrait, like the recording)
-    cardWpx: 0,         // card width in px instead (0 = from the stage size)
-    cardHpx: 0,         // card height in px instead (0 = width x tall)
-    size: 1,            // scales the cards, width and height together
+    cardWpx: 149,         // card width in px instead (0 = from the stage size)
+    cardHpx: 156,         // card height in px instead (0 = width x tall)
+    size: 1.18,            // scales the cards, width and height together
     radius: 0,          // corner rounding, as a share of the card width
     gap: 0.92,          // card spacing along the ribbon (1 = touching)
     pathAngle: 32,      // slope of the ribbon, degrees below level (bottom right to top left)
@@ -31,23 +31,23 @@
     cut: 12,            // safety limit: cards each side ever drawn (they hide once off screen)
     // glass exit
     glassFrom: 1.6,     // cards out from the middle where the glass effect starts
-    glassRange: 1.6,    // cards over which it builds to full strength
+    glassRange: 0.8,    // cards over which it builds to full strength
     chroma: 1,          // colour split
-    ghosts: 4,          // ghost copies trailing each leaving card (0 to 6)
+    ghosts: 3,          // ghost copies trailing each leaving card (0 to 6)
     ghostStep: 0.08,    // spacing of the ghost copies, in cards
     ghostAlpha: 0.45,   // how strong the ghost copies are
     blur: 3,            // softening at full strength, px
     flare: 0.4,         // light sheen at full strength
     titleScale: 1,
     // motion
-    autoplaySpeed: 0.3,
+    autoplaySpeed: 0.44,
     speed: 1,
     smoothing: 0.085,
     friction: 0.94,
     dragSensitivity: 1,
     wheelSensitivity: 0.85,
     // phones: any setting here replaces the one above when the stage is under 600px wide
-    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3 }
+    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.3 }
   };
   var K = config;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
