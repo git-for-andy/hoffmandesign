@@ -61,21 +61,6 @@
 .mode-home .home-secs { position: relative; z-index: 2; gap: var(--hd-pill-space); margin-top: calc(var(--tn-ch, 140px) / 2 + var(--hd-title-gap) + var(--hd-tt-h) + var(--hd-pill-gap) - var(--tn-h, 500px) / 2); }   /* the pill row overlays the stage, just under the title */
 .mode-home .home-secs .sec-body { margin-top: max(0px, calc(var(--tn-h, 500px) / 2 - var(--tn-ch, 140px) / 2 - var(--hd-title-gap) - var(--hd-tt-h) - var(--hd-pill-gap) - 2.6em)); }   /* an open section starts below the slider, never over it */
 
-/* About, Kind words and Contact: centred, to match the homepage */
-.mode-home .about-body { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(28px, 3vw, 56px); }
-.mode-home .about blockquote { grid-column: 1; grid-row: 1; max-width: 22ch; text-align: center; text-wrap: balance; }
-.mode-home .about-photo { grid-column: 1; grid-row: 2; width: min(100%, 440px); margin-top: 0; }
-.mode-home .tm-a-stage { text-align: center; }
-.mode-home .tm-a-quote { margin-inline: auto; }
-.mode-home .tm-a-who { justify-content: center; }
-.mode-home .tm-a-stage { --tm-arw: clamp(52px, 4.4vw, 84px); --tm-bgap: clamp(12px, 1.2vw, 20px); --tm-mw: calc(var(--tm-mark-fs) * .362); --tm-g: clamp(14px, 1.6vw, 28px);
-  --tm-bw: calc(2 * var(--tm-arw) + 2 * var(--tm-bgap) + var(--t-label) * 3.6);
-  --tm-pair: calc(var(--tm-mw) + var(--tm-g) + var(--tm-bw)); }
-.mode-home .tm-a-mark { left: calc(50% - var(--tm-pair) / 2 - var(--tm-mark-fs) * .06); }   /* the quote mark and its arrows sit together, centred */
-.mode-home .tm-a-stage .tm-a-bar { left: calc(50% - var(--tm-pair) / 2 + var(--tm-mw) + var(--tm-g)); right: auto; width: max-content; }
-.mode-home .contact-lede { margin-inline: auto; text-align: center; text-wrap: balance; }
-.mode-home .contact-pricing { text-align: center; }
-.mode-home .contact-grid { margin-inline: auto; }
 
 .home-secs > section { display: contents; }
 .home-secs .section-head { order: 0; flex: 0 0 auto; }
