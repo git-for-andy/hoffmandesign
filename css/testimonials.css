@@ -174,4 +174,4 @@
 @media (max-width: 760px) { .tm-a-stage { --tm-mark-fs: 150px; --tm-mark-top-n: -.38; } }
 
 /* a little more air between the quote mark and the first line of the quote (21 Dec) */
-.tm-a-stage { padding-top: calc(clamp(78px, 8.6vw, 180px) + var(--tm-mark-fs) * .09); }
+@media (min-width: 761px) { .tm-a-stage { padding-top: calc(clamp(78px, 8.6vw, 180px) + var(--tm-mark-fs) * .09); } }   /* laptops only: phones already have room */
