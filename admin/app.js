@@ -317,7 +317,7 @@
     return '<header class="sticky top-0 z-30 bg-neutral text-neutral-content safe-top"><div class="navbar min-h-0 h-16 gutter max-w-5xl mx-auto gap-3">' +
       '<div class="flex-1 min-w-0">' + left + '</div>' +
       '<div role="tablist" class="tabs tabs-boxed bg-white/10 p-1 hidden md:flex">' + tabs + '</div>' +
-      '<div class="flex-1 flex justify-end items-center gap-2"><button class="btn btn-primary btn-sm h-10 min-h-0 px-5 gap-2" data-act="publish"' + (n ? '' : ' disabled') + '>Publish' + (n ? '<span class="badge badge-sm bg-white text-primary border-0 font-bold">' + n + '</span>' : '') + '</button>' + menu + '</div></div></header>';
+      '<div class="flex-1 flex justify-end items-center gap-2"><button class="btn btn-primary btn-sm h-10 min-h-0 px-5 gap-2" data-act="publish"' + (n ? '' : ' disabled') + '>Update' + (n ? '<span class="badge badge-sm bg-white text-primary border-0 font-bold">' + n + '</span>' : '') + '</button>' + menu + '</div></div></header>';
   }
 
   function bottomNav() {
@@ -554,29 +554,29 @@
       openModal('<h3 class="text-xl font-bold">A few things to fix first</h3><ul class="mt-4 flex flex-col gap-2">' + bad.map((b) => '<li class="alert alert-error py-2.5 px-4 text-sm">' + esc(b) + '</li>').join('') + '</ul><div class="modal-action"><button class="btn btn-primary" data-act="close-modal">OK</button></div>');
       return;
     }
-    openModal('<h3 class="text-xl font-bold">Publish ' + plural(list.length, 'change') + '?</h3><p class="text-[15px] text-base-content/65 mt-1">Your website updates in about a minute.</p>' +
+    openModal('<h3 class="text-xl font-bold">Update ' + plural(list.length, 'change') + '?</h3><p class="text-[15px] text-base-content/65 mt-1">Your website updates in about a minute.</p>' +
       '<ul class="mt-4 flex flex-col gap-1.5">' + list.map((c) => '<li class="flex gap-2.5 items-start text-[15px]"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span><span>' + esc(c) + '</span></li>').join('') + '</ul>' +
-      '<div class="modal-action flex-wrap gap-2 justify-between"><button class="btn btn-ghost text-error" data-act="discard">Discard all</button><div class="flex gap-2"><button class="btn btn-ghost" data-act="close-modal">Keep editing</button><button class="btn btn-primary px-6" data-act="do-publish">Publish</button></div></div>');
+      '<div class="modal-action flex-wrap gap-2 justify-between"><button class="btn btn-ghost text-error" data-act="discard">Discard all</button><div class="flex gap-2"><button class="btn btn-ghost" data-act="close-modal">Keep editing</button><button class="btn btn-primary px-6" data-act="do-publish">Update</button></div></div>');
   }
   async function doPublish() {
     const list = changes();
     busy = true;
-    modalBox.innerHTML = '<div class="flex flex-col items-center text-center py-6 gap-4"><span class="loading loading-spinner loading-lg text-primary"></span><p class="font-semibold">Publishing…</p><p class="text-sm text-base-content/60">Keep this page open until it’s done.</p></div>';
+    modalBox.innerHTML = '<div class="flex flex-col items-center text-center py-6 gap-4"><span class="loading loading-spinner loading-lg text-primary"></span><p class="font-semibold">Updating…</p><p class="text-sm text-base-content/60">Keep this page open until it’s done.</p></div>';
     try {
       await publish('Editor: ' + list.join('; ').slice(0, 200));
       busy = false;
       Object.keys(uploads).forEach((k) => { if (!existingUploads.has(k)) delete uploads[k]; });
       baseline();
-      openModal('<div class="flex flex-col items-center text-center py-4 gap-3"><div class="w-14 h-14 rounded-full bg-success text-success-content flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3 class="text-xl font-bold">Published</h3><p class="text-[15px] text-base-content/65">Your website updates in about a minute.</p><div class="flex gap-2 mt-2"><a class="btn btn-ghost" href="/" target="_blank" rel="noopener">View website</a><button class="btn btn-primary px-8" data-act="close-modal">Done</button></div></div>');
+      openModal('<div class="flex flex-col items-center text-center py-4 gap-3"><div class="w-14 h-14 rounded-full bg-success text-success-content flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3 class="text-xl font-bold">Updated</h3><p class="text-[15px] text-base-content/65">Your website updates in about a minute.</p><div class="flex gap-2 mt-2"><a class="btn btn-ghost" href="/" target="_blank" rel="noopener">View website</a><button class="btn btn-primary px-8" data-act="close-modal">Done</button></div></div>');
       render(true);
     } catch (e) {
       busy = false;
       if (e.status === 409 || e.status === 422) {
-        openModal('<h3 class="text-xl font-bold">Your content changed somewhere else</h3><p class="text-[15px] text-base-content/65 mt-2">Someone (maybe you, on another device or in the other editor) published changes after you opened this page. Reload to get the latest content, then make your edits again.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Not now</button><button class="btn btn-primary" data-act="reload">Reload</button></div>');
+        openModal('<h3 class="text-xl font-bold">Your content changed somewhere else</h3><p class="text-[15px] text-base-content/65 mt-2">Someone (maybe you, on another device or in the other editor) updated the website after you opened this page. Reload to get the latest content, then make your edits again.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Not now</button><button class="btn btn-primary" data-act="reload">Reload</button></div>');
       } else if (e.status === 401) {
         closeModal(); toast(e.message, 'error'); loginScreen(e.message);
       } else {
-        openModal('<h3 class="text-xl font-bold">Couldn’t publish</h3><p class="text-[15px] text-base-content/65 mt-2">Nothing was changed on your website. Check your internet connection and try again. Your edits are still here.</p><p class="text-xs text-base-content/45 mt-3">' + esc(e.message) + '</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="do-publish">Try again</button></div>');
+        openModal('<h3 class="text-xl font-bold">Couldn’t update</h3><p class="text-[15px] text-base-content/65 mt-2">Nothing was changed on your website. Check your internet connection and try again. Your edits are still here.</p><p class="text-xs text-base-content/45 mt-3">' + esc(e.message) + '</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Close</button><button class="btn btn-primary" data-act="do-publish">Try again</button></div>');
       }
     }
   }
@@ -619,7 +619,7 @@
     else if (act === 'retry') start();
     else if (act === 'reload') location.reload();
     else if (act === 'logout') {
-      if (changes().length) openModal('<h3 class="text-xl font-bold">Log out without publishing?</h3><p class="text-[15px] text-base-content/65 mt-2">Your unpublished changes will be lost.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="do-logout">Log out</button></div>');
+      if (changes().length) openModal('<h3 class="text-xl font-bold">Log out without updating?</h3><p class="text-[15px] text-base-content/65 mt-2">Changes you haven’t updated will be lost.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="do-logout">Log out</button></div>');
       else { signOut(); loginScreen(); }
     }
     else if (act === 'do-logout') { closeModal(); Object.keys(uploads).forEach((k) => delete uploads[k]); data = null; signOut(); loginScreen(); }
@@ -631,8 +631,8 @@
     }
     else if (act === 'tm-move') { const d = +b.dataset.d; const arr = data.testimonials.items; if (arr[i + d]) { move(arr, i, i + d); render(true); } }
     else if (act === 'tm-style') { data.testimonials.style = b.dataset.style; render(true); }
-    else if (act === 'delete-quote') openModal('<h3 class="text-xl font-bold">Delete ' + esc(data.testimonials.items[i].name ? data.testimonials.items[i].name + '’s quote' : 'this quote') + '?</h3><p class="text-[15px] text-base-content/65 mt-2">It comes off the website when you publish. Until then you can discard the change.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="confirm-delete-quote" data-i="' + i + '">Delete</button></div>');
-    else if (act === 'confirm-delete-quote') { data.testimonials.items.splice(i, 1); closeModal(); view.quote = null; render(); toast('Quote deleted. Publish to make it final.'); }
+    else if (act === 'delete-quote') openModal('<h3 class="text-xl font-bold">Delete ' + esc(data.testimonials.items[i].name ? data.testimonials.items[i].name + '’s quote' : 'this quote') + '?</h3><p class="text-[15px] text-base-content/65 mt-2">It comes off the website when you update. Until then you can discard the change.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="confirm-delete-quote" data-i="' + i + '">Delete</button></div>');
+    else if (act === 'confirm-delete-quote') { data.testimonials.items.splice(i, 1); closeModal(); view.quote = null; render(); toast('Quote deleted. Update to make it final.'); }
     else if (act === 'open-project') { view.project = i; render(); }
     else if (act === 'open-step') { view.step = i; render(); }
     else if (act === 'back') { view.project = null; view.step = null; view.quote = null; render(); }
@@ -641,8 +641,8 @@
       fresh.add(p); data.projects.projects.unshift(p); view.project = 0; render();
       const t = app.querySelector('[data-path="projects.projects.0.title"]'); if (t) t.focus();
     }
-    else if (act === 'delete-project') openModal('<h3 class="text-xl font-bold">Delete ' + esc(data.projects.projects[i].title || 'this project') + '?</h3><p class="text-[15px] text-base-content/65 mt-2">It comes off the website when you publish. Until then you can discard the change.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="confirm-delete" data-i="' + i + '">Delete</button></div>');
-    else if (act === 'confirm-delete') { data.projects.projects.splice(i, 1); closeModal(); view.project = null; render(); toast('Project deleted. Publish to make it final.'); }
+    else if (act === 'delete-project') openModal('<h3 class="text-xl font-bold">Delete ' + esc(data.projects.projects[i].title || 'this project') + '?</h3><p class="text-[15px] text-base-content/65 mt-2">It comes off the website when you update. Until then you can discard the change.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="confirm-delete" data-i="' + i + '">Delete</button></div>');
+    else if (act === 'confirm-delete') { data.projects.projects.splice(i, 1); closeModal(); view.project = null; render(); toast('Project deleted. Update to make it final.'); }
     else if (act === 'list-add') { const arr = get(path) || []; arr.push(''); set(path, arr); render(true); const boxes = app.querySelectorAll('[data-path^="' + path + '."]'); const last = boxes[boxes.length - 1]; if (last) last.focus(); }
     else if (act === 'list-remove') { get(path).splice(i, 1); render(true); }
     else if (act === 'img-pick') pickFiles(false, (ps) => { const old = get(path); set(path, ps[0]); linkMain(path, old, ps[0]); render(true); });
