@@ -631,6 +631,45 @@ window.whenContent(function () {
     menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menuOpen) { setMenu(false); menuBtn.focus(); } });
     window.addEventListener('resize', function () { if (menuOpen && window.innerWidth > 760) setMenu(false); });
+    // swipe the open menu up or down to close it: it follows the finger, and closes once dragged far or flicked
+    (function () {
+      var t0 = null, y0 = 0, x0 = 0, dy = 0, dragging = false, last = 0, lastT = 0, v = 0;
+      var reset = function () { menu.style.transform = ''; menu.style.opacity = ''; menu.style.transition = ''; };
+      menu.addEventListener('touchstart', function (e) {
+        if (!menuOpen || e.touches.length !== 1) return;
+        t0 = e.touches[0]; y0 = t0.clientY; x0 = t0.clientX; dy = 0; dragging = false; last = y0; lastT = performance.now(); v = 0;
+      }, { passive: true });
+      menu.addEventListener('touchmove', function (e) {
+        if (!t0) return;
+        var t = e.touches[0], ny = t.clientY - y0, nx = t.clientX - x0;
+        if (!dragging) {
+          if (Math.abs(ny) < 8 || Math.abs(nx) > Math.abs(ny)) return;   // a tap, or sideways: leave it alone
+          dragging = true; menu.style.transition = 'none';
+        }
+        if (e.cancelable) e.preventDefault();
+        var now = performance.now(); v = (t.clientY - last) / Math.max(now - lastT, 1); last = t.clientY; lastT = now;
+        dy = ny;
+        menu.style.transform = 'translateY(' + dy + 'px)';
+        menu.style.opacity = String(Math.max(0.2, 1 - Math.abs(dy) / (window.innerHeight * 0.8)));
+      }, { passive: false });
+      var end = function () {
+        if (!t0) return;
+        t0 = null;
+        if (!dragging) return;
+        dragging = false;
+        var go = Math.abs(dy) > window.innerHeight * 0.18 || (Math.abs(v) > 0.5 && Math.sign(v) === Math.sign(dy));
+        menu.style.transition = 'transform .3s cubic-bezier(.2, .8, .2, 1), opacity .3s ease';
+        if (go) {
+          menu.style.transform = 'translateY(' + (dy < 0 ? -1 : 1) * window.innerHeight + 'px)'; menu.style.opacity = '0';
+          setTimeout(function () { setMenu(false); setTimeout(reset, 320); }, 260);
+        } else {
+          menu.style.transform = ''; menu.style.opacity = '';
+          setTimeout(reset, 320);
+        }
+      };
+      menu.addEventListener('touchend', end);
+      menu.addEventListener('touchcancel', end);
+    })();
   }
 
   function onScroll() {
