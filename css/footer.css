@@ -4,7 +4,7 @@
     --hf-bg: #FFFFFF;
     --hf-floater-h: 380px;   /* height of the floater zone */
     --hf-overlap: 5px;       /* how far floaters drift into the lower footer: a light touch on the NAVIGATION / FOLLOW labels, never covering them */
-    --hf-pad-x: 65px;
+    --hf-pad-x: var(--hd-logo-x, var(--gl, 65px));   /* line up with the logo's left edge */
     --hf-link-size: 18px;
     --hf-ack-size: 18px;
     --hf-label-size: 12px;
@@ -91,7 +91,7 @@
   @media (max-width: 767px) {
     #hoffman-footer {
       --hf-floater-h: 240px;
-      --hf-pad-x: 24px;
+      --hf-pad-x: var(--hd-logo-x, var(--gl, 24px));
       --hf-link-size: 17px;
       --hf-ack-size: 15px;
     }
@@ -105,7 +105,7 @@
       row-gap: 46px;
       padding-bottom: 50px;
     }
-    .hf-nav { padding-left: 14px; }
+    .hf-nav { padding-left: 0; }   /* starts on the logo edge, like everything else */
     .hf-logo { width: 202px; justify-self: center; }
     .hf-copy { justify-self: center; text-align: center; }
   }

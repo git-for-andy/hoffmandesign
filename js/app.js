@@ -724,7 +724,25 @@ window.whenContent(function () {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(setOffset);
   }
 
-  if (document.documentElement.classList.contains('mode-work')) renderWork();   // the homepage doesn't show the grid, so it doesn't download it
+  if (document.documentElement.classList.contains('mode-work')) renderWork();
+  // Photo corners match the circle in the logo: radius = half the logo's height at its full (unscrolled) size
+  (function logoRadius() {
+    var brand = document.querySelector('.site-header .brand'), head = document.querySelector('.site-header');
+    var logo = brand && brand.querySelector('hoffman-logo');
+    if (!logo) return;
+    function set() {
+      if (head && head.classList.contains('is-scrolled')) return;   // only measure the logo at rest
+      var h = logo.getBoundingClientRect().height;
+      if (h > 0) document.documentElement.style.setProperty('--hd-logo-r', (h / 2).toFixed(1) + 'px');
+    }
+    set(); window.addEventListener('resize', set); window.addEventListener('load', set);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(set);
+  })();
+  // the logo always goes to the homepage; on the homepage itself it glides back to the top
+  var brandLink = document.querySelector('.site-header .brand');
+  if (brandLink) brandLink.addEventListener('click', function (e) {
+    if (document.documentElement.classList.contains('mode-home') && location.pathname === '/') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });   // the homepage doesn't show the grid, so it doesn't download it
   collectArrows();
   fitWordmark();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
