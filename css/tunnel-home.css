@@ -130,3 +130,6 @@ html.mode-work .work { padding-left: var(--hd-logo-x); padding-right: var(--hd-l
 /* Work page title: the pill is exactly the logo's height, so its round ends are the same circle as the H
    (its height is 1.449 × its font size; --hd-logo-r is half the logo's height, measured in app.js) */
 html.mode-work #work .sh { font-size: calc(var(--hd-logo-r, 22.5px) * 2 / 1.449); box-sizing: border-box; height: calc(var(--hd-logo-r, 22.5px) * 2); padding-top: 0; padding-bottom: 0; align-items: center; }
+/* Work page title always wears the hover look: purple pill, white slanted word */
+html.mode-work #work .sh, html.mode-work #work .sh:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+html.mode-work #work .sh .sh-text { display: inline-block; transform: skewX(-11deg); }
