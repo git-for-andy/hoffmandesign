@@ -130,7 +130,7 @@
       slides.push({ el: c.el, base: c.base, light: light, ch: null, ghosts: [], index: index, src: '', shown: true });
     });
     resize();
-    new ResizeObserver(resize).observe(stage);
+    new ResizeObserver(function () { resize(); queueWeb(); }).observe(stage);
     render();
     schedule();
   }
@@ -169,6 +169,37 @@
     document.documentElement.style.setProperty('--tn-h', height + 'px');
     document.documentElement.style.setProperty('--tn-ch', cardHeight + 'px');
   }
+
+  /* laptops: put the word web in the empty triangle above and to the right of the ribbon's diagonal,
+     worked out from the ribbon itself so it lands there at every screen size (only just touching the cards) */
+  var webQueued = 0;
+  function queueWeb() { if (!webQueued) webQueued = requestAnimationFrame(function () { webQueued = 0; placeWeb(); }); }
+  function placeWeb() {
+    var root = document.documentElement, web = document.getElementById('word-web'), wrap = stage.closest('.tunnel-wrap');
+    var logo = document.querySelector('.site-header .brand'), header = document.querySelector('.site-header');
+    if (!web || !wrap || !logo || !width || window.innerWidth < 601 || !root.classList.contains('mode-home')) return;
+    var px = function (v) { return parseFloat(v) || 0; }, cs = getComputedStyle(root), y0 = window.scrollY;
+    var wr = web.getBoundingClientRect(), b = stage.getBoundingClientRect();
+    var drop = px(cs.getPropertyValue('--hd-web-drop')), naturalTop = wr.top + y0 - drop;
+    var boxLeft = wr.left - px(getComputedStyle(web).marginLeft);
+    var T = (px(cs.getPropertyValue('--header-h')) || header.offsetHeight) + 12;   // just under the header
+    var R = window.innerWidth - logo.getBoundingClientRect().left;                  // the logo's margin, on the right
+    var cx = b.left + b.width / 2, cy = b.top + y0 + b.height / 2;
+    var a = K.pathAngle * Math.PI / 180, tn = Math.tan(a);
+    var lift = 0.6 * Math.max(cardWidth, cardHeight) / Math.cos(a);                 // clear of the cards' upper edges
+    var xT = cx + (T - cy + lift) / tn, yR = cy + tn * (R - cx) - lift;           // where that edge meets the top and the right
+    var Lx = R - xT, Ly = yR - T;
+    if (Lx < 220 || Ly < 160) return;
+    var w = Math.min(Lx * 0.56, 640), h = Math.min(Ly * 0.56, 520);               // a corner just past the diagonal
+    var hNow = web.offsetHeight, ovNow = px(getComputedStyle(wrap).marginTop);
+    root.style.setProperty('--hd-web-w', Math.round(w) + 'px');
+    root.style.setProperty('--hd-web-left', Math.round(R - w - boxLeft) + 'px');
+    root.style.setProperty('--hd-web-h', Math.round(h) + 'px');
+    root.style.setProperty('--hd-web-drop', Math.round(T - naturalTop) + 'px');
+    root.style.setProperty('--hd-overlap', Math.round(ovNow - (h - hNow)) + 'px');  // the ribbon stays exactly where it was
+  }
+  window.addEventListener('resize', queueWeb);
+  if (document.fonts) document.fonts.ready.then(queueWeb);
 
   /* where a card sits at distance d (in cards) from the middle: along the slope, coming toward you, turning */
   function place(d) {
