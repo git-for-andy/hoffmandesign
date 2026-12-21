@@ -13,6 +13,10 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
+// a photo at the width it's shown, from Netlify's image service (webp/avif where the browser takes it)
+const sized = (src, w) => '/.netlify/images?url=' + encodeURIComponent(src.startsWith('/') ? src : '/' + src) + '&w=' + w;
+const srcset = (src) => [600, 1000, 1600, 2200].map((w) => sized(src, w) + ' ' + w + 'w').join(', ');
+const fallback = `onerror="if(this.dataset.full){this.removeAttribute('srcset');this.src=this.dataset.full;this.removeAttribute('data-full')}"`;
 const abs = (src) => (/^https?:/.test(src) ? src : SITE + (src.startsWith('/') ? '' : '/') + src);
 const slugOk = (s) => /^[a-z0-9-]+$/.test(s || '');
 
@@ -43,14 +47,14 @@ projects.forEach((p, i) => {
   const content = [
     `    <div class="p-head"><span class="p-index">${pad(i + 1)} / ${pad(projects.length)}</span>`,
     `    <h1 class="p-title">${esc(p.title)}</h1></div>`,
-    p.hero ? `    <figure class="p-hero"><img src="${esc(p.hero)}" alt="${alt(0)}"></figure>` : '',
+    p.hero ? `    <figure class="p-hero"><img src="${esc(sized(p.hero, 1600))}" srcset="${esc(srcset(p.hero))}" sizes="100vw" data-full="${esc(p.hero)}" alt="${alt(0)}" decoding="async" fetchpriority="high" ${fallback}></figure>` : '',
     `    <div class="p-body"><div class="p-copy">${paragraphs.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`,
     deliverables.length
       ? `    <div class="p-meta"><h2>What we created</h2><ul class="deliverables">${deliverables.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>`
       : '',
     '    </div>',
     images.length
-      ? `    <div class="p-gallery">${images.map((src, k) => `<figure><img src="${esc(src)}" alt="${alt(k + 1)}" loading="lazy" decoding="async"></figure>`).join('')}</div>`
+      ? `    <div class="p-gallery">${images.map((src, k) => `<figure><img src="${esc(sized(src, 1000))}" srcset="${esc(srcset(src))}" sizes="(min-width: 900px) 60vw, 100vw" data-full="${esc(src)}" alt="${alt(k + 1)}" loading="lazy" decoding="async" ${fallback}></figure>`).join('')}</div>`
       : '',
     '    <aside class="p-cta"><h2>Got a project in mind?</h2><a href="/#contact">Start a project <span aria-hidden="true">&rarr;</span></a></aside>',
     '    <nav class="p-pager" aria-label="Project navigation">' +

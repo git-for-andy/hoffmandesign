@@ -332,6 +332,10 @@ window.whenContent(function () {
   }
 
   /* ---------- Work page: a bento grid. Projects switched to "Highlight" in the editor get a big tile ---------- */
+  // a photo at the width it's shown, from Netlify's image service (webp/avif where the browser takes it)
+  function sized(src, w) { var path = src.charAt(0) === '/' ? src : '/' + src; return '/.netlify/images?url=' + encodeURIComponent(path) + '&w=' + w; }
+  function sizedSet(src) { return [400, 800, 1200, 1600].map(function (w) { return sized(src, w) + ' ' + w + 'w'; }).join(', '); }
+  window.hdSized = sized;
   function renderWork() {
     list.innerHTML = '';
     list.classList.add('bento');
@@ -343,7 +347,7 @@ window.whenContent(function () {
       tile.className = 'bento-tile' + (big ? ' is-big' : '');
       tile.innerHTML =
         '<a class="bento-link" href="/work/' + esc(p.slug) + '" aria-label="' + esc(p.title) + ': view project">' +
-        '<img src="' + esc(img) + '" alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 4 ? 'eager' : 'lazy') + '" decoding="async"></a>' +
+        '<img src="' + esc(sized(img, 800)) + '" srcset="' + esc(sizedSet(img)) + '" sizes="' + (big ? '(min-width: 1000px) 50vw, 100vw' : '(min-width: 1000px) 25vw, 50vw') + '" data-full="' + esc(img) + '" alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 4 ? 'eager' : 'lazy') + '" decoding="async" onerror="if(this.dataset.full){this.removeAttribute(\'srcset\');this.src=this.dataset.full;this.removeAttribute(\'data-full\')}"></a>' +
         '<div class="bento-text"><span class="project-index">' + pad(i + 1) + '</span>' +
         '<h3 class="project-name"><a href="/work/' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
         '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a></div>';
@@ -720,7 +724,7 @@ window.whenContent(function () {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(setOffset);
   }
 
-  renderWork();
+  if (document.documentElement.classList.contains('mode-work')) renderWork();   // the homepage doesn't show the grid, so it doesn't download it
   collectArrows();
   fitWordmark();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);

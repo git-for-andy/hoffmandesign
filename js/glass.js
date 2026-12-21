@@ -61,16 +61,40 @@
   var pics = [], projects = [];
   function thumb(src) { return src.replace(/(^|\/)assets\/(work|uploads)\//, function (m, a, b) { return a + 'assets/tunnel/' + (b === 'uploads' ? 'uploads/' : ''); }); }
 
-  // colour-channel filters for the glass split (each keeps one channel; screened together they rebuild the picture)
-  var NS = 'http://www.w3.org/2000/svg';
-  var defs = document.createElementNS(NS, 'svg');
-  defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.setAttribute('aria-hidden', 'true');
-  defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-  defs.innerHTML = ['r', 'g', 'b'].map(function (c, i) {
-    var m = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]; m[i * 6] = 1;
-    return '<filter id="gl-' + c + '" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + m.join(' ') + '"/></filter>';
-  }).join('');
-  document.body.appendChild(defs);
+  // the glass split uses three single-colour copies of each photo (red, green, blue; screened together they rebuild it).
+  // They are made once per photo in a canvas, so nothing has to be filtered while the ribbon moves.
+  var chCache = {}, chQueue = [], chBusy = false;
+  function makeChannels(src, done) {
+    var c = chCache[src];
+    if (c) { if (c.urls) done(c.urls); else c.wait.push(done); return; }
+    c = chCache[src] = { urls: null, wait: [done] };
+    chQueue.push(src); pumpChannels();
+  }
+  function pumpChannels() {
+    if (chBusy || !chQueue.length) return;
+    chBusy = true;
+    var src = chQueue.shift(), c = chCache[src], img = new Image();
+    var finish = function (urls) {
+      c.urls = urls; c.wait.forEach(function (f) { f(urls); }); c.wait = [];
+      chBusy = false; (window.requestIdleCallback || setTimeout)(pumpChannels);
+    };
+    img.onload = function () {
+      try {
+        var w = Math.min(img.naturalWidth, 512), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+        var px = cx.getImageData(0, 0, w, h), urls = [], left = 3;
+        [0, 1, 2].forEach(function (k) {
+          var out = cx.createImageData(w, h), d = px.data, o = out.data;
+          for (var i = k; i < d.length; i += 4) { o[i] = d[i]; o[i - k + 3] = 255; }
+          var cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h; cv2.getContext('2d').putImageData(out, 0, 0);
+          cv2.toBlob(function (bl) { urls[k] = bl ? URL.createObjectURL(bl) : src; if (--left === 0) finish(urls); }, 'image/jpeg', 0.9);
+        });
+      } catch (e) { finish(null); }
+    };
+    img.onerror = function () { finish(null); };
+    img.src = src;
+  }
 
   /* ---------- page parts (same as the tunnel slider, so the homepage layout and title work unchanged) */
   var stage = document.createElement('div'); stage.className = 'tn-stage gl-stage';
@@ -133,16 +157,30 @@
     new ResizeObserver(function () { resize(); queueWeb(); if (window.hdBalance) window.hdBalance(); }).observe(stage);
     render();
     schedule();
+    var idle = window.requestIdleCallback || function (f) { setTimeout(f, 300); };
+    idle(function () { pics.forEach(function (p) { makeChannels(p.thumb, function () {}); }); });
   }
   // the three colour layers, made the first time a card starts to break up
   function channels(s) {
     if (s.ch) return s.ch;
     s.ch = ['r', 'g', 'b'].map(function (c) {
-      var im = document.createElement('img'); im.className = 'gl-ch gl-ch-' + c; im.alt = ''; im.draggable = false; im.src = s.src;
+      var im = document.createElement('img'); im.className = 'gl-ch gl-ch-' + c; im.alt = ''; im.draggable = false;
       s.el.insertBefore(im, s.light); return im;
     });
+    fillChannels(s);
     return s.ch;
   }
+  function fillChannels(s) {
+    s.chReady = false;
+    var src = s.src;
+    makeChannels(src, function (urls) {
+      if (s.src !== src || !urls) return;
+      s.ch.forEach(function (im, k) { im.src = urls[k]; });
+      s.chReady = true;
+    });
+  }
+  // write a style only when it has actually changed (saves the browser re-checking styles every frame)
+  function put(el, prop, v) { var k = '_' + prop; if (el[k] !== v) { el[k] = v; el.style[prop] = v; } }
   function ghost(s, k) {
     while (s.ghosts.length <= k) {
       var g = makeCard('gl-card gl-ghost'); g.base.src = s.src;
@@ -248,35 +286,35 @@
         s.base.onerror = function () {
           if (s.src === pic.full) return;
           s.src = pic.full; s.base.src = pic.full;
-          if (s.ch) [].forEach.call(s.el.querySelectorAll('.gl-ch'), function (im) { im.src = pic.full; });
+          if (s.ch) fillChannels(s);
           s.ghosts.forEach(function (g) { g.base.src = pic.full; });
         };
         s.base.src = s.src;
       }
-      s.el.style.transform = css(t);
+      put(s.el, 'transform', css(t));
       // glass: nothing in the middle, building toward each end
       var g = clamp((ad - K.glassFrom) / Math.max(0.1, K.glassRange), 0, 1);
       g = g * g * (3 - 2 * g);
       var split = K.chroma * g * cardWidth * 0.07;
-      if (split > 0.4) {
-        var ch = channels(s);
-        s.el.classList.add('is-split');
-        ch[0].style.transform = 'translateX(' + split.toFixed(2) + 'px)';
-        ch[2].style.transform = 'translateX(' + (-split).toFixed(2) + 'px)';
-        ch[1].style.transform = 'translateY(' + (split * 0.35).toFixed(2) + 'px)';
-      } else s.el.classList.remove('is-split');
-      var bl = K.blur * g * g;
-      s.el.style.filter = bl > 0.05 ? 'blur(' + bl.toFixed(2) + 'px)' : '';
-      s.light.style.opacity = (K.flare * g).toFixed(3);
+      var ch = split > 0.4 ? channels(s) : null;
+      if (ch && s.chReady) {
+        if (!s.splitOn) { s.splitOn = true; s.el.classList.add('is-split'); }
+        put(ch[0], 'transform', 'translateX(' + split.toFixed(1) + 'px)');
+        put(ch[2], 'transform', 'translateX(' + (-split).toFixed(1) + 'px)');
+        put(ch[1], 'transform', 'translateY(' + (split * 0.35).toFixed(1) + 'px)');
+      } else if (s.splitOn) { s.splitOn = false; s.el.classList.remove('is-split'); }
+      var bl = Math.round(K.blur * g * g * 4) / 4;
+      put(s.el, 'filter', bl > 0 ? 'blur(' + bl + 'px)' : '');
+      put(s.light, 'opacity', (K.flare * g).toFixed(2));
       // ghost copies trail where the card has just been
       for (var k = 0; k < 6; k++) {
         if (k >= nGhosts || g < 0.02 || K.ghostAlpha <= 0) { if (s.ghosts[k]) hide(s.ghosts[k].el); continue; }
         var gh = ghost(s, k);
         var gt = place(d + (k + 1) * K.ghostStep * moveDir);
         show(gh.el);
-        gh.el.style.transform = css(gt);
-        gh.el.style.opacity = (K.ghostAlpha * g * (1 - k / (nGhosts + 1))).toFixed(3);
-        gh.el.style.filter = bl > 0.05 ? 'blur(' + (bl * 1.4).toFixed(2) + 'px)' : '';
+        put(gh.el, 'transform', css(gt));
+        put(gh.el, 'opacity', (K.ghostAlpha * g * (1 - k / (nGhosts + 1))).toFixed(2));
+        put(gh.el, 'filter', bl > 0 ? 'blur(' + Math.round(bl * 1.4 * 4) / 4 + 'px)' : '');
       }
     });
     if (centre) setTitle(pics[centre.index].project, false);
