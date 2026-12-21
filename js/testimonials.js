@@ -73,11 +73,22 @@
       i = (n + items.length) % items.length;
       var t = items[i];
       var put = function () {
+        // the section's height glides to the new quote's height instead of jumping, so nothing below it lurches mid-scroll
+        var h0 = instant || reduce ? 0 : stage.offsetHeight;
         q.innerHTML = words(rich(t.quote)); q.className = 'tm-a-quote' + (isLong(t) ? ' is-long' : '');
         who.innerHTML = '<span class="tm-name">' + esc(t.name) + '</span>' + (t.business ? '<span class="tm-biz">' + esc(t.business) + '</span>' : '') + link(t) + sample(t);
         who.classList.remove('is-out');
         count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0');
         void q.offsetWidth; q.classList.add('is-in');
+        if (h0) {
+          stage.style.height = ''; var h1 = stage.offsetHeight;
+          if (Math.abs(h1 - h0) > 2) {
+            stage.style.height = h0 + 'px'; stage.style.overflow = 'hidden'; void stage.offsetHeight;
+            stage.style.transition = 'height .6s cubic-bezier(.4, 0, .2, 1)'; stage.style.height = h1 + 'px';
+            clearTimeout(stage._hT);
+            stage._hT = setTimeout(function () { stage.style.height = ''; stage.style.overflow = ''; stage.style.transition = ''; }, 650);
+          }
+        }
       };
       if (instant || reduce) { put(); if (reduce) q.classList.add('is-in'); }
       else { q.classList.add('is-out'); who.classList.add('is-out'); setTimeout(put, 320); }
@@ -92,7 +103,14 @@
       var run = onScreen && !paused && !document.hidden && sectionOpen();
       time.classList.toggle('is-paused', !run);
     }
-    if (bar) bar.addEventListener('animationend', function () { show(i + 1); });
+    var lastScroll = 0;
+    addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+    addEventListener('touchmove', function () { lastScroll = Date.now(); }, { passive: true });
+    function autoNext() {   // never change the quote (and its height) while the page is moving under a finger
+      if (Date.now() - lastScroll < 900) { setTimeout(autoNext, 300); return; }
+      show(i + 1);
+    }
+    if (bar) bar.addEventListener('animationend', autoNext);
     if (auto && 'IntersectionObserver' in window) { io = new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; state(); }); io.observe(root); }
     if (auto) poll = setInterval(state, 300);   // picks up the section opening or closing
     root.querySelector('.prev').addEventListener('click', function () { show(i - 1); });
