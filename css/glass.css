@@ -73,3 +73,5 @@ html.gl-on.mode-home #about-body blockquote, html.gl-on.mode-home #contact-body 
   html.gl-on.mode-home .home-secs { justify-content: flex-start; }
   html.gl-on.mode-home .home-secs > .home-work-pill { margin-left: calc(var(--hd-tt-x) - var(--hd-secs-pl)); }
 }
+/* phones: see-through header (draft to try out, 21 Dec): the page shows behind the logo and menu */
+@media (max-width: 760px) { html.gl-on .site-header, html.gl-on[data-theme="light"] .site-header { background: transparent; } }
