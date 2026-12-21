@@ -493,8 +493,11 @@ window.whenContent(function () {
       if (t.clientX > EDGE) return;
       sw = { x0: t.clientX, y0: t.clientY, dx: 0, locked: false, dead: false };
       view.style.transition = 'none';
+      // only listen to the finger (in a way that can stop the page scrolling) while this edge swipe is going on;
+      // a page-wide blocking touch listener makes iPhone scrolling stall and then jump
+      document.addEventListener('touchmove', onMove, { passive: false });
     }, { passive: true });
-    document.addEventListener('touchmove', function (e) {
+    function onMove(e) {
       if (!sw || sw.dead) return;
       var t = e.touches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0;
       if (!sw.locked) {
@@ -505,8 +508,10 @@ window.whenContent(function () {
       sw.dx = Math.max(0, dx);
       view.style.transform = 'translateX(' + sw.dx + 'px)';
       view.style.boxShadow = '-24px 0 48px rgba(0,0,0,' + Math.min(0.18, sw.dx / 1500).toFixed(3) + ')';
-    }, { passive: false });
+    }
+    document.addEventListener('touchcancel', function () { document.removeEventListener('touchmove', onMove, { passive: false }); });
     document.addEventListener('touchend', function () {
+      document.removeEventListener('touchmove', onMove, { passive: false });
       if (!sw) return;
       var go = sw.locked && !sw.dead && sw.dx > Math.min(120, window.innerWidth * 0.3);
       view.style.transition = 'transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease';
