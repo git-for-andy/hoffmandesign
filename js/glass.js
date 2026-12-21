@@ -40,14 +40,14 @@
     flare: 0.4,         // light sheen at full strength
     titleScale: 1.5,   // project title block (number, name, View project): 50% bigger (21 Dec)
     // motion
-    autoplaySpeed: 0.44,
+    autoplaySpeed: 0.53,   // 20% quicker (was 0.44)
     speed: 1,
     smoothing: 0.085,
     friction: 0.94,
     dragSensitivity: 1,
     wheelSensitivity: 0.85,
     // phones: any setting here replaces the one above when the stage is under 600px wide
-    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.3 }
+    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.36 }
   };
   var K = config;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
