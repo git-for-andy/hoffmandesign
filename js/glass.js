@@ -103,7 +103,7 @@
       '<a class="tt-name" href="/work/' + esc(p.slug) + '">' + esc(p.title) + '</a>' +
       '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>';
     titleBox.appendChild(it);
-    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', Math.ceil(it.getBoundingClientRect().height) + 'px'); }).observe(it);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', Math.ceil(it.getBoundingClientRect().height) + 'px'); if (window.hdBalance) setTimeout(window.hdBalance, 900); }).observe(it);
     requestAnimationFrame(function () { requestAnimationFrame(function () { it.classList.remove('is-in'); }); });
     if (announce) live.textContent = p.title;
   }
@@ -130,7 +130,7 @@
       slides.push({ el: c.el, base: c.base, light: light, ch: null, ghosts: [], index: index, src: '', shown: true });
     });
     resize();
-    new ResizeObserver(function () { resize(); queueWeb(); }).observe(stage);
+    new ResizeObserver(function () { resize(); queueWeb(); if (window.hdBalance) window.hdBalance(); }).observe(stage);
     render();
     schedule();
   }
@@ -448,6 +448,30 @@
     placeSection();
   }
   window.addEventListener('resize', fitPills);
+  // the pills always sit exactly half way between the project title block and the open section's content:
+  // the two gaps are evened out (their total stays the same, so the content below doesn't move)
+  function balancePills() {
+    if (!isHome()) return;
+    var root = document.documentElement, cs = getComputedStyle(root), px = function (v) { return parseFloat(v) || 0; };
+    var it = document.querySelector('.tunnel-title .tt-item:not(.is-out)');
+    var rs = [].slice.call(document.querySelectorAll('.home-secs .sh')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width; });
+    if (!it || !rs.length) return;
+    // the bottom of the title block is the "View project" underline, which hangs just under the link's box
+    var link = it.querySelector('.project-link'), lr = (link || it).getBoundingClientRect();
+    var tb = lr.bottom + (link ? px(getComputedStyle(link).textUnderlineOffset) : 0);
+    var above = Math.min.apply(null, rs.map(function (r) { return r.top; })) - tb;
+    var below = px(cs.getPropertyValue('--hd-kw-gap'));      // pills to the first line of the open section
+    var even = (above + below) / 2;
+    if (Math.abs(above - even) < .5) return;
+    root.style.setProperty('--hd-pill-gap', (px(cs.getPropertyValue('--hd-pill-gap')) + even - above).toFixed(1) + 'px');
+    root.style.setProperty('--hd-kw-gap', even.toFixed(1) + 'px');
+    placeSection();
+  }
+  var balQ = 0;
+  function queueBalance() { if (!balQ) balQ = requestAnimationFrame(function () { balQ = 0; fitPills(); balancePills(); }); }
+  window.hdBalance = queueBalance;
+  window.addEventListener('resize', queueBalance);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(queueBalance, 200); setTimeout(queueBalance, 1600); });   // again once the title has finished sliding in
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitPills);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(placeSection);
   // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
