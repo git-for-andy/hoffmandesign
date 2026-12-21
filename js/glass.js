@@ -38,7 +38,7 @@
     ghostAlpha: 0.45,   // how strong the ghost copies are
     blur: 3,            // softening at full strength, px
     flare: 0.4,         // light sheen at full strength
-    titleScale: 1,
+    titleScale: 1.5,   // project title block (number, name, View project): 50% bigger (21 Dec)
     // motion
     autoplaySpeed: 0.44,
     speed: 1,
@@ -113,6 +113,19 @@
 
   var shownProject = -1;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // the title block grows by titleScale, but never so much that the longest project name runs past the right margin
+  function fitTitleScale(want) {
+    var logo = document.querySelector('.site-header .brand');
+    if (!titleBox || !projects.length || !logo) return want;
+    var probe = document.createElement('a'); probe.className = 'tt-name';
+    probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;white-space:nowrap';
+    titleBox.appendChild(probe);
+    var widest = 0;
+    projects.forEach(function (p) { probe.textContent = p.title; widest = Math.max(widest, probe.getBoundingClientRect().width); });
+    probe.remove();
+    var room = window.innerWidth - 2 * logo.getBoundingClientRect().left;
+    return widest > 0 ? Math.min(want, Math.floor(room / widest * 100) / 100) : want;
+  }
   function setTitle(pi, announce) {
     if (pi === shownProject || !titleBox || !projects[pi]) return;
     shownProject = pi;
@@ -155,10 +168,9 @@
     });
     resize();
     new ResizeObserver(function () { resize(); queueWeb(); if (window.hdBalance) window.hdBalance(); }).observe(stage);
+    if (document.fonts) document.fonts.ready.then(function () { resize(); if (window.hdBalance) window.hdBalance(); });   // re-measure the title once the real font is in
     render();
     schedule();
-    var idle = window.requestIdleCallback || function (f) { setTimeout(f, 300); };
-    idle(function () { pics.forEach(function (p) { makeChannels(p.thumb, function () {}); }); });
   }
   // the three colour layers, made the first time a card starts to break up
   function channels(s) {
@@ -192,7 +204,7 @@
   function resize() {
     var sw = stage.clientWidth;
     K = Object.assign({}, config, sw < 600 ? config.phone : {});
-    document.documentElement.style.setProperty('--hd-tt-scale', K.titleScale || 1);
+    document.documentElement.style.setProperty('--hd-tt-scale', fitTitleScale(K.titleScale || 1));
     width = sw; height = stage.clientHeight;
     if (!width || !height) return;
     var baseW = K.cardWpx > 0 ? K.cardWpx : Math.min(width * K.cwW, height * K.cwH);
@@ -290,6 +302,7 @@
           s.ghosts.forEach(function (g) { g.base.src = pic.full; });
         };
         s.base.src = s.src;
+        makeChannels(s.src, function () {});   // get its glass copies ready while it's on screen (uses the photo already downloaded)
       }
       put(s.el, 'transform', css(t));
       // glass: nothing in the middle, building toward each end
