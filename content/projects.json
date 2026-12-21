@@ -1,6 +1,30 @@
 {
   "projects": [
     {
+      "title": "Hunde",
+      "slug": "hunde",
+      "summary": "Proud to share the brand identity and packaging design for HUNDE, an Australian whole-food pet nutrition brand founded by nutritionist Clare Kearney. Bringing their \"Unconditionally Good\" ethos to life, the visual system pairs nutritional clarity with modern shelf appeal across their meal balancers, functional toppers, and natural treats.",
+      "paragraphs": [
+        "With a mission to provide \"unconditionally good\" nutrition without compromise, HUNDE needed a brand identity and packaging system capable of standing out in a saturated wellness market while communicating clinical trust and everyday ease.\nI crafted a comprehensive brand identity and packaging range built around clarity, warmth, and ingredient transparency. By pairing bold typographic hierarchy with a cohesive colour-coded product system across pouches, jars, and digital touchpoints, the visual language makes DIY pet nutrition feel effortless, modern, and trustworthy."
+      ],
+      "deliverables": [
+        "Brand Strategy",
+        "Visual Identity",
+        "Logo Suite",
+        "Packaging Design System",
+        "Typography & Colour Direction"
+      ],
+      "hero": "/assets/uploads/captureonecatalog0125-edit.jpg",
+      "images": [
+        "/assets/uploads/captureonecatalog0125-edit.jpg",
+        "/assets/uploads/captureonecatalog0126-edit.jpg",
+        "/assets/uploads/captureonecatalog00612-edit.jpg",
+        "/assets/uploads/processed-with-vsco-with-a1pro-preset-3.jpg",
+        "/assets/uploads/processed-with-vsco-with-a1pro-preset-2.jpg",
+        "/assets/uploads/img-5512-vsco.jpg"
+      ]
+    },
+    {
       "title": "Studio 3 Espresso",
       "slug": "studio-3-espresso",
       "summary": "We worked together with the team at Studio 3 Espresso to give their brand a fresh, approachable look that matched the energy of their shop.",
