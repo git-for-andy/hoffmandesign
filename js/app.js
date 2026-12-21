@@ -429,7 +429,7 @@ window.whenContent(function () {
   Array.prototype.forEach.call(document.querySelectorAll('section'), function (sec) {
     if (!sec.querySelector('.sec-body')) return;
     setSection(sec, sec.hasAttribute('data-open') || (sec.id === 'work' && document.documentElement.classList.contains('mode-work')));   // closed to start, unless the section is marked data-open (Kind words)
-    sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); });
+    sec.querySelector('.sh').addEventListener('click', function () { if (sec.id === 'work' && document.documentElement.classList.contains('mode-work')) return; setSection(sec, !sec.classList.contains('is-open')); });   // on the Work page the list always stays open
   });
 
   // project links point at the real project pages (/work/<slug>) for Google and for sharing,

@@ -84,7 +84,7 @@
   .mode-home .home-secs { padding-top: 4px; }
   .mode-home .home-secs .sh { gap: 8px; }
 }
-.mode-work #work .sh { pointer-events: none; }   /* on its own page the list stays open: the pill is just the title */
+.mode-work #work .sh { cursor: default; }   /* on its own page the list stays open: the pill is just the title, with the same hover as the homepage pills */
 .mode-work #work .sh-dot { display: none; }
 .mode-work #work .sh { padding-right: .55em; }
 /* phones: all four pills on one row */
