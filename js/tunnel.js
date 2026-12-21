@@ -36,6 +36,7 @@
     slit: 0.04,         // the slits: how far in from each side of the stage (share of its width)
     slitShadow: 0.12,   // darkness of the soft shadow at each slit
     slitSoft: 60,       // how far the shadow reaches in from the slit, px
+    titleScale: 1,      // size of the title block (number, name and View project together)
     slitFade: 0.18,     // how much of the top and bottom the shadow fades out over (share of the slider height)
     blurFrom: 4,        // how many cards out from the middle the blur starts
     haze: 0.3,          // supplied at 1; lowered so the outer cards stay full colour like the mockup
@@ -92,7 +93,7 @@
       '<a class="tt-name" href="/work/' + esc(p.slug) + '">' + esc(p.title) + '</a>' +
       '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a>';
     titleBox.appendChild(it);
-    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', it.offsetHeight + 'px'); }).observe(it);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (it.isConnected && !it.classList.contains('is-out')) document.documentElement.style.setProperty('--hd-tt-h', Math.ceil(it.getBoundingClientRect().height) + 'px'); }).observe(it);
     requestAnimationFrame(function () { requestAnimationFrame(function () { it.classList.remove('is-in'); }); });
     if (announce) live.textContent = p.title;
   }
@@ -130,6 +131,7 @@
     viewport.style.left = viewport.style.right = inset + 'px';
     slitL.style.left = slitR.style.right = inset + 'px';
     slitL.style.width = slitR.style.width = (K.slitSoft || 0) + 'px';
+    document.documentElement.style.setProperty('--hd-tt-scale', K.titleScale || 1);
     stage.style.setProperty('--tn-slit-a', K.slitShadow || 0);
     stage.style.setProperty('--tn-slit-fade', ((K.slitFade || 0) * 100) + '%');
     slitL.hidden = slitR.hidden = !(K.slitShadow > 0 && K.slitSoft > 0);

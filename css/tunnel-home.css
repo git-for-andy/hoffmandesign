@@ -49,6 +49,7 @@
 /* the centre project's number, name and link: the old one fades down and out, the next fades in moving down */
 .tunnel-title { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--tn-h, 500px) / 2 + var(--tn-ch, 140px) / 2 + var(--hd-title-gap)); height: var(--hd-tt-h); }   /* under the middle cards, over the stage */
 .tt-item { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .2, 1); }
+.tt-item { zoom: var(--hd-tt-scale, 1); }   /* the title block scales as one */
 .tt-item.is-in { opacity: 0; transform: translateY(-18px); transition: none; }
 .tt-item.is-out { opacity: 0; transform: translateY(18px); pointer-events: none; }
 .tt-num { font-size: var(--t-label); font-weight: 600; line-height: 1; }
