@@ -14,3 +14,8 @@
 .gl-light { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.55), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(190,160,255,.45)); }
 .gl-ghost { background: transparent; }
 @media (prefers-reduced-motion: reduce) { .gl-ghost { display: none !important; } }
+
+/* with the glass ribbon, the word web sits in the open space above and to the right of the ribbon (laptops) */
+html.gl-on { --hd-web-left: 46vw; --hd-web-drop: 0px; --hd-web-h: clamp(220px, 44svh, 560px); --hd-overlap: calc(-0.68 * clamp(220px, 44svh, 560px)); }
+@media (min-width: 601px) { html.gl-on.mode-home .word-web { margin-left: var(--hd-web-left); transform: translateY(var(--hd-web-drop)); } }
+@media (max-width: 600px) { html.gl-on { --hd-web-left: 0px; --hd-web-h: clamp(140px, 22svh, 190px); --hd-overlap: -28px; } }

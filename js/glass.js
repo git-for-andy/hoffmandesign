@@ -8,6 +8,7 @@
   'use strict';
   var root = document.getElementById('tunnel');
   if (!root) return;
+  document.documentElement.classList.add('gl-on');   // lets the page lay out around the ribbon (glass.css)
 
   var config = {
     // shape

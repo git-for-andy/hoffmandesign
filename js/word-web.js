@@ -230,12 +230,12 @@
     else reseed(performance.now());
     render();
   }
-  let lastW = 0;
+  let lastW = 0, lastH = 0;
   const ro = new ResizeObserver(() => {
-    const oldH = stage.clientHeight; place();
-    if (stage.clientWidth !== lastW || stage.clientHeight !== oldH) { lastW = stage.clientWidth; refresh(); pausedAt = running ? 0 : performance.now(); }
+    place();
+    if (stage.clientWidth !== lastW || stage.clientHeight !== lastH) { lastW = stage.clientWidth; lastH = stage.clientHeight; refresh(); pausedAt = running ? 0 : performance.now(); }
   });
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? play() : pause(); });
   document.addEventListener('visibilitychange', () => { document.hidden ? pause() : play(); });
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { place(); start(); lastW = stage.clientWidth; ro.observe(document.querySelector('.hero') || stage); io.observe(stage); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { place(); start(); lastW = stage.clientWidth; lastH = stage.clientHeight; ro.observe(document.querySelector('.hero') || stage); ro.observe(stage); io.observe(stage); });
 })();
