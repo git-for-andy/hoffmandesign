@@ -91,15 +91,17 @@ html.gl-on.mode-home .home-secs .section-head .sh, html.gl-on.mode-home .home-se
 :root {
   --ab-u: calc(100vw / 1440);
   --ab-text-row: 1; --ab-photo-row: 1;                 /* same row: side by side; 1 and 2: stacked */
-  --ab-fs: 24; --ab-lh: 1.25; --ab-ls: -.015; --ab-para: .8;
-  --ab-w: 640; --ab-x: 0; --ab-y: 0;
-  --ab-pw: 500; --ab-ph: 500; --ab-px: 780; --ab-py: 300;
+  --ab-tfs: 72; --ab-tgap: 40;                         /* "About me": size, and the gap down to the text */
+  --ab-fs: 20; --ab-lh: 1.25; --ab-ls: -.015; --ab-para: .8;
+  --ab-w: 772; --ab-x: 0; --ab-y: 158;
+  --ab-pw: 500; --ab-ph: 500; --ab-px: 826; --ab-py: 156;
   --ab-tilt: 3; --ab-r: 42; --ab-fx: 50; --ab-fy: 50;
 }
 @media (max-width: 600px) {
   :root {
     --ab-u: calc(100vw / 390);
     --ab-photo-row: 2;
+    --ab-tfs: 44; --ab-tgap: 24; --ab-y: 56;
     --ab-fs: 19; --ab-w: 318; --ab-pw: 239; --ab-ph: 239; --ab-px: 79; --ab-py: 32; --ab-r: 22;
   }
 }
@@ -108,7 +110,15 @@ html.gl-on.mode-home #about-body .about-body { grid-template-columns: minmax(0, 
 html.gl-on.mode-home #about-body blockquote {
   grid-area: var(--ab-text-row) / 1; max-width: none; width: calc(var(--ab-w) * var(--ab-u));
   margin: calc(var(--ab-y) * var(--ab-u)) 0 0 calc(var(--ab-x) * var(--ab-u));
-  font-size: calc(var(--ab-fs) * var(--ab-u)); line-height: var(--ab-lh); letter-spacing: calc(var(--ab-ls) * 1em); text-box: none;
+  font-size: max(16px, calc(var(--ab-fs) * var(--ab-u))); line-height: var(--ab-lh); letter-spacing: calc(var(--ab-ls) * 1em); text-box: none;
+}
+/* the title rides just above the text, wherever the text is moved; leaned like the menu's hover (there is no bold italic Semi Squeezed) */
+.about-title { display: none; }
+html.gl-on.mode-home #about-body .about-title {
+  display: block; grid-area: var(--ab-text-row) / 1; justify-self: start; align-self: start; position: relative; z-index: 2;
+  margin: calc((var(--ab-y) - var(--ab-tgap) - .715 * var(--ab-tfs)) * var(--ab-u)) 0 0 calc(var(--ab-x) * var(--ab-u));
+  font: 700 calc(var(--ab-tfs) * var(--ab-u))/1 'Hoffman Sans Semi Squeezed', var(--font); letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap;
+  color: var(--brand); text-box: trim-both cap alphabetic; transform: skewX(-11deg); transform-origin: 0 100%;
 }
 html.gl-on.mode-home #about-body blockquote p { margin: 0; }
 html.gl-on.mode-home #about-body blockquote p + p { margin-top: calc(var(--ab-para) * 1em); }
