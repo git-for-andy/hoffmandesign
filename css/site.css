@@ -673,8 +673,7 @@ html.menu-open #hoffman-footer #hoffman-footer-canvas, html.menu-open #hoffman-f
   --gl: max(26px, calc(env(safe-area-inset-left, 0px) + 10px), calc(2.4vw + 12px));
   --gr: max(26px, calc(env(safe-area-inset-right, 0px) + 10px), calc(2.4vw + 12px));
 }
-.site-header { padding-top: max(26px, calc(1.6vw + 12px)); }
-@media (min-width: 1250px) { .site-header { padding-top: clamp(32px, calc(1.6vw + 12px), 44px); } }
+.site-header { padding-top: var(--gl); }   /* the logo is as far from the top as from the left, so the border text curves evenly round its circle */
 @media (max-width: 760px) {
   .site-header { padding-top: var(--gl); }
   .site-header .brand { align-self: flex-start; --hoffman-logo-height: min(64px, calc((100vw - 144px) / 5.03)); }   /* top of the logo sits exactly one gutter down */

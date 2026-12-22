@@ -20,7 +20,7 @@
     tall: 1.25,         // card height for its width (portrait, like the recording)
     cardWpx: 149,         // card width in px instead (0 = from the stage size)
     cardHpx: 156,         // card height in px instead (0 = width x tall)
-    size: 1.18,            // scales the cards, width and height together
+    size: 2.02,            // scales the cards, width and height together
     radius: 0,          // corner rounding, as a share of the card width
     gap: 0.92,          // card spacing along the ribbon (1 = touching)
     pathAngle: 32,      // slope of the ribbon, degrees below level (bottom right to top left)
@@ -50,7 +50,7 @@
     dragSensitivity: 1,
     wheelSensitivity: 0.85,
     // phones: any setting here replaces the one above when the stage is under 600px wide
-    phone: { moveX: 0, moveY: 0, cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.36 }
+    phone: { moveX: 0, moveY: 0, cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1.04, glassRange: 1.6, autoplaySpeed: 0.36 }
   };
   var K = config;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

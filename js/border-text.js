@@ -66,7 +66,9 @@
   // Each corner is concentric with the logo's circle (centre = the circle's centre),
   // measured when the logo changes size, so it follows the logo as it shrinks on scroll.
   var logo = document.querySelector('.site-header hoffman-logo'), lastR = 0;
+  var still = !logo && document.querySelector('.t-head .t-logo svg');   // project pages and Terms: the logo scrolls with the page
   function logoRadius(d) {
+    if (still) { var q = still.getBoundingClientRect(); return Math.max(12, q.left + q.height / 2 - d); }   // as far from the top as from the left
     var b = logo && logo.getBoundingClientRect();
     if (!b || !b.height) return 22;
     var cx = b.left + b.height / 2, cy = b.top + b.height / 2;   // the circle sits at the left of the logo
