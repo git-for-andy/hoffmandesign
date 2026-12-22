@@ -1,12 +1,5 @@
-/* Draft D · Fan (v2: big and bold)
-   Layout: no grid. A huge wordmark fills the width; each project is a narrow text column beside a big fan of
-   rounded images, varied per project. Section headings are pills with an arrow circle that follows the cursor.
-   Type: Epilogue only. Hierarchy:
-     900  wordmark
-     700  hero, section headings, project names, nav, buttons
-     600  small labels (index numbers, counts)
-     500  lead copy (about, contact)
-     400  body copy                                                           */
+/* Shared styles for every page: colours and sizes, header, menu, cursor, contact form, dark mode.
+   The font itself is in hoffman-sans.css; the homepage and /work are in home.css. */
 :root {
   --ink: #0A0A0A;
   --muted: #555555;
@@ -19,7 +12,6 @@
   --r: 22px;
 
   /* type scale (fluid, Mills-sized) */
-  --t-wordmark: 21vw;
   --t-hero: clamp(min(60px, 13.8vw), 8.74vw, 193px);   /* +15%; on phones a touch smaller so "connect with." stays on one line */
   --t-h2: clamp(40px, 5vw, 104px);
   --t-h3: clamp(28px, 2.8vw, 56px);
@@ -35,7 +27,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 [hidden] { display: none !important; }
 img { display: block; max-width: 100%; }
 a { color: inherit; }
-a:focus-visible, .fan-card:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+a:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
 ::selection { background: var(--brand); color: var(--paper); }
 section[id] { scroll-margin-top: clamp(96px, 9vw, 160px); }
 h1, h2, h3 { text-wrap: balance; }
@@ -69,8 +61,7 @@ html.has-dot .cursor { opacity: 1; }
 
 /* ---------- Header: big logo, big nav words ---------- */
 @property --hoffman-logo-height { syntax: '<length>'; inherits: true; initial-value: 44px; }
-/* the fixed header's room: inside the hero on the home page (so the torus can leave through the top
-   of the screen without being cut off), and at the top of the project view */
+/* the fixed header's room, at the top of the home page and the project view */
 :root { --header-room: var(--header-h, calc(clamp(64px, 8.8vw, 184px) + clamp(28px, 2.8vw, 56px))); }
 #project-view { padding-top: var(--header-room) !important; }
 .site-header {
@@ -122,13 +113,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   font-size: var(--t-hero); font-weight: 700; line-height: .92; letter-spacing: -.045em;
 }
 .hero-sub { max-width: 30ch; margin: clamp(24px, 3vw, 56px) 0 0; font-size: var(--t-body); font-weight: 400; line-height: 1.25; }
-.wordmark-box { margin-top: clamp(16px, 2.4vw, 48px); overflow: hidden; }
-.wordmark {
-  display: inline-block; white-space: nowrap;
-  font-size: var(--t-wordmark); font-weight: 900; line-height: .8; letter-spacing: -.065em;
-  padding-bottom: .12em;
-}
-.wordmark sup { font-size: .2em; font-weight: 700; letter-spacing: 0; vertical-align: top; position: relative; top: .3em; margin-left: .04em; }
 
 /* ---------- Section heading: pill + arrow circle ---------- */
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -153,13 +137,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 /* ---------- Work ---------- */
 .work { padding: clamp(80px, 10vw, 200px) var(--gr) clamp(48px, 6vw, 120px) var(--gl); }
 .work-list { display: flex; flex-direction: column; gap: clamp(64px, 8vw, 160px); margin-top: clamp(56px, 7vw, 140px); }
-.project {
-  display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
-  gap: clamp(24px, 3vw, 64px); align-items: center;
-}
-.project.is-flip { grid-template-columns: minmax(0, 8fr) minmax(0, 3fr); }
-.project.is-flip .project-text { order: 2; }
-.project-text { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(14px, 1.4vw, 28px); min-width: 0; }
 .project-index { font-size: var(--t-label); font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .project-name { margin: 0; font-size: var(--t-h3); font-weight: 700; letter-spacing: -.035em; }
 .project-name a {
@@ -170,23 +147,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 .project-name a:hover { background: var(--ink); color: var(--paper); }
 .project-link { font-size: var(--t-body); font-weight: 700; text-underline-offset: .2em; text-decoration-thickness: 2px; }
 .project-link:hover { color: var(--brand); }
-.project-fan { transform: translate(var(--shift, 0), var(--drop, 0)) rotate(var(--lean, 0)); }
-
-/* ---------- Fan gallery ---------- */
-.fan { position: relative; min-width: 0; touch-action: pan-y; }   /* sideways finger moves go to the fan, up and down still scrolls */
-.fan-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.fan-stage { position: absolute; left: 50%; top: calc(var(--fan-h) * .1 + 64px); width: 0; height: 0; }
-.fan-card {
-  position: absolute; left: calc(var(--fan-w) / -2); top: 0;
-  width: var(--fan-w); height: var(--fan-h);
-  border-radius: var(--fan-radius, 22px); overflow: hidden;
-  background: var(--hush);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 18px 40px -20px rgba(0, 0, 0, .35);
-  transition: box-shadow .3s ease;
-}
-.is-moving > .fan-stage > .fan-card, .is-moving .fan-card { will-change: transform; }   /* only while a fan is moving: 55 always-on layers weigh Safari down */
-.fan-card img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
-.fan-card.is-hover { box-shadow: 0 2px 4px rgba(0, 0, 0, .08), 0 40px 70px -24px rgba(0, 0, 0, .45); }
 
 /* ---------- About: big quote laid over the portrait fan ---------- */
 .about { padding: clamp(56px, 8vw, 160px) var(--gr) clamp(56px, 8vw, 160px) var(--gl); }
@@ -214,7 +174,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 .contact-pricing { margin: 0 0 clamp(32px, 4vw, 64px); font-size: clamp(17px, 1.3vw, 24px); font-weight: 600; }
 .contact-pricing a { color: inherit; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: .2em; }
 .contact-pricing a:hover { color: var(--brand); }
-.contact-actions { display: flex; flex-wrap: wrap; gap: clamp(10px, 1vw, 16px); }
 .btn {
   display: inline-flex; align-items: center; padding: .8em 1.3em; border-radius: 999px;
   border: 4px solid var(--ink); background: var(--ink); color: var(--paper);
@@ -222,7 +181,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 .btn:hover { background: var(--brand); border-color: var(--brand); color: var(--paper); }
-.btn--ghost { background: transparent; color: var(--ink); }
 
 /* ---------- Project view ---------- */
 #project-view { padding: 0 var(--gr) 0 var(--gl); }
@@ -256,14 +214,11 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
-  .project, .project-body { grid-template-columns: 1fr; }
+  .project-body { grid-template-columns: 1fr; }
   .about blockquote { grid-column: 1 / -1; }
   .about-photo { grid-row: 2; grid-column: 3 / -1; margin-top: -10vw; }
-  .project-fan { transform: rotate(var(--lean, 0)); }
   /* stacked rows: the same 40px above and below each fan (the fan box hugs its cards, see Fan layout) */
   .work-list { gap: 0; }
-  .project { gap: 0; }
-  .project-fan { margin-block: 40px; }
   .project-gallery figure:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
   .project-gallery figure:nth-child(n) img { aspect-ratio: 4 / 3; }
 }
@@ -271,7 +226,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   .site-header { flex-wrap: wrap; row-gap: 10px; }
   .site-nav { width: 100%; justify-content: space-between; }
   .site-nav a { font-size: 28px; }
-  .hero { min-height: 160vw;   /* tall enough that the torus never clips when it turns face-on */ padding-top: calc(var(--header-room) + 56px); padding-bottom: 120px; }
+  .hero { min-height: 160vw; padding-top: calc(var(--header-room) + 56px); padding-bottom: 120px; }
   .sh, .project-name a, .btn, .deliverables li { border-width: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -572,8 +527,6 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 html[data-theme="dark"] #hoffman-footer { --hf-ink: #FFFFFF; --hf-bg: #000000; }
-html[data-theme="dark"] .fan-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -20px rgba(0, 0, 0, .9); }
-html[data-theme="dark"] .fan-card.is-hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 40px 70px -24px rgba(0, 0, 0, .9); }
 html[data-theme="dark"] .about-photo img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
 
 /* 0.4s cross-fade while switching (springy movement elsewhere keeps its own timing) */
@@ -757,10 +710,4 @@ html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .
 .cursor.is-link::after { transform: scale(.35); }
 .cursor.is-link.is-down::after { transform: scale(.25); }
 
-/* ---------- Word web: floats in the empty space between the hero text and the Work button, adding no height ---------- */
 #home { position: relative; isolation: isolate; }
-.word-web { position: absolute; z-index: -1; left: var(--gl); right: var(--gr); top: 0; height: 0; color: var(--ink); pointer-events: none; }   /* top and height set by word-web.js; sits behind the 3D shape */
-.word-web svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ww-web { fill: currentColor; }
-.ww-label { font: 500 clamp(14px, 1.25vw, 18px)/1 'Hoffman Sans Squeezed', var(--font); letter-spacing: .03em; text-transform: uppercase; fill: var(--paper); text-anchor: middle; dominant-baseline: central; }
-@media (max-width: 700px) { .ww-label { font-size: 11px; } }

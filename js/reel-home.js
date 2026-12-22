@@ -1,17 +1,16 @@
-/* Homepage draft (22 Dec 2026): the project wheel and, beside it, the stretch reel, locked together.
-   One number runs both: `pos`, the wheel's place in projects. At a whole number a project's name is at the arrow and its
-   photos stretch from one to the next on their own while the wheel stays still. Between two whole numbers the wheel is part
-   way round and the photo is exactly that far through the stretch, so scrolling, swiping or the timer all look the same,
-   forwards or back. */
+/* The homepage: a wheel of project names and, beside it, a photo that stretches from one project to the next.
+   One number runs both: `pos`, the wheel's place in projects. At a whole number a project's name is at the arrow and its main
+   image is showing. Between two whole numbers the wheel is part way round and the photo is exactly that far through the stretch,
+   so scrolling, swiping or the timer all look the same, forwards or back.
+   The second half places About, Kind words and Contact under it. */
 (function () {
   'use strict';
   var root = document.getElementById('reel-home');
   if (!root) return;
-  document.documentElement.classList.add('gl-on', 'rl-on');
+  var html = document.documentElement;
 
-  // seconds: each photo rests, then stretches into the next; after someone turns the wheel the reel waits a little longer
+  // seconds: each project rests, then stretches into the next; after someone turns the wheel it waits a little longer
   var HOLD = 1, MOVE = 1, WAIT = 2.2;
-  var ONE = true;                       // true: each project shows only its main image; false: all of its photos in turn
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
   var SIZE = .7;                        // the names' size, as a share of the largest that fits the column
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
@@ -48,14 +47,12 @@
   var playBtn = el('button', 'rl-play', root); playBtn.type = 'button';
 
   /* ---------- photos */
-  var projects = [], pics = [], shots = [];   // pics: every photo; shots[project]: its photos' places in pics
-  var host = /(^|\.)hoffmandesign\.(com\.au|netlify\.app)$/.test(location.hostname);
-  function sized(src) { var w = innerWidth * Math.min(2, devicePixelRatio || 1) > 1500 ? 1200 : 900; return host ? '/.netlify/images?url=' + encodeURIComponent(src.charAt(0) === '/' ? src : '/' + src) + '&fit=cover&w=' + w + '&h=' + w * 1.25 : src; }
-  function load(i) {
-    var p = pics[i]; if (!p || p.img) return p;
-    var im = p.img = new Image(); im.alt = ''; im.src = sized(p.src);
+  var projects = [], pics = [];        // pics[project]: its main image
+  function load(i) {       // the photo at any place on the wheel, fetched the first time it's asked for
+    var p = pics[mod(i, pics.length)]; if (!p || p.img) return p;
+    var im = p.img = new Image(); im.alt = ''; im.src = window.reelPhoto(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; dirty = true; };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = 1; dirty = true; wake(); };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
@@ -79,17 +76,14 @@
   var pos = 0;             // the wheel, in projects (keeps counting past the end, so it never has to rewind)
   var from = 0, to = 0;    // the wheel turning on its own or being let go: from, to, and how far through (tw)
   var want = null;         // where someone's scroll or swipe is taking the wheel
-  var tw = -1, twLen = MOVE;
-  var at = [];             // the photo each project is showing (its first, until the reel moves it on)
-  var step = -1;           // a photo change inside one project: how far through, or -1
+  var tw = -1;
   var rest = HOLD, playing = !reduce, visible = true, dirty = true;
-  var shot = function (k) { k = mod(Math.round(k), projects.length); return shots[k][at[k]]; };
 
   // how light the photo on show is at a point on the screen, 0 to 255 (for the menu words that pass over it)
-  var pair = [0, 0, 0], beat = 0;
+  var pair = [null, null, 0], beat = 0;
   function greyAt(x, y) {
     var r = photo.getBoundingClientRect(), u = (x - r.left) / r.width, v = (y - r.top) / r.height, up = v < 1 - pair[2];
-    var q = pics[up ? pair[0] : pair[1]]; v = up ? v / (1 - pair[2]) : (v - 1 + pair[2]) / pair[2];
+    var q = up ? pair[0] : pair[1]; v = up ? v / (1 - pair[2]) : (v - 1 + pair[2]) / pair[2];
     if (!q || !q.ready || !(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
     if (!q.grid) try {        // a tiny copy of the photo, cropped as it is here, made once
       var im = q.img, w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), c = document.createElement('canvas'); c.width = 12; c.height = 15;
@@ -98,21 +92,26 @@
     var i = 4 * (Math.min(14, Math.floor(v * 15)) * 12 + Math.min(11, Math.floor(u * 12)));
     return .299 * q.grid[i] + .587 * q.grid[i + 1] + .114 * q.grid[i + 2];
   }
-  function photoPair(a, b, p) {      // a squashes up to the top while b stretches up from the bottom
-    pics.forEach(function (q, i) { if (q.img && i !== a && i !== b && q.on) { q.on = false; q.img.style.visibility = 'hidden'; } });
+  function photoPair(i, p) {        // project i's photo squashes up to the top while the next stretches up from the bottom
+    var a = load(i), b = p ? load(i + 1) : a;
+    [pair[0], pair[1]].forEach(function (q) { if (q && q !== a && q !== b) q.img.style.visibility = 'hidden'; });
     pair = [a, b, p]; if (window.scrollY > 40 && window.navContrast && (!p || ++beat % 6 === 0)) window.navContrast();
-    [[a, p < 1, 'scaleY(' + (1 - p).toFixed(5) + ')', 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)', 0],
-     [b, p > 0, 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')', 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)', 1]].forEach(function (s) {
-      var q = load(s[0]), m = marks[s[4]];
-      if (a === b && s[4]) { m.style.clipPath = 'inset(100% 0 0 0)'; return; }
-      q.on = s[1]; q.img.style.visibility = s[1] ? 'visible' : 'hidden'; q.img.style.transform = s[2]; m.style.clipPath = s[3];
-      [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
-      m.classList.toggle('shade', !!q.shade);
-    });
+    a.img.style.visibility = 'visible'; a.img.style.transform = p ? 'scaleY(' + (1 - p).toFixed(5) + ')' : 'none';
+    mark(marks[0], a, 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)');
+    if (!p || a === b) { marks[1].style.clipPath = 'inset(100% 0 0 0)'; return; }
+    b.img.style.visibility = 'visible'; b.img.style.transform = 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')';
+    mark(marks[1], b, 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)');
+  }
+  function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
+    m.style.clipPath = clip;
+    if (m._q === q && m._v === q.v) return;
+    m._q = q; m._v = q.v;
+    [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
+    m.classList.toggle('shade', !!q.shade);
   }
 
   var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, ems = [], wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
-  var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), flat = false, mid0 = 0, gap = PITCH;   // the wheel is under the photo (same rule as reel-home.css): the names are level and centred
+  var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), flat = false, mid0 = 0, gap = PITCH;   // the wheel is under the photo (same rule as home.css): the names are level and centred
   function measure() {
     flat = below.matches; gap = flat ? 1.14 : PITCH; if (!flat) wheel.style.height = ''; mid0 = wheel.clientWidth / 2;
     var w = wheel.clientWidth, h = wheel.clientHeight, cs = getComputedStyle(root), space = parseFloat(cs.columnGap) || 0;
@@ -133,7 +132,7 @@
     inset = 1.2 * fs; cy = h / 2; reach = Math.min(flat ? h / 2 + (h < 300 ? fs * .6 : 0) : h / 2 - fs * 1.2, 11.9 * fs * gap);   // beside the photo, the fan stays within the photo's height
     radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
-    dirty = true;
+    dirty = true; wake();
   }
 
   // the arrow and the arriving name overshoot to the right, then settle: the same bounce as the original animation
@@ -148,9 +147,7 @@
 
   function draw() {
     var n = projects.length, lo = Math.floor(pos + 1e-6), f = pos - lo; if (f < 1e-4) f = 0;
-    if (f) photoPair(shot(lo), shot(lo + 1), f);
-    else if (step >= 0) { var k = mod(lo, n), s = shots[k]; photoPair(s[at[k]], s[mod(at[k] + 1, s.length)], ease(step)); }
-    else photoPair(shot(lo), shot(lo), 0);
+    photoPair(lo, f);
 
     var near = Math.round(pos), pitch = fs * gap, end = reach / pitch, as = .78 * fs / 109.5;
     var kk = bounce >= 0 ? kick(bounce) * fs : 0, kn = bounce >= 0 ? kick(bounce - 3) * fs : 0;
@@ -179,54 +176,35 @@
   }
   var shown = -1;
 
-  function ahead() {      // fetch what's coming: the next photos here, and the projects either side
-    var n = projects.length, k = mod(Math.round(pos), n), s = shots[k];
-    [0, 1, 2].forEach(function (d) { load(s[mod(at[k] + d, s.length)]); });
-    [1, -1, 2, -2].forEach(function (d) { var j = mod(k + d, n); load(shots[j][at[j]]); });
-  }
-  function settle() {     // the wheel has stopped on a project; the ones either side go back to their first photo
-    var n = projects.length, k = mod(Math.round(pos), n);
-    at.forEach(function (v, i) { if (i !== k) at[i] = 0; }); ahead();
-  }
+  function settle() { [0, 1, -1, 2, -2].forEach(function (d) { load(Math.round(pos) + d); }); }   // the wheel has stopped: fetch the photos either side
 
-  /* ---------- the clock */
-  var last = 0;
+  /* ---------- the clock: runs only while something is moving. While a project rests it sleeps until the next change is due, and
+     it stops altogether when the photo has scrolled away or faded out, the tab is hidden, or the photos are paused */
+  var last = 0, raf = 0, nap = 0, gone = false;       // gone: scrolled far enough that the photo has faded out (see reel-home in home.css)
+  function wake() { clearTimeout(nap); nap = 0; if (!raf && visible && !gone && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(t) {
     raf = 0;
-    var dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    var moving = false;
+    var dt = Math.max(0, Math.min(.05, (t - last) / 1000)), moving = false; last = t;
+    if (!projects.length) return;
     if (want !== null) {                       // someone is turning it: follow, with a little weight
-      if (step >= 0) { step += dt / MOVE * 3.5; if (step >= 1) nextShot(); }          // let a half finished photo change land first
-      else {
-        var gap = want - pos; pos += gap * (1 - Math.exp(-dt * 13));
-        if (!held && Math.abs(want - pos) < .0015) { pos = want; want = null; rest = WAIT; settle(); live.textContent = projects[mod(pos, projects.length)].title; }
-      }
-      moving = true;
+      pos += (want - pos) * (1 - Math.exp(-dt * 13)); moving = true;
+      if (!held && Math.abs(want - pos) < .0015) { pos = want; want = null; rest = WAIT; settle(); live.textContent = projects[mod(pos, projects.length)].title; }
     } else if (tw >= 0) {                      // on to the next project
-      tw += dt / twLen; pos = from + (to - from) * ease(tw);
+      tw += dt / MOVE; pos = from + (to - from) * ease(tw); moving = true;
       if (tw >= 1) { pos = to; tw = -1; rest = HOLD; settle(); }
-      moving = true;
-    } else if (step >= 0) {                    // on to the next photo of the same project
-      step += dt / MOVE; if (step >= 1) nextShot(); moving = true;
-    } else if (playing && visible && !document.hidden) {
-      rest -= dt;
-      if (rest <= 0) {
-        var k = mod(pos, projects.length), s = shots[k], last1 = at[k] >= s.length - 1;
-        var q = load(last1 ? shot(pos + 1) : s[at[k] + 1]);
-        if (q.ready && load(shot(pos)).ready) { if (last1) { from = pos; to = pos + 1; tw = 0; } else step = 0; }   // waits for the photo rather than showing a gap
-      }
+    } else if (playing && rest <= 0 && load(pos).ready && load(pos + 1).ready) {   // waits for the photo rather than showing a gap (load wakes the clock when it's in)
+      from = pos; to = pos + 1; tw = 0; moving = true;
     }
     if (bounce >= 0) { bounce += dt * 60 / 1.6; if (bounce > 34) bounce = -1; moving = true; }
     if (moving || dirty) { dirty = false; draw(); }
-    if (visible && !document.hidden) schedule();
+    if (moving) { if (want === null && tw < 0) rest -= dt; raf = requestAnimationFrame(tick); }
+    else if (playing && rest > 0) { nap = setTimeout(function () { rest = 0; wake(); }, rest * 1000); }
   }
-  function nextShot() { var k = mod(Math.round(pos), projects.length); at[k] = mod(at[k] + 1, shots[k].length); step = -1; rest = HOLD; ahead(); }
-  var raf = 0;
-  function schedule() { if (!raf) raf = requestAnimationFrame(tick); }
+  function look() { var g = !reduce && land > 0 && window.scrollY > land * .7; if (g !== gone) { gone = g; wake(); } }
 
   /* ---------- turning the wheel by hand */
   var held = false, wheelTimer = 0, base = 0;
-  function grab() { if (want === null) { base = Math.round(tw >= 0 ? to : pos); want = pos; } tw = -1; }
+  function grab() { wake(); if (want === null) { base = Math.round(tw >= 0 ? to : pos); want = pos; } tw = -1; }
   function snap(push) {                       // lands on a whole project, the way it was heading
     var d = want + (push || 0) - base;
     base = want = base + (Math.abs(d) < .2 ? 0 : d > 0 ? Math.max(1, Math.round(d)) : Math.min(-1, Math.round(d)));
@@ -237,7 +215,7 @@
     var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) d *= 30; else if (e.deltaMode === 2) d *= 300;
     want += Math.max(-1, Math.min(1, d / NOTCH)); want = Math.max(pos - 3, Math.min(pos + 3, want));
-    clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { held = false; snap(); }, 130);
+    clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { held = false; snap(); wake(); }, 130);
   }, { passive: false });
   var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null;
   function drag() { return Math.max(44, fs * gap * 1.3); }      // how far a finger travels per project
@@ -256,7 +234,7 @@
   });
   function drop(e) {
     if (e.pointerId !== pid) return; pid = null;
-    if (held) { held = false; snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / drag()); return; }
+    if (held) { held = false; wake(); snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / drag()); return; }
     if (e.type !== 'pointerup' || moved >= 6) return;
     // a tap: the name at the arrow opens its project, any other name comes round to the arrow
     var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - r.height / 2) / (fs * gap));
@@ -271,31 +249,29 @@
     if (d) { e.preventDefault(); turn(d); } else if (e.key === 'Enter') openNow();
   });
   function setPlay(p) { playing = p; playBtn.textContent = p ? 'Pause photos' : 'Play photos'; }
-  playBtn.addEventListener('click', function () { setPlay(!playing); });
+  playBtn.addEventListener('click', function () { setPlay(!playing); wake(); });
 
   /* ---------- start */
   function start() {
-    projects = (window.PROJECTS || []).filter(function (p) { return p.hero || p.images.length; });
+    projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
     if (!projects.length) return;
-    projects.forEach(function (p, k) {
-      var seen = {}; shots[k] = []; at[k] = 0;
-      (ONE ? [p.hero || p.images[0]] : [p.hero].concat(p.images)).forEach(function (src) { if (src && !seen[src]) { seen[src] = 1; shots[k].push(pics.push({ src: src }) - 1); } });
-    });
-    setPlay(playing); measure(); settle(); draw(); bounce = -1; schedule(); placeSection();
+    pics = projects.map(function (p) { return { src: p.hero || p.images[0] }; });
+    setPlay(playing); measure(); settle(); draw(); bounce = -1; wake(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
     if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
-    if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; if (visible) { last = performance.now(); schedule(); } }).observe(root);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { last = performance.now(); schedule(); } });
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; wake(); }).observe(root);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('scroll', look, { passive: true });
   }
-  window.reelHome = { greyAt: greyAt, state: function () { var k = mod(Math.round(pos), projects.length); return { pos: pos, project: projects[k].title, photo: at[k] + 1, of: shots[k].length, step: step, want: want, fs: fs }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); } };
+  window.reelHome = { greyAt: greyAt, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, fs: fs, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
   if (window.whenContent) window.whenContent(start); else start();
 
-  /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot under the pills */
-  var SECS = ['about', 'kind-words', 'contact'], quiet = false;
-  var isHome = function () { return document.documentElement.classList.contains('mode-home'); };
+  /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot */
+  var SECS = ['about', 'kind-words', 'contact'];
+  var isHome = function () { return html.classList.contains('mode-home'); };
   var secEl = function (id) { return document.getElementById(id); };
   var isOpen = function (id) { var s = secEl(id); return !!s && s.classList.contains('is-open'); };
-  var toggle = function (id) { var b = secEl(id) && secEl(id).querySelector('.sh'); if (b) { quiet = true; b.click(); quiet = false; } };
+  var toggle = function (id) { var b = secEl(id) && secEl(id).querySelector('.sh'); if (b) b.click(); };
   // the section being swapped out closes instantly, so the new one opens in place without the page jumping
   var closeNow = function (id) {
     var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.transition = 'none';
@@ -303,28 +279,22 @@
     if (b) { void b.offsetHeight; b.style.transition = ''; }
   };
   function showOnly(id) { SECS.forEach(function (o) { if (o !== id && isOpen(o)) closeNow(o); }); if (!isOpen(id)) toggle(id); }
-  // a pill that opens its section closes the other two
-  document.addEventListener('click', function (e) {
-    if (quiet || !isHome()) return;
-    var b = e.target.closest('.home-secs section .sh'), s = b && b.closest('section');
-    if (!s || SECS.indexOf(s.id) < 0 || !s.classList.contains('is-open')) return;
-    SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
-    placeSection();
-  });
   // the open section starts below the first screen, so the homepage opens on the wheel and photos alone. Whichever section it
   // is, the top of the first thing drawn in it (quote mark, About photo or title, Contact's words) sits the same distance down.
   // 100lvh is the tallest the screen gets on a phone (Safari's bars tucked away), so nothing peeks in there either
-  function sectionTop() {   // from the top of the page
-    var probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
-    var screen = Math.max(probe.offsetHeight, innerHeight); probe.remove();
-    return screen + Math.max(48, Math.min(240, innerWidth * .094));
+  var tall = 0, tallAt = '';
+  function sectionTop() {   // from the top of the page (measured once for each window size)
+    if (tallAt !== innerWidth + 'x' + innerHeight) {
+      var probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
+      tall = Math.max(probe.offsetHeight, innerHeight); tallAt = innerWidth + 'x' + innerHeight; probe.remove();
+    }
+    return tall + Math.max(48, Math.min(240, innerWidth * .094));
   }
   function inkTop(id) {
     var t = [].slice.call(secEl(id).querySelectorAll('.about-title, .about-photo')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.height; });
     return t.length ? Math.min.apply(null, t.map(function (r) { return r.top; })) : null;
   }
-  // measure the page with the parallax off (see the end of reel-home.css)
-  var html = document.documentElement;
+  // measure the page with the zoom effect off (see .rl-still in home.css)
   function still(fn) { html.classList.add('rl-still'); try { return fn(); } finally { html.classList.remove('rl-still'); } }
   function landing() {        // where the page stops for an open section: it sits just under the header (closer on phones, so no project names are left showing above it)
     return sectionTop() - (parseFloat(getComputedStyle(html).getPropertyValue('--header-h')) || 100) - (innerWidth <= 760 ? 0 : 32);
@@ -354,16 +324,14 @@
     if (Math.abs(off) > .3) body.style.marginTop = ((parseFloat(getComputedStyle(body).marginTop) || 0) + off).toFixed(1) + 'px';
   }
   window.addEventListener('resize', placeSection);
-  window.hdBalance = placeSection;   // called when the header or fonts change size
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { placeSection(); setTimeout(placeSection, 400); });
   // tall screens (upright tablets, very large monitors): the page can end before the section gets up under the header,
   // which leaves the reel showing above it. Add just enough space under the section for it to get there
   function roomBelow(y) {
-    var root = document.documentElement, it = document.querySelector('.rl-photo');
     var sec = SECS.filter(isOpen).map(secEl)[0], body = sec && sec.querySelector('.sec-body');
-    if (!it || !body) return;
-    var end = root.scrollHeight - innerHeight;
-    if (y <= end || Math.max(it.getBoundingClientRect().bottom, wheel.getBoundingClientRect().bottom) + window.scrollY <= end) return;
+    if (!body) return;
+    var end = html.scrollHeight - innerHeight;
+    if (y <= end || Math.max(photo.getBoundingClientRect().bottom, wheel.getBoundingClientRect().bottom) + window.scrollY <= end) return;
     body.style.setProperty('--hd-kw-after', Math.ceil((parseFloat(getComputedStyle(body).paddingBottom) || 0) + y - end) + 'px');
   }
   function clearRoom() { SECS.forEach(function (id) { var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.removeProperty('--hd-kw-after'); }); }
@@ -372,7 +340,7 @@
     if (innerWidth === roomW) return;
     roomW = innerWidth; clearRoom();
   });
-  // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
+  // the top menu, phone menu and footer links: open that section and bring it into view
   function goTo(id, smooth) {
     clearRoom();
     // open it to full height at once (its content still fades in): while it unfolds the page is too short on tall
@@ -395,5 +363,4 @@
   }, true);
   var startHash = (location.hash || '').slice(1);
   if (SECS.indexOf(startHash) > -1) (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { goTo(startHash, false); }, 300); });
-
 })();

@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hoffman Design | Logo &amp; Brand Designer, Port Macquarie &amp; Bellingen NSW</title>
-  <script>document.documentElement.classList.add(/^\/work\/?$|\/work\.html$/.test(location.pathname) ? 'mode-work' : 'mode-home');</script>
+  <script>
+    /* this one page is both the homepage and /work; the styles need to know which before anything paints */
+    document.documentElement.classList.add(/^\/work\/?$|\/work\.html$/.test(location.pathname) ? 'mode-work' : 'mode-home', 'rl-on');
+    /* a homepage photo at the size this screen needs, cropped 4:5 (straight from the file when it isn't on the real site) */
+    window.reelPhoto = function (src) {
+      var w = innerWidth * Math.min(2, devicePixelRatio || 1) > 1500 ? 1200 : 900;
+      return /(^|\.)hoffmandesign\.(com\.au|netlify\.app)$/.test(location.hostname) ? '/.netlify/images?url=' + encodeURIComponent(src.charAt(0) === '/' ? src : '/' + src) + '&fit=cover&w=' + w + '&h=' + w * 1.25 : src;
+    };
+  </script>
   <script>
     /* set the theme before anything paints: light unless this visitor chose dark before */
     (function () {
@@ -86,13 +94,12 @@
   </script>
   <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- first-photo: the build fetches the homepage's first photo and the wheel's font early (scripts/build-pages.js) -->
   <link rel="stylesheet" href="/css/hoffman-sans.css">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/footer.css">
   <link rel="stylesheet" href="css/testimonials.css">
-  <link rel="stylesheet" href="css/tunnel-home.css">
-  <link rel="stylesheet" href="css/glass.css">
-  <link rel="stylesheet" href="css/reel-home.css">
+  <link rel="stylesheet" href="css/home.css">
   <!-- Google tag (Google Analytics 4 + Google Ads): counts visits, and enquiries that come from ads. The conversion fires in js/contact.js once a form has actually sent. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18623823182"></script>
   <script>
@@ -148,8 +155,8 @@
   <main>
     <div id="home">
       <section class="hero" id="top" aria-labelledby="hero-title">
-        <h1 id="hero-title" class="hero-intro" data-glass>Design that people<br>connect&nbsp;with.</h1>
-        <p class="hero-sub" data-glass>Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
+        <h1 id="hero-title" class="hero-intro">Design that people<br>connect&nbsp;with.</h1>
+        <p class="hero-sub">Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
       </section>
 
       <!-- the project wheel and photo reel (js/reel-home.js) -->

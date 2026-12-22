@@ -35,10 +35,6 @@ body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
 /* Project titles always on one line. The text column is a little wider (4 : 7 instead of 3 : 8),
    and every title shares one size, small enough for the longest ("Compostable Alternatives",
    about 10.9em wide with its pill, in Squeezed capitals) to fit the column, with a little room for longer names. */
-body .project { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
-body .project.is-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
-@media (max-width: 860px) { body .project, body .project.is-flip { grid-template-columns: 1fr; } }
-body .project-text { container-type: inline-size; }
 body .project-name { font-size: min(calc(var(--t-h3) * 1.25), calc((100cqi - 10px) / 11.5)); }   /* Squeezed is narrow, so a touch larger */
 body .project-name a { white-space: nowrap; }
 
@@ -90,7 +86,6 @@ body .project-link { font-weight: 600; color: inherit; text-decoration: underlin
 
 /* Number, name and "View project" sit tight together, with the same small gap between each (Andy's mock-up):
    the boxes hug the letters, then the gaps are set from the name's size */
-body .project-text { gap: 0; }
 body .project-index { line-height: 1; }
 body .project-name { line-height: .75; margin-top: .05em; margin-bottom: -.03em; }
 body .project-link { line-height: 1; margin-top: 0; }
