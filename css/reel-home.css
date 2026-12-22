@@ -91,6 +91,8 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
   /* phones: About's photo is above its title, so it has the least to travel */
   @media (max-width: 600px) { .rl-on.mode-home .about-photo { --d: 4svh; } .rl-on.mode-home #about-body .about-title { --d: 9.6svh; } .rl-on.mode-home #about-body blockquote { --d: 15svh; } }
 }
+/* the photo can grow wider than a phone: trim it at the screen's edge so the page never gets wider */
+.rl-on.mode-home .rl { overflow-x: clip; }
 @keyframes rl-leave { 15% { opacity: 1; } 70%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }
 @keyframes rl-arrive { from { translate: 0 var(--d); scale: .7; } to { translate: 0 0; scale: 1; } }
 /* while reel-home.js measures the page, everything sits where it will end up */
