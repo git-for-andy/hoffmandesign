@@ -84,8 +84,22 @@
   var rest = HOLD, playing = !reduce, visible = true, dirty = true;
   var shot = function (k) { k = mod(Math.round(k), projects.length); return shots[k][at[k]]; };
 
+  // how light the photo on show is at a point on the screen, 0 to 255 (for the menu words that pass over it)
+  var pair = [0, 0, 0], beat = 0;
+  function greyAt(x, y) {
+    var r = photo.getBoundingClientRect(), u = (x - r.left) / r.width, v = (y - r.top) / r.height, up = v < 1 - pair[2];
+    var q = pics[up ? pair[0] : pair[1]]; v = up ? v / (1 - pair[2]) : (v - 1 + pair[2]) / pair[2];
+    if (!q || !q.ready || !(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+    if (!q.grid) try {        // a tiny copy of the photo, cropped as it is here, made once
+      var im = q.img, w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), c = document.createElement('canvas'); c.width = 12; c.height = 15;
+      var g = c.getContext('2d'); g.drawImage(im, (w - cw) / 2, (h - cw * 1.25) / 2, cw, cw * 1.25, 0, 0, 12, 15); q.grid = g.getImageData(0, 0, 12, 15).data;
+    } catch (e) { return null; }
+    var i = 4 * (Math.min(14, Math.floor(v * 15)) * 12 + Math.min(11, Math.floor(u * 12)));
+    return .299 * q.grid[i] + .587 * q.grid[i + 1] + .114 * q.grid[i + 2];
+  }
   function photoPair(a, b, p) {      // a squashes up to the top while b stretches up from the bottom
     pics.forEach(function (q, i) { if (q.img && i !== a && i !== b && q.on) { q.on = false; q.img.style.visibility = 'hidden'; } });
+    pair = [a, b, p]; if (window.scrollY > 40 && window.navContrast && (!p || ++beat % 6 === 0)) window.navContrast();
     [[a, p < 1, 'scaleY(' + (1 - p).toFixed(5) + ')', 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)', 0],
      [b, p > 0, 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')', 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)', 1]].forEach(function (s) {
       var q = load(s[0]), m = marks[s[4]];
@@ -272,7 +286,7 @@
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; if (visible) { last = performance.now(); schedule(); } }).observe(root);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { last = performance.now(); schedule(); } });
   }
-  window.reelHome = { state: function () { var k = mod(Math.round(pos), projects.length); return { pos: pos, project: projects[k].title, photo: at[k] + 1, of: shots[k].length, step: step, want: want, fs: fs }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); } };
+  window.reelHome = { greyAt: greyAt, state: function () { var k = mod(Math.round(pos), projects.length); return { pos: pos, project: projects[k].title, photo: at[k] + 1, of: shots[k].length, step: step, want: want, fs: fs }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); } };
   if (window.whenContent) window.whenContent(start); else start();
 
   /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot under the pills */
@@ -310,7 +324,26 @@
     return t.length ? Math.min.apply(null, t.map(function (r) { return r.top; })) : null;
   }
   var MARK = .2225;   // where the quote mark's ink starts, as a share of its box
-  function placeSection() {
+  // measure the page with the parallax off (see the end of reel-home.css)
+  var html = document.documentElement;
+  function still(fn) { html.classList.add('rl-still'); try { return fn(); } finally { html.classList.remove('rl-still'); } }
+  function landing() {        // where the page stops for an open section: it sits just under the header (closer on phones, so no project names are left showing above it)
+    return sectionTop() - (parseFloat(getComputedStyle(html).getPropertyValue('--header-h')) || 100) - (innerWidth <= 760 ? 0 : 32);
+  }
+  var land = 0, end = '', native = window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()');
+  function setLand() {        // never past the end of the page, so everything always gets to its place
+    if (!isHome()) return;
+    var max = Math.max(1, html.scrollHeight - innerHeight), y = Math.round(Math.max(1, Math.min(landing(), max))), e = (y / max * 100).toFixed(3) + '%';
+    if (y !== land) { land = y; html.style.setProperty('--rl-land', y + 'px'); }
+    if (e !== end) { end = e; html.style.setProperty('--rl-end', e); }
+    if (!native) follow();
+  }
+  var fp = -1;
+  function follow() { var p = Math.max(0, Math.min(1, window.scrollY / (land || 1))); if (p !== fp) { fp = p; html.style.setProperty('--rl-p', p.toFixed(4)); } }
+  if (!native && !reduce) window.addEventListener('scroll', follow, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(setLand).observe(document.body);
+  function placeSection() { still(place); setLand(); }
+  function place() {
     if (!isHome()) return;
     var id = SECS.filter(isOpen)[0], body = id && secEl(id).querySelector('.sec-body'), ink;
     SECS.forEach(function (o) { var c = o !== id && secEl(o) && secEl(o).querySelector('.sec-body'); if (c) c.style.marginTop = ''; });
@@ -349,9 +382,8 @@
     if (fold) fold.style.transition = 'none';
     showOnly(id); placeSection();
     if (fold) { void fold.offsetHeight; fold.style.transition = ''; }
-    var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
-    var y = sectionTop() - hdr - (innerWidth <= 760 ? 0 : 32);   // the section sits just under the header (closer on phones, so no project names are left showing above it)
-    roomBelow(y);
+    var y = landing();
+    still(function () { roomBelow(y); }); setLand();
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }
   document.addEventListener('click', function (e) {

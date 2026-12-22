@@ -45,3 +45,53 @@
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
 html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
 html.rl-on { --hd-pill-gap: 0px; }
+
+/* ---------- Parallax between the first screen and the open section ----------
+   Three styles, picked by a class on <html>: none = Layers, px-zoom = Zoom, px-cover = Cover.
+   Leaving (photo, names): --o how much faster than the page, --os the size it ends at, --oo how faint it ends.
+   Arriving (the section's parts): --d how low it starts, --ds the size it starts at.
+   Everything lands exactly in its place at --rl-land, the scroll position the menu links stop at (set in reel-home.js), so
+   nothing moves while it's being read. The browser drives it straight from the scroll position; ones that can't yet get the
+   same movement from --rl-p, set in reel-home.js. (--rl-end is --rl-land as a share of the page's scroll: a length would be
+   shrunk inside Kind words and Contact, which are zoomed.) */
+@media (prefers-reduced-motion: no-preference) {
+  .rl-on.mode-home { --photo-o: -.14; --photo-os: 1; --names-o: -.34; --names-os: 1; --out-oo: 1; --out-fade: .45; --out-kf: rl-leave; --out-ease: cubic-bezier(.333, 0, .667, .333); --far: 1; --in-s: 1; }
+  .rl-on.mode-home .rl-photo { --o: var(--photo-o); --os: var(--photo-os); }
+  .rl-on.mode-home .rl-wheel { --o: var(--names-o); --os: var(--names-os); }
+  .rl-on.mode-home :is(.about-title, .tm-a-mark, .contact-lede) { --d: 5svh; }
+  .rl-on.mode-home .tm-a-bar { --d: 8svh; }
+  .rl-on.mode-home .contact-pricing { --d: 10svh; }
+  .rl-on.mode-home :is(#about-body blockquote, .tm-a-quote) { --d: 15svh; }
+  .rl-on.mode-home .tm-a-who { --d: 24svh; }
+  .rl-on.mode-home .about-photo { --d: 34svh; }
+  .rl-on.mode-home #contact-grid > * { --d: 20svh; }
+  .rl-on.mode-home #contact-grid > * + * { --d: 38svh; }
+  .rl-on.mode-home :is(.hf-nav, .hf-follow) { --d: 24px; }
+  .rl-on.mode-home .hf-ack { --d: 48px; }
+  .rl-on.mode-home :is(.rl-photo, .rl-wheel) { --q: calc(var(--rl-p, 0) * var(--rl-p, 0)); translate: 0 calc(var(--o) * var(--rl-land, 700px) * var(--q)); scale: calc(1 + (var(--os) - 1) * var(--q)); opacity: calc(1 - (1 - var(--out-oo)) * clamp(0, (var(--rl-p, 0) - var(--out-fade)) / .55, 1)); }
+  .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { --q: calc((1 - var(--rl-p, 1)) * (1 - var(--rl-p, 1))); translate: 0 calc(var(--d) * var(--far) * var(--q)); scale: calc(1 + (var(--in-s) - 1) * var(--q)); }
+  @supports (animation-timeline: scroll()) {
+    .rl-on.mode-home :is(.rl-photo, .rl-wheel) { translate: none; scale: none; opacity: 1; animation: linear both; animation-name: var(--out-kf); animation-timing-function: var(--out-ease); animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { translate: none; scale: none; animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home :is(.hf-nav, .hf-follow, .hf-ack) { animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes rl-leave { 45% { opacity: 1; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); opacity: var(--out-oo); } }
+@keyframes rl-zoom { 15% { opacity: 1; } 70%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }
+@keyframes rl-arrive { from { translate: 0 calc(var(--d) * var(--far, 1)); scale: var(--in-s, 1); } to { translate: 0 0; scale: 1; } }
+/* phones and upright tablets: the photo is above the names, so it's the one that leaves faster and they never cross */
+@media (max-width: 760px), (orientation: portrait) { .rl-on.mode-home { --photo-o: -.34; --names-o: -.12; } }
+/* phones: About's photo is above its title, so it has the least to travel */
+@media (max-width: 600px) { .rl-on.mode-home .about-photo { --d: 5svh; } .rl-on.mode-home .about-title { --d: 12svh; } .rl-on.mode-home #about-body blockquote { --d: 19svh; } }
+/* Zoom: the photo comes towards you and past, the names sink back, and the section grows into place from further away */
+.rl-on.px-zoom.mode-home { --photo-o: .16; --photo-os: 1.7; --names-o: .16; --names-os: .5; --out-oo: 0; --out-fade: .15; --out-kf: rl-zoom; --out-ease: linear; --in-s: .7; --far: .8; }
+.px-zoom .rl-photo { transform-origin: 50% 60%; } .px-zoom .rl-wheel { transform-origin: 30% 50%; }
+.px-zoom :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { transform-origin: 0 0; }
+@media (max-width: 760px), (orientation: portrait) { .rl-on.px-zoom.mode-home { --photo-o: .1; --photo-os: 1.5; --names-o: .1; } .px-zoom .rl-photo { transform-origin: 50% 100%; } .px-zoom .rl-wheel { transform-origin: 50% 100%; } }
+/* Cover: the first screen stays almost still, shrinking back, while the section slides up over the top of it like a sheet */
+.rl-on.px-cover.mode-home { --photo-o: .86; --names-o: .86; --photo-os: .86; --names-os: .86; --out-ease: linear; --far: .35; }
+.px-cover.mode-home .rl { z-index: 0; }
+.px-cover.mode-home .home-secs { z-index: 2; background: var(--paper); }
+:is(.rl-on.px-zoom, .rl-on.px-cover).mode-home :is(.rl-photo, .rl-wheel) { --q: var(--rl-p, 0); }
+/* while reel-home.js measures the page, everything sits where it will end up */
+.rl-on.rl-still.mode-home :is(.rl, .home-secs) * { animation: none !important; translate: none !important; scale: none !important; }
