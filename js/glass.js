@@ -11,6 +11,9 @@
   document.documentElement.classList.add('gl-on');   // lets the page lay out around the ribbon (glass.css)
 
   var config = {
+    // where the ribbon sits: moved from its natural spot, in % of the screen's width (+ right) and height (+ down)
+    moveX: 0,
+    moveY: 0,
     // shape
     cwW: 0.13,          // card width as a share of the stage width...
     cwH: 0.3,           // ...or of its height, whichever is smaller
@@ -47,7 +50,7 @@
     dragSensitivity: 1,
     wheelSensitivity: 0.85,
     // phones: any setting here replaces the one above when the stage is under 600px wide
-    phone: { cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.36 }
+    phone: { moveX: 0, moveY: 0, cwW: 0.3, cwH: 0.3, pathAngle: 40, ghosts: 3, cardWpx: 0, cardHpx: 0, size: 1, glassRange: 1.6, autoplaySpeed: 0.36 }
   };
   var K = config;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -201,6 +204,14 @@
     return s.ghosts[k];
   }
 
+  // the screen's height with Safari's bars showing, so nothing shifts as they come and go on phones
+  function screenH() {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh'; document.body.appendChild(probe);
+    var h = probe.offsetHeight; probe.remove(); return h;
+  }
+  var offX = 0, offY = 0;
+
   function resize() {
     var sw = stage.clientWidth;
     K = Object.assign({}, config, sw < 600 ? config.phone : {});
@@ -213,6 +224,8 @@
     spacing = cardWidth * K.gap;
     perspective = cardWidth * K.depth;
     viewport.style.perspective = perspective + 'px';
+    offX = K.moveX / 100 * window.innerWidth; offY = K.moveY / 100 * screenH();
+    viewport.style.transform = offX || offY ? 'translate(' + offX.toFixed(1) + 'px,' + offY.toFixed(1) + 'px)' : '';
     var rad = Math.round(cardWidth * K.radius) + 'px';
     function size(el) { el.style.width = cardWidth + 'px'; el.style.height = cardHeight + 'px'; el.style.borderRadius = rad; }
     slides.forEach(function (s) { size(s.el); s.ghosts.forEach(function (g) { size(g.el); }); });
@@ -227,14 +240,21 @@
   function placeWeb() {
     var root = document.documentElement, web = document.getElementById('word-web'), wrap = stage.closest('.tunnel-wrap');
     var logo = document.querySelector('.site-header .brand'), header = document.querySelector('.site-header');
-    if (!web || !wrap || !logo || !width || window.innerWidth < 601 || !root.classList.contains('mode-home')) return;
+    if (window.innerWidth < 601) {   // phones use the spacing in glass.css: drop anything left over from a wider window
+      if (root.style.getPropertyValue('--hd-overlap')) {
+        ['--hd-web-w', '--hd-web-left', '--hd-web-h', '--hd-web-drop', '--hd-overlap'].forEach(function (v) { root.style.removeProperty(v); });
+        if (window.hdBalance) window.hdBalance();
+      }
+      return;
+    }
+    if (!web || !wrap || !logo || !width || !root.classList.contains('mode-home')) return;
     var px = function (v) { return parseFloat(v) || 0; }, cs = getComputedStyle(root), y0 = window.scrollY;
     var wr = web.getBoundingClientRect(), b = stage.getBoundingClientRect();
     var drop = px(cs.getPropertyValue('--hd-web-drop')), naturalTop = wr.top + y0 - drop;
     var boxLeft = wr.left - px(getComputedStyle(web).marginLeft);
     var T = (px(cs.getPropertyValue('--header-h')) || header.offsetHeight) + 12;   // just under the header
     var R = window.innerWidth - logo.getBoundingClientRect().left;                  // the logo's margin, on the right
-    var cx = b.left + b.width / 2, cy = b.top + y0 + b.height / 2;
+    var cx = b.left + b.width / 2 + offX, cy = b.top + y0 + b.height / 2 + offY;
     var a = K.pathAngle * Math.PI / 180, tn = Math.tan(a);
     var lift = 0.6 * Math.max(cardWidth, cardHeight) / Math.cos(a);                 // clear of the cards' upper edges
     var xT = cx + (T - cy + lift) / tn, yR = cy + tn * (R - cx) - lift;           // where that edge meets the top and the right
@@ -281,7 +301,7 @@
 
   function render() {
     var n = slides.length, centre = null, centreAbs = 1e9;
-    var b = stage.getBoundingClientRect(); sr.cx = b.left + b.width / 2; sr.cy = b.top + b.height / 2;
+    var b = stage.getBoundingClientRect(); sr.cx = b.left + b.width / 2 + offX; sr.cy = b.top + b.height / 2 + offY;
     var nGhosts = Math.round(clamp(K.ghosts, 0, 6));
     slides.forEach(function (s) {
       var d = wrapDistance(s.index - current, n), ad = Math.abs(d);
@@ -434,7 +454,8 @@
   // for the tuning page (same hooks as the tunnel slider)
   window.tunnelSlider = {
     config: config,
-    refresh: function () { resize(); render(); schedule(); },
+    refresh: function () { resize(); render(); schedule(); queueWeb(); if (window.hdBalance) window.hdBalance(); },
+    middle: function () { return { x: sr.cx, y: sr.cy, w: cardWidth, h: cardHeight }; },
     play: function () { playing = true; playBtn.textContent = 'Pause'; schedule(); },
     pause: function () { playing = false; playBtn.textContent = 'Play'; },
     isPlaying: function () { return playing; },
@@ -537,10 +558,8 @@
   function placeTitle() {
     var it = isHome() && titleBox && titleBox.querySelector('.tt-item:not(.is-out)');
     if (!it) return;
-    var root = document.documentElement, probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh'; document.body.appendChild(probe);
-    var screen = probe.offsetHeight; probe.remove();
-    var off = screen - titleBox.getBoundingClientRect().left - (titleBottom(it) + window.scrollY);
+    var root = document.documentElement;
+    var off = screenH() - titleBox.getBoundingClientRect().left - (titleBottom(it) + window.scrollY);
     if (Math.abs(off) < .5) return;
     root.style.setProperty('--hd-title-gap', ((parseFloat(getComputedStyle(root).getPropertyValue('--hd-title-gap')) || 0) + off).toFixed(1) + 'px');
   }
