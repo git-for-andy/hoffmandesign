@@ -29,9 +29,12 @@
   transition: background-color .2s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1);
 }
 .tm-arrow svg { width: 50%; height: 50%; }
-.tm-arrow:hover { background: var(--brand); color: #fff; }
-.tm-arrow.prev:hover { transform: translateX(-4px); }
-.tm-arrow.next:hover { transform: translateX(4px); }
+@media (hover: hover) {   /* mouse only: on phones a tapped arrow stayed purple and nudged sideways */
+  .tm-arrow:hover { background: var(--brand); color: #fff; }
+  .tm-arrow.prev:hover { transform: translateX(-4px); }
+  .tm-arrow.next:hover { transform: translateX(4px); }
+}
+.tm-arrow:active { background: var(--brand); color: #fff; }
 .tm-arrow:focus-visible, .tm button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 
 /* ---------- a: Big quote ---------- */
