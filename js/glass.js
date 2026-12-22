@@ -501,7 +501,7 @@
   });
   // the open section starts just past the bottom of the first screen, so the homepage opens on the ribbon and project title alone.
   // 100lvh is the tallest the screen gets on a phone (Safari's bars tucked away), so nothing peeks in there either
-  function pushBelowFold(headsBottom) {
+  function pushBelowFold(headsBottom) {   // headsBottom is measured from the top of the page, so it holds even if the page shortens and the scroll shifts
     var root = document.documentElement, probe = document.createElement('div');
     root.style.removeProperty('--hd-kw-gap');
     var base = parseFloat(getComputedStyle(root).getPropertyValue('--hd-kw-gap')) || 0;
@@ -509,7 +509,7 @@
     var screen = Math.max(probe.offsetHeight, innerHeight); probe.remove();
     // and far enough under the project title that the title has left the screen once the section is up under the header
     var hdr = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 100;
-    var need = Math.max(screen + 48 - (headsBottom + window.scrollY), hdr + 48);
+    var need = Math.max(screen + 48 - headsBottom, hdr + 48);
     if (need > base) root.style.setProperty('--hd-kw-gap', need.toFixed(1) + 'px');
   }
   // About and Contact start exactly as far under the pills as Kind words does
@@ -517,14 +517,14 @@
     if (!isHome()) return;
     var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
     if (!heads.length) return;
-    var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; }));
+    var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; })) + window.scrollY;
     pushBelowFold(pb);
     var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0;
     ['about', 'contact'].forEach(function (id) {
       var body = document.getElementById(id + '-body'); if (!body) return;
       body.style.setProperty('--hd-sec-fix', '0px');
       if (!isOpen(id)) return;
-      var fix = pb + gap - body.getBoundingClientRect().top;
+      var top = body.getBoundingClientRect().top, fix = pb + gap - (top + window.scrollY);
       body.style.setProperty('--hd-sec-fix', fix.toFixed(1) + 'px');
     });
   }
@@ -592,9 +592,31 @@
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(queueBalance, 200); setTimeout(queueBalance, 1600); });   // again once the title has finished sliding in
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitPills);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(placeSection);
+  // tall screens (upright tablets, very large monitors): the page can end before the section gets up under the header,
+  // which leaves the project title showing above it. Add just enough space under the section for it to get there
+  function roomBelow(y) {
+    var root = document.documentElement, it = titleBox && titleBox.querySelector('.tt-item:not(.is-out)');
+    var sec = SECS.filter(isOpen).map(secEl)[0], body = sec && sec.querySelector('.sec-body');
+    if (!it || !body) return;
+    var end = root.scrollHeight - innerHeight;
+    if (y <= end || titleBottom(it) + window.scrollY <= end) return;
+    body.style.setProperty('--hd-kw-after', Math.ceil((parseFloat(getComputedStyle(body).paddingBottom) || 0) + y - end) + 'px');
+  }
+  function clearRoom() { SECS.forEach(function (id) { var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.removeProperty('--hd-kw-after'); }); }
+  var roomW = innerWidth;
+  window.addEventListener('resize', function () {   // worked out for one screen width: start again if that changes (a tablet turned on its side)
+    if (innerWidth === roomW) return;
+    roomW = innerWidth; clearRoom();
+  });
   // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
   function goTo(id, smooth) {
+    clearRoom();
+    // open it to full height at once (its content still fades in): while it unfolds the page is too short on tall
+    // screens to scroll all the way to it, and the project title would be left showing above
+    var fold = secEl(id) && secEl(id).querySelector('.sec-body');
+    if (fold) fold.style.transition = 'none';
     showOnly(id); placeSection();
+    if (fold) { void fold.offsetHeight; fold.style.transition = ''; }
     var pills = document.querySelector('.home-secs .section-head');
     if (!pills) return;
     var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
@@ -605,6 +627,7 @@
         var ab = [].slice.call(document.querySelectorAll('#about-body .about-title, #about-body .about-photo')).map(function (e) { return e.getBoundingClientRect().top; });
         if (ab.length) y = Math.min.apply(null, ab) + window.scrollY - hdr - 32;
       }
+      roomBelow(y);
     }
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }
