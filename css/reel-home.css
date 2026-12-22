@@ -38,7 +38,7 @@
 @media (max-width: 760px), (orientation: portrait) {
   .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); row-gap: 14px; }
   .rl-mid { grid-column: 1; grid-row: 1; width: 100%; }
-  .rl-wheel { grid-row: 2; }
+  .rl-wheel { grid-row: 2; align-self: start; }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
 }
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
 html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; }
