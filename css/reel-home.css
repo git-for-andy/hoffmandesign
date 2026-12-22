@@ -2,6 +2,7 @@
    centre (js/reel-home.js). The section, About and /work styles still come from tunnel-home.css and glass.css. */
 /* Bold Squeezed and Bold as one font with a width axis (scripts/build-stretch-font.py), so the name at the arrow can widen */
 @font-face { font-family: 'Hoffman Sans Stretch'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Hoffman Sans Semi Squeezed SemiBold'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 .mode-work .rl { display: none; }
 .rl-on.mode-home .hero { position: absolute; padding: 0; }
 .rl {
@@ -19,9 +20,19 @@
 .rl-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
 .rl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 50% 0; will-change: transform; visibility: hidden; -webkit-user-drag: none; }
 .rl-marks { position: absolute; inset: 0; pointer-events: none; }
-.rl-marks svg { position: absolute; left: 50%; width: 3.3333cqw; height: 3.3333cqw; margin-left: -1.6667cqw; fill: #fff; }
-.rl-marks svg:first-child { top: 3.75cqw; } .rl-marks svg:last-child { bottom: 3.75cqw; }
-.rl-marks svg.k { fill: #0A0A0A; }
+.rl-marks > svg { position: absolute; left: 50%; width: 3.3333cqw; height: 3.3333cqw; margin-left: -1.6667cqw; fill: #fff; }
+.rl-marks > svg:first-child { top: 3.75cqw; } .rl-marks > svg:nth-child(2) { bottom: 3.75cqw; }
+.rl-marks > svg.k { fill: #0A0A0A; }
+/* VIEW PROJECT, bottom right: as far from the right edge as from the bottom, its capitals level with the lower H circle */
+.rl-view { --v: max(12px, 2.9cqw); position: absolute; right: 3.75cqw; bottom: calc(5.4167cqw - .5em); display: flex; align-items: center; gap: .4em; font: 600 var(--v)/1 'Hoffman Sans Semi Squeezed SemiBold', 'Hoffman Sans Semi Squeezed', var(--font); text-transform: uppercase; white-space: nowrap; color: #fff; }
+@container (max-width: 210px) { .rl-view { --v: 11px; gap: .25em; } }
+/* a soft shade in the corner, only on photos where part of the words would get lost (js/reel-home.js works out which) */
+.rl-marks::before { content: ''; position: absolute; right: 0; bottom: 0; width: 72%; height: 34%; background: radial-gradient(100% 100% at 100% 100%, rgba(0,0,0,.72), rgba(0,0,0,.6) 38%, rgba(0,0,0,.24) 68%, rgba(0,0,0,0)); opacity: 0; }
+.rl-marks.shade::before { opacity: 1; }
+.rl-view.k { color: #0A0A0A; }
+.rl-view svg { width: .8em; height: .75em; fill: currentColor; transition: transform .35s cubic-bezier(.3, 1.6, .4, 1); }
+.rl-photo:hover .rl-view svg, .rl-photo:focus-visible .rl-view svg { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .rl-view svg { transition: none; } }
 .rl-play { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .rl-play:focus-visible { opacity: 1; pointer-events: auto; }
 /* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */

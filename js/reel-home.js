@@ -40,8 +40,8 @@
   var POOL = 25, names = [], arrow = svg(ARROW);
   arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
   for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true'); }
-  // the two H circles are drawn once per photo and clipped to it, black on light photos and white on dark ones
-  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); m.setAttribute('aria-hidden', 'true'); return m; });
+  // the two H circles and VIEW PROJECT are drawn once per photo and clipped to it, black on light photos and white on dark ones
+  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
   var playBtn = el('button', 'rl-play', root); playBtn.type = 'button';
 
@@ -53,20 +53,24 @@
     var p = pics[i]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = sized(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04)]; dirty = true; };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .7, .915, .27, .055)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; dirty = true; };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
   // is this part of the photo light? (left, top, width, height, as shares of the 4:5 frame)
-  function light(im, x0, y0, w0, h0) {
+  function light(im, x0, y0, w0, h0) { var v = greys(im, x0, y0, w0, h0); return v[128] > 140; }
+  // would part of VIEW PROJECT get lost? (the corner is part light and part dark, so neither black nor white reads all the way along)
+  function patchy(im) { var v = greys(im, .7, .915, .27, .055); return v.length > 1 && (v[128] > 140 ? v[38] < 105 : v[217] > 150); }
+  // the brightness of 256 spots across that area, darkest first
+  function greys(im, x0, y0, w0, h0) {
     try {
       var w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), ch = cw * 1.25, c = document.createElement('canvas');
       c.width = c.height = 16; var x = c.getContext('2d');
       x.drawImage(im, (w - cw) / 2 + cw * x0, (h - ch) / 2 + ch * y0, cw * w0, ch * h0, 0, 0, 16, 16);
       var d = x.getImageData(0, 0, 16, 16).data, v = [];
       for (var i = 0; i < d.length; i += 4) v.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]);
-      return v.sort(function (a, b) { return a - b; })[128] > 140;
-    } catch (e) { return false; }
+      return v.sort(function (a, b) { return a - b; });
+    } catch (e) { return [0]; }
   }
 
   /* ---------- where everything is */
@@ -86,7 +90,8 @@
       var q = load(s[0]), m = marks[s[4]];
       if (a === b && s[4]) { m.style.clipPath = 'inset(100% 0 0 0)'; return; }
       q.on = s[1]; q.img.style.visibility = s[1] ? 'visible' : 'hidden'; q.img.style.transform = s[2]; m.style.clipPath = s[3];
-      [0, 1].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
+      [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
+      m.classList.toggle('shade', !!q.shade);
     });
   }
 
