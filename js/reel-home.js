@@ -95,17 +95,19 @@
     });
   }
 
-  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
+  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, ems = [], wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
+  var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), flat = false, mid0 = 0;   // the wheel is under the photo (same rule as reel-home.css): the names are level and centred
   function measure() {
+    flat = below.matches; mid0 = wheel.clientWidth / 2;
     var w = wheel.clientWidth, h = wheel.clientHeight;
     if (!w || !projects.length) return;
     var p = el('span', 'rl-name', wheel), longest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
     var size = function (wd) { p.style.fontVariationSettings = "'wdth' " + wd; return projects.map(function (q) { p.textContent = q.title; return p.offsetWidth / 100; }); };
-    longest = Math.max.apply(null, size(0)); wide = size(100); p.remove();
+    longest = Math.max.apply(null, size(0)); ems = size(100); p.remove();
     // the longest name, the arrow before it and the little kick to the right all have to fit
     fs = SIZE * Math.min(54, w / (longest + 1.2 + .3));
-    var room = w / fs - 1.35;
-    wide = wide.map(function (v) { return Math.min(1, room / v); });
+    var room = w / fs - (flat ? 2.5 : 1.35);                    // centred names need the arrow's space on both sides
+    wide = ems.map(function (v) { return Math.min(1, room / v); });
     inset = 1.2 * fs; cy = h / 2; reach = Math.min(h / 2 + (h < 300 ? fs * .6 : 0), 11.9 * fs * PITCH);
     radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
@@ -130,7 +132,9 @@
 
     var near = Math.round(pos), pitch = fs * PITCH, end = reach / pitch, as = .78 * fs / 109.5;
     var kk = bounce >= 0 ? kick(bounce) * fs : 0, kn = bounce >= 0 ? kick(bounce - 3) * fs : 0;
-    arrow.style.transform = 'translate(' + (kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
+    // level and centred: the arrow sits just left of the name, gliding as one name's width gives way to the next
+    var full = function (i) { var j = mod(i, n); return ems[j] * wide[j]; }, ax = flat ? mid0 - (full(lo) + (full(lo + 1) - full(lo)) * f) * fs / 2 - 1.2 * fs : 0;
+    arrow.style.transform = 'translate(' + (ax + kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
     for (var i = near - (POOL - 1) / 2; i <= near + (POOL - 1) / 2; i++) {
       var e = names[mod(i, POOL)], away = i - pos, d = Math.abs(away);
       if (d >= end) { if (e._v !== 0) { e._v = 0; e.style.visibility = 'hidden'; } continue; }
@@ -139,7 +143,9 @@
       // the name coming up to the arrow widens from Bold Squeezed to Bold, and narrows again as it leaves
       var open = d < 1 ? 1 - d : 0, wd = (open * open * (3 - 2 * open) * 100).toFixed(1), sc = 1 - (1 - wide[j]) * wd / 100;
       if (e._w !== wd) { e._w = wd; e.style.fontVariationSettings = "'wdth' " + wd; }
-      e.style.transform = 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + (i === bounceAt ? kn * .5 : 0)).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ') translateY(-50%) translateY(.02em)';
+      var nudge = i === bounceAt ? kn * .5 : 0;
+      e.style.transform = (flat ? 'translate(' + (mid0 + nudge).toFixed(2) + 'px,' + (cy + away * pitch).toFixed(2) + 'px) scale(' + sc.toFixed(4) + ') translate(-50%,-50%)'
+        : 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + nudge).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ') translateY(-50%)') + ' translateY(.02em)';
       e.style.opacity = (d < 1 ? 1 - .3 * d : .7 * (end - d) / (end - 1)).toFixed(3);
       var b = Math.round(d * BLUR * fs * 4) / 4; if (e._b !== b) { e._b = b; e.style.filter = b ? 'blur(' + b + 'px)' : 'none'; }
     }
