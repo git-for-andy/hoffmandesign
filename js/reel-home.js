@@ -10,7 +10,8 @@
   document.documentElement.classList.add('gl-on', 'rl-on');
 
   // seconds: each photo rests, then stretches into the next; after someone turns the wheel the reel waits a little longer
-  var HOLD = .5, MOVE = 1, WAIT = 2.2;
+  var HOLD = 1, MOVE = 1, WAIT = 2.2;
+  var ONE = true;                       // true: each project shows only its main image; false: all of its photos in turn
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
   var SIZE = .7;                        // the names' size, as a share of the largest that fits the column
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
@@ -278,7 +279,7 @@
     if (!projects.length) return;
     projects.forEach(function (p, k) {
       var seen = {}; shots[k] = []; at[k] = 0;
-      [p.hero].concat(p.images).forEach(function (src) { if (src && !seen[src]) { seen[src] = 1; shots[k].push(pics.push({ src: src }) - 1); } });
+      (ONE ? [p.hero || p.images[0]] : [p.hero].concat(p.images)).forEach(function (src) { if (src && !seen[src]) { seen[src] = 1; shots[k].push(pics.push({ src: src }) - 1); } });
     });
     setPlay(playing); measure(); settle(); draw(); bounce = -1; schedule(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
