@@ -83,10 +83,11 @@
         if (h0) {
           stage.style.height = ''; var h1 = stage.offsetHeight;
           if (Math.abs(h1 - h0) > 2) {
-            stage.style.height = h0 + 'px'; stage.style.overflow = 'hidden'; void stage.offsetHeight;
+            stage.style.height = h0 + 'px'; stage.style.clipPath = 'inset(-300px -100vw 0 -100vw)';   // trims the bottom only: the quote mark and arrows stick out above the top
+            void stage.offsetHeight;
             stage.style.transition = 'height .6s cubic-bezier(.4, 0, .2, 1)'; stage.style.height = h1 + 'px';
             clearTimeout(stage._hT);
-            stage._hT = setTimeout(function () { stage.style.height = ''; stage.style.overflow = ''; stage.style.transition = ''; }, 650);
+            stage._hT = setTimeout(function () { stage.style.height = ''; stage.style.clipPath = ''; stage.style.transition = ''; }, 650);
           }
         }
       };
