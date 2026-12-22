@@ -53,14 +53,14 @@
     var p = pics[i]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = sized(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .7, .915, .27, .055)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; dirty = true; };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; dirty = true; };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
   // is this part of the photo light? (left, top, width, height, as shares of the 4:5 frame)
   function light(im, x0, y0, w0, h0) { var v = greys(im, x0, y0, w0, h0); return v[128] > 140; }
   // would part of VIEW PROJECT get lost? (the corner is part light and part dark, so neither black nor white reads all the way along)
-  function patchy(im) { var v = greys(im, .7, .915, .27, .055); return v.length > 1 && (v[128] > 140 ? v[38] < 105 : v[217] > 150); }
+  function patchy(im) { var v = greys(im, .8, .93, .17, .03); return v.length > 1 && (v[128] > 140 ? v[38] < 105 : v[217] > 150); }
   // the brightness of 256 spots across that area, darkest first
   function greys(im, x0, y0, w0, h0) {
     try {
