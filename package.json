@@ -1,0 +1,9 @@
+{
+  "name": "hoffman-design",
+  "private": true,
+  "description": "The Hoffman Design website. `npm run dev` runs it on this computer; Netlify publishes the main branch.",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "build": "node scripts/build-pages.js"
+  }
+}

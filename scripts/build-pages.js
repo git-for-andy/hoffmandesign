@@ -93,7 +93,7 @@ projects.forEach((p, i) => {
 // sitemap: home, terms and every project page
 const urls = [[SITE + '/', 'monthly'], [SITE + '/terms', 'yearly']]
   .concat(projects.map((p) => [`${SITE}/work/${p.slug}`, 'monthly']));
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
+if (!process.env.SKIP_SITEMAP) fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map(([loc, f]) => `  <url>\n    <loc>${loc}</loc>\n    <changefreq>${f}</changefreq>\n  </url>`).join('\n') +
   '\n</urlset>\n');
