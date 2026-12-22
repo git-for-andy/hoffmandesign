@@ -1,0 +1,33 @@
+/* Homepage draft (22 Dec 2026): a wheel of project names on the left, the stretch reel of portfolio photos in the
+   centre (js/reel-home.js). The section, About and /work styles still come from tunnel-home.css and glass.css. */
+.mode-work .rl { display: none; }
+.rl-on.mode-home .hero { position: absolute; padding: 0; }
+.rl {
+  --x: var(--hd-logo-x, var(--gl)); --gap: clamp(20px, 2vw, 44px);
+  position: relative; height: 100vh; height: 100svh; min-height: 440px;
+  padding: calc(var(--header-room) + clamp(4px, .6vw, 14px)) var(--x) var(--x);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--gap); align-items: center;
+}
+.rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
+.rl-name { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; will-change: transform, opacity; font: 700 40px/1 'Hoffman Sans Squeezed', var(--font); text-transform: uppercase; }
+.rl-arrow { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; fill: currentColor; pointer-events: none; }
+.rl-mid { grid-column: 2; container-type: size; align-self: stretch; width: min(40vw, calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x)) * .8)); display: grid; place-items: center; }
+.rl-photo { position: relative; display: block; overflow: hidden; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: var(--hd-logo-r, 22px); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
+.rl-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+.rl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 50% 0; will-change: transform; visibility: hidden; -webkit-user-drag: none; }
+.rl-marks { position: absolute; inset: 0; pointer-events: none; }
+.rl-marks svg { position: absolute; left: 50%; width: 3.3333cqw; height: 3.3333cqw; margin-left: -1.6667cqw; fill: #fff; }
+.rl-marks svg:first-child { top: 3.75cqw; } .rl-marks svg:last-child { bottom: 3.75cqw; }
+.rl-marks svg.k { fill: #0A0A0A; }
+.rl-play { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.rl-play:focus-visible { opacity: 1; pointer-events: auto; }
+/* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */
+@media (max-width: 760px), (orientation: portrait) {
+  .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); row-gap: 14px; }
+  .rl-mid { grid-column: 1; grid-row: 1; width: 100%; }
+  .rl-wheel { grid-row: 2; }
+}
+/* the open section starts straight after the first screen (its gap is set in reel-home.js) */
+html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; }
+html.rl-on { --hd-pill-gap: 0px; }

@@ -1,0 +1,356 @@
+/* Homepage draft (22 Dec 2026): the project wheel and the stretch reel, locked together.
+   One number runs both: `pos`, the wheel's place in projects. At a whole number a project's name is at the arrow and its
+   photos stretch from one to the next on their own while the wheel stays still. Between two whole numbers the wheel is part
+   way round and the photo is exactly that far through the stretch, so scrolling, swiping or the timer all look the same,
+   forwards or back. */
+(function () {
+  'use strict';
+  var root = document.getElementById('reel-home');
+  if (!root) return;
+  document.documentElement.classList.add('gl-on', 'rl-on');
+
+  // seconds: each photo rests, then stretches into the next; after someone turns the wheel the reel waits a little longer
+  var HOLD = .5, MOVE = 1, WAIT = 2.2;
+  var NOTCH = 90;                       // scroll distance that turns the wheel by one project
+  var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
+  var ARROW = 'M77 148.9L66.1 138.1L82.6 121.6C84.5 119.7 86.6 117.8 89 115.7C91.4 113.6 94 111.6 96.6 109.5C99.2 107.4 101.6 105.5 104 103.7C106.4 101.9 108.4 100.4 110.2 99.1L108.9 102.5C106.9 102.9 104.7 103.3 102.2 103.8C99.7 104.3 97.2 104.7 94.6 105C92 105.3 89.5 105.5 87.2 105.5L18.8 105.5L18.8 89.7L87.2 89.7C89.5 89.7 92 89.9 94.6 90.2C97.2 90.5 99.7 90.9 102.2 91.4C104.7 91.9 106.9 92.3 108.9 92.7L110.2 96.1C107.9 94.4 105.1 92.2 101.8 89.7C98.5 87.2 95 84.5 91.6 81.7C88.2 78.9 85.2 76.1 82.6 73.6L66.1 57.1L77 46.2L128.3 97.6L77 148.9Z';
+  var LOGO = 'M38.5186,77.0391C17.2793,77.0391,0,59.7598,0,38.5195S17.2793,0,38.5186,0s38.5195,17.2793,38.5195,38.5195-17.2793,38.5195-38.5195,38.5195ZM38.5186,6.8027c-17.4883,0-31.7158,14.2285-31.7158,31.7168s14.2275,31.7168,31.7158,31.7168,31.7168-14.2285,31.7168-31.7168S56.0068,6.8027,38.5186,6.8027ZM26.2723,21.9581h7.3088v12.2958h9.8751v-12.2958h7.3088v33.123h-7.3088v-12.8974h-9.8751v12.8974h-7.3088V21.9581Z';
+  var NS = 'http://www.w3.org/2000/svg';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mod = function (v, n) { return ((v % n) + n) % n; };
+
+  function bezier(x, x1, y1, x2, y2) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var lo = 0, hi = 1, t = x;
+    for (var i = 0; i < 22; i++) { if (3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+    return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+  }
+  var ease = function (x) { return bezier(x, .76, 0, .24, 1); };
+
+  function svg(d, box) {
+    var s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    if (box) s.setAttribute('viewBox', box); p.setAttribute('d', d); s.appendChild(p); return s;
+  }
+  function el(tag, cls, parent) { var e = document.createElement(tag); e.className = cls; if (parent) parent.appendChild(e); return e; }
+
+  /* ---------- page parts */
+  var wheel = el('div', 'rl-wheel', root), mid = el('div', 'rl-mid', root), photo = el('a', 'rl-photo', mid);
+  wheel.tabIndex = 0; wheel.setAttribute('role', 'group'); wheel.setAttribute('aria-label', 'Projects. Use the up and down arrow keys to change project, and Enter to open it.');
+  var arrow = svg(ARROW); arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
+  var POOL = 25, names = [];
+  for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true'); }
+  // the two H circles are drawn once per photo and clipped to it, black on light photos and white on dark ones
+  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); m.setAttribute('aria-hidden', 'true'); return m; });
+  var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
+  var playBtn = el('button', 'rl-play', root); playBtn.type = 'button';
+
+  /* ---------- photos */
+  var projects = [], pics = [], shots = [];   // pics: every photo; shots[project]: its photos' places in pics
+  var host = /(^|\.)hoffmandesign\.(com\.au|netlify\.app)$/.test(location.hostname);
+  function sized(src) { var w = innerWidth * Math.min(2, devicePixelRatio || 1) > 1500 ? 1200 : 900; return host ? '/.netlify/images?url=' + encodeURIComponent(src.charAt(0) === '/' ? src : '/' + src) + '&fit=cover&w=' + w + '&h=' + w * 1.25 : src; }
+  function load(i) {
+    var p = pics[i]; if (!p || p.img) return p;
+    var im = p.img = new Image(); im.alt = ''; im.src = sized(p.src);
+    photo.insertBefore(im, marks[0]);
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .0375), light(im, .9292)]; dirty = true; };
+    (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
+    return p;
+  }
+  // is the photo light where the H circle sits? (y: its top, as a share of the 4:5 frame's height, less its own small size)
+  function light(im, y) {
+    try {
+      var w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), ch = cw * 1.25, c = document.createElement('canvas');
+      c.width = c.height = 8; var x = c.getContext('2d');
+      x.drawImage(im, (w - cw) / 2 + cw * .48, (h - ch) / 2 + ch * (y - .008), cw * .04, ch * .04, 0, 0, 8, 8);
+      var d = x.getImageData(0, 0, 8, 8).data, v = [];
+      for (var i = 0; i < d.length; i += 4) v.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]);
+      return v.sort(function (a, b) { return a - b; })[32] > 140;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- where everything is */
+  var pos = 0;             // the wheel, in projects (keeps counting past the end, so it never has to rewind)
+  var from = 0, to = 0;    // the wheel turning on its own or being let go: from, to, and how far through (tw)
+  var want = null;         // where someone's scroll or swipe is taking the wheel
+  var tw = -1, twLen = MOVE;
+  var at = [];             // the photo each project is showing (its first, until the reel moves it on)
+  var step = -1;           // a photo change inside one project: how far through, or -1
+  var rest = HOLD, playing = !reduce, visible = true, dirty = true;
+  var shot = function (k) { k = mod(Math.round(k), projects.length); return shots[k][at[k]]; };
+
+  function photoPair(a, b, p) {      // a squashes up to the top while b stretches up from the bottom
+    pics.forEach(function (q, i) { if (q.img && i !== a && i !== b && q.on) { q.on = false; q.img.style.visibility = 'hidden'; } });
+    [[a, p < 1, 'scaleY(' + (1 - p).toFixed(5) + ')', 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)', 0],
+     [b, p > 0, 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')', 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)', 1]].forEach(function (s) {
+      var q = load(s[0]), m = marks[s[4]];
+      if (a === b && s[4]) { m.style.clipPath = 'inset(100% 0 0 0)'; return; }
+      q.on = s[1]; q.img.style.visibility = s[1] ? 'visible' : 'hidden'; q.img.style.transform = s[2]; m.style.clipPath = s[3];
+      [0, 1].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
+    });
+  }
+
+  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40;
+  function measure() {
+    var w = wheel.clientWidth, h = wheel.clientHeight;
+    if (!w || !projects.length) return;
+    var p = el('span', 'rl-name', wheel), widest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
+    projects.forEach(function (q) { p.textContent = q.title; widest = Math.max(widest, p.offsetWidth / 100); }); p.remove();
+    // the longest name, the arrow before it and the little kick to the right all have to fit
+    fs = Math.min(54, w / (widest + 1.2 + .3)); inset = 1.2 * fs;
+    cy = h / 2; reach = h / 2 + (h < 300 ? fs * .6 : 0);
+    radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
+    names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
+    dirty = true;
+  }
+
+  // the arrow and the arriving name overshoot to the right, then settle: the same bounce as the original animation
+  var KICK = [[0, 0], [9, .2574, .806, 0, .499, .618], [11.784, .2876, .325, .653, .683, 1], [16.392, .1175, .631, 0, .605, .592], [21, .0323, .203, .418, .503, .742], [30, 0, .231, .618, .551, 1]];
+  function kick(f) {
+    if (f <= 0 || f >= 30) return 0;
+    var i = 1; while (f > KICK[i][0]) i++;
+    var a = KICK[i - 1], b = KICK[i];
+    return a[1] + (b[1] - a[1]) * bezier((f - a[0]) / (b[0] - a[0]), b[2], b[3], b[4], b[5]);
+  }
+  var bounce = -1, bounceAt = 0;       // frames since a name crossed to the arrow, and which name
+
+  function draw() {
+    var n = projects.length, lo = Math.floor(pos + 1e-6), f = pos - lo; if (f < 1e-4) f = 0;
+    if (f) photoPair(shot(lo), shot(lo + 1), f);
+    else if (step >= 0) { var k = mod(lo, n), s = shots[k]; photoPair(s[at[k]], s[mod(at[k] + 1, s.length)], ease(step)); }
+    else photoPair(shot(lo), shot(lo), 0);
+
+    var near = Math.round(pos), pitch = fs * PITCH, end = reach / pitch, as = .78 * fs / 109.5;
+    var kk = bounce >= 0 ? kick(bounce) * fs : 0, kn = bounce >= 0 ? kick(bounce - 3) * fs : 0;
+    arrow.style.transform = 'translate(' + (kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
+    for (var i = near - 12; i <= near + 12; i++) {
+      var e = names[mod(i, POOL)], away = i - pos, d = Math.abs(away);
+      if (d >= end) { if (e._v !== 0) { e._v = 0; e.style.visibility = 'hidden'; } continue; }
+      if (e._v !== 1) { e._v = 1; e.style.visibility = 'visible'; }
+      var t = projects[mod(i, n)].title; if (e._t !== t) { e._t = t; e.textContent = t; }
+      e._i = i;
+      e.style.transform = 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + (i === bounceAt ? kn : 0)).toFixed(2) + 'px,-50%) translateY(.02em)';
+      e.style.opacity = (d < 1 ? 1 - .45 * d : .55 * (end - d) / (end - 1)).toFixed(3);
+      var b = Math.round(d * BLUR * fs * 4) / 4; if (e._b !== b) { e._b = b; e.style.filter = b ? 'blur(' + b + 'px)' : 'none'; }
+    }
+    var now = mod(near, n);
+    if (now !== shown) {
+      shown = now; photo.href = '/work/' + projects[now].slug; photo.setAttribute('aria-label', projects[now].title + ': view project');
+      if (near !== bounceAt) { bounceAt = near; bounce = 0; }
+    }
+  }
+  var shown = -1;
+
+  function ahead() {      // fetch what's coming: the next photos here, and the projects either side
+    var n = projects.length, k = mod(Math.round(pos), n), s = shots[k];
+    [0, 1, 2].forEach(function (d) { load(s[mod(at[k] + d, s.length)]); });
+    [1, -1, 2, -2].forEach(function (d) { var j = mod(k + d, n); load(shots[j][at[j]]); });
+  }
+  function settle() {     // the wheel has stopped on a project; the ones either side go back to their first photo
+    var n = projects.length, k = mod(Math.round(pos), n);
+    at.forEach(function (v, i) { if (i !== k) at[i] = 0; }); ahead();
+  }
+
+  /* ---------- the clock */
+  var last = 0;
+  function tick(t) {
+    raf = 0;
+    var dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    var moving = false;
+    if (want !== null) {                       // someone is turning it: follow, with a little weight
+      if (step >= 0) { step += dt / MOVE * 3.5; if (step >= 1) nextShot(); }          // let a half finished photo change land first
+      else {
+        var gap = want - pos; pos += gap * (1 - Math.exp(-dt * 13));
+        if (!held && Math.abs(want - pos) < .0015) { pos = want; want = null; rest = WAIT; settle(); live.textContent = projects[mod(pos, projects.length)].title; }
+      }
+      moving = true;
+    } else if (tw >= 0) {                      // on to the next project
+      tw += dt / twLen; pos = from + (to - from) * ease(tw);
+      if (tw >= 1) { pos = to; tw = -1; rest = HOLD; settle(); }
+      moving = true;
+    } else if (step >= 0) {                    // on to the next photo of the same project
+      step += dt / MOVE; if (step >= 1) nextShot(); moving = true;
+    } else if (playing && visible && !document.hidden) {
+      rest -= dt;
+      if (rest <= 0) {
+        var k = mod(pos, projects.length), s = shots[k], last1 = at[k] >= s.length - 1;
+        var q = load(last1 ? shot(pos + 1) : s[at[k] + 1]);
+        if (q.ready && load(shot(pos)).ready) { if (last1) { from = pos; to = pos + 1; tw = 0; } else step = 0; }   // waits for the photo rather than showing a gap
+      }
+    }
+    if (bounce >= 0) { bounce += dt * 60 / 1.6; if (bounce > 34) bounce = -1; moving = true; }
+    if (moving || dirty) { dirty = false; draw(); }
+    if (visible && !document.hidden) schedule();
+  }
+  function nextShot() { var k = mod(Math.round(pos), projects.length); at[k] = mod(at[k] + 1, shots[k].length); step = -1; rest = HOLD; ahead(); }
+  var raf = 0;
+  function schedule() { if (!raf) raf = requestAnimationFrame(tick); }
+
+  /* ---------- turning the wheel by hand */
+  var held = false, wheelTimer = 0, base = 0;
+  function grab() { if (want === null) { base = Math.round(tw >= 0 ? to : pos); want = pos; } tw = -1; }
+  function snap(push) {                       // lands on a whole project, the way it was heading
+    var d = want + (push || 0) - base;
+    base = want = base + (Math.abs(d) < .2 ? 0 : d > 0 ? Math.max(1, Math.round(d)) : Math.min(-1, Math.round(d)));
+  }
+  wheel.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || !projects.length) return;
+    e.preventDefault(); grab(); held = true;
+    var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (e.deltaMode === 1) d *= 30; else if (e.deltaMode === 2) d *= 300;
+    want += Math.max(-1, Math.min(1, d / NOTCH)); want = Math.max(pos - 3, Math.min(pos + 3, want));
+    clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { held = false; snap(); }, 130);
+  }, { passive: false });
+  var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null;
+  wheel.addEventListener('pointerdown', function (e) {
+    if (e.button || !projects.length) return;
+    pid = e.pointerId; y0 = ly = e.clientY; lt = e.timeStamp; moved = vel = 0; clearTimeout(wheelTimer);
+    try { wheel.setPointerCapture(pid); } catch (err) {}
+  });
+  wheel.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== pid) return;
+    var dy = e.clientY - y0; moved = Math.max(moved, Math.abs(dy));
+    if (moved < 6) return;
+    if (!held) { grab(); held = true; y0 = e.clientY; dy = 0; w0 = want; }
+    want = w0 - dy / (fs * PITCH * 1.3);
+    var dt = Math.max(1, e.timeStamp - lt); vel = .6 * vel + .4 * (ly - e.clientY) / dt; ly = e.clientY; lt = e.timeStamp;
+  });
+  function drop(e) {
+    if (e.pointerId !== pid) return; pid = null;
+    if (held) { held = false; snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / (fs * PITCH)); return; }
+    if (e.type !== 'pointerup' || moved >= 6) return;
+    // a tap: the name at the arrow opens its project, any other name comes round to the arrow
+    var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - cy) / (fs * PITCH));
+    if (Math.abs(i - pos) > reach / (fs * PITCH)) return;
+    if (i === Math.round(pos) && want === null) openNow(); else turn(i - Math.round(want === null ? pos : want));
+  }
+  wheel.addEventListener('pointerup', drop); wheel.addEventListener('pointercancel', drop);
+  function turn(d) { grab(); base = want = Math.round(want) + d; }
+  function openNow() { photo.click(); }
+  wheel.addEventListener('keydown', function (e) {
+    var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); turn(d); } else if (e.key === 'Enter') openNow();
+  });
+  function setPlay(p) { playing = p; playBtn.textContent = p ? 'Pause photos' : 'Play photos'; }
+  playBtn.addEventListener('click', function () { setPlay(!playing); });
+
+  /* ---------- start */
+  function start() {
+    projects = (window.PROJECTS || []).filter(function (p) { return p.hero || p.images.length; });
+    if (!projects.length) return;
+    projects.forEach(function (p, k) {
+      var seen = {}; shots[k] = []; at[k] = 0;
+      [p.hero].concat(p.images).forEach(function (src) { if (src && !seen[src]) { seen[src] = 1; shots[k].push(pics.push({ src: src }) - 1); } });
+    });
+    setPlay(playing); measure(); settle(); draw(); bounce = -1; schedule(); placeSection();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
+    if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Squeezed'").then(measure, measure); }
+    if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; if (visible) { last = performance.now(); schedule(); } }).observe(root);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { last = performance.now(); schedule(); } });
+  }
+  window.reelHome = { state: function () { var k = mod(Math.round(pos), projects.length); return { pos: pos, project: projects[k].title, photo: at[k] + 1, of: shots[k].length, step: step, want: want, fs: fs }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); } };
+  if (window.whenContent) window.whenContent(start); else start();
+
+  /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot under the pills */
+  var SECS = ['about', 'kind-words', 'contact'], quiet = false;
+  var isHome = function () { return document.documentElement.classList.contains('mode-home'); };
+  var secEl = function (id) { return document.getElementById(id); };
+  var isOpen = function (id) { var s = secEl(id); return !!s && s.classList.contains('is-open'); };
+  var toggle = function (id) { var b = secEl(id) && secEl(id).querySelector('.sh'); if (b) { quiet = true; b.click(); quiet = false; } };
+  // the section being swapped out closes instantly, so the new one opens in place without the page jumping
+  var closeNow = function (id) {
+    var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.transition = 'none';
+    toggle(id);
+    if (b) { void b.offsetHeight; b.style.transition = ''; }
+  };
+  function showOnly(id) { SECS.forEach(function (o) { if (o !== id && isOpen(o)) closeNow(o); }); if (!isOpen(id)) toggle(id); }
+  // a pill that opens its section closes the other two
+  document.addEventListener('click', function (e) {
+    if (quiet || !isHome()) return;
+    var b = e.target.closest('.home-secs section .sh'), s = b && b.closest('section');
+    if (!s || SECS.indexOf(s.id) < 0 || !s.classList.contains('is-open')) return;
+    SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
+    placeSection();
+  });
+  // the open section starts just past the bottom of the first screen, so the homepage opens on the wheel and photos alone.
+  // 100lvh is the tallest the screen gets on a phone (Safari's bars tucked away), so nothing peeks in there either
+  function pushBelowFold(headsBottom) {   // headsBottom is measured from the top of the page, so it holds even if the page shortens and the scroll shifts
+    var root = document.documentElement, probe = document.createElement('div');
+    root.style.removeProperty('--hd-kw-gap');
+    var base = parseFloat(getComputedStyle(root).getPropertyValue('--hd-kw-gap')) || 0;
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
+    var screen = Math.max(probe.offsetHeight, innerHeight); probe.remove();
+    // and far enough under the reel that the title has left the screen once the section is up under the header
+    var hdr = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 100;
+    var need = Math.max(screen + 48 - headsBottom, hdr + 48);
+    if (need > base) root.style.setProperty('--hd-kw-gap', need.toFixed(1) + 'px');
+  }
+  // About and Contact start exactly as far under the pills as Kind words does
+  function placeSection() {
+    if (!isHome()) return;
+    var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
+    if (!heads.length) return;
+    var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; })) + window.scrollY;
+    pushBelowFold(pb);
+    var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0;
+    ['about', 'contact'].forEach(function (id) {
+      var body = document.getElementById(id + '-body'); if (!body) return;
+      body.style.setProperty('--hd-sec-fix', '0px');
+      if (!isOpen(id)) return;
+      var top = body.getBoundingClientRect().top, fix = pb + gap - (top + window.scrollY);
+      body.style.setProperty('--hd-sec-fix', fix.toFixed(1) + 'px');
+    });
+  }
+  window.addEventListener('resize', placeSection);
+  window.hdBalance = placeSection;   // called when the header or fonts change size
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { placeSection(); setTimeout(placeSection, 400); });
+  // tall screens (upright tablets, very large monitors): the page can end before the section gets up under the header,
+  // which leaves the reel showing above it. Add just enough space under the section for it to get there
+  function roomBelow(y) {
+    var root = document.documentElement, it = document.querySelector('.rl-photo');
+    var sec = SECS.filter(isOpen).map(secEl)[0], body = sec && sec.querySelector('.sec-body');
+    if (!it || !body) return;
+    var end = root.scrollHeight - innerHeight;
+    if (y <= end || Math.max(it.getBoundingClientRect().bottom, wheel.getBoundingClientRect().bottom) + window.scrollY <= end) return;
+    body.style.setProperty('--hd-kw-after', Math.ceil((parseFloat(getComputedStyle(body).paddingBottom) || 0) + y - end) + 'px');
+  }
+  function clearRoom() { SECS.forEach(function (id) { var b = secEl(id) && secEl(id).querySelector('.sec-body'); if (b) b.style.removeProperty('--hd-kw-after'); }); }
+  var roomW = innerWidth;
+  window.addEventListener('resize', function () {   // worked out for one screen width: start again if that changes (a tablet turned on its side)
+    if (innerWidth === roomW) return;
+    roomW = innerWidth; clearRoom();
+  });
+  // the top menu, phone menu and footer links: open that section and bring it into view, as on the live site
+  function goTo(id, smooth) {
+    clearRoom();
+    // open it to full height at once (its content still fades in): while it unfolds the page is too short on tall
+    // screens to scroll all the way to it, and the reel would be left showing above
+    var fold = secEl(id) && secEl(id).querySelector('.sec-body');
+    if (fold) fold.style.transition = 'none';
+    showOnly(id); placeSection();
+    if (fold) { void fold.offsetHeight; fold.style.transition = ''; }
+    var pills = document.querySelector('.home-secs .section-head');
+    if (!pills) return;
+    var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
+    var y = pills.getBoundingClientRect().top + window.scrollY - hdr - 16;
+    if (pills.getBoundingClientRect().height < 1) {   // no pill row: the section itself sits just under the header
+      y = pills.getBoundingClientRect().bottom + window.scrollY + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0) - hdr - 32;
+      if (id === 'about') {   // About has its own space above: go to whichever comes first, its title or the photo
+        var ab = [].slice.call(document.querySelectorAll('#about-body .about-title, #about-body .about-photo')).map(function (e) { return e.getBoundingClientRect().top; });
+        if (ab.length) y = Math.min.apply(null, ab) + window.scrollY - hdr - 32;
+      }
+      roomBelow(y);
+    }
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  }
+  document.addEventListener('click', function (e) {
+    if (!isHome() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var a = e.target.closest('a[href^="#"]'), id = a && a.getAttribute('href').slice(1);
+    var view = document.getElementById('project-view');
+    if (!id || SECS.indexOf(id) < 0 || (view && !view.hidden)) return;
+    e.preventDefault();
+    setTimeout(function () { try { history.replaceState(null, '', '#' + id); } catch (err) {} goTo(id, true); }, 0);
+  }, true);
+  var startHash = (location.hash || '').slice(1);
+  if (SECS.indexOf(startHash) > -1) (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { goTo(startHash, false); }, 300); });
+
+})();
