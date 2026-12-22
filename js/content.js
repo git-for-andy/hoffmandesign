@@ -26,7 +26,9 @@
     setText('.hero-sub', s.hero_intro);
     // a blank line in the About text starts a new paragraph
     if (s.about_quote) setHTML('.about blockquote', String(s.about_quote).trim().split(/\r?\n[^\S\n]*\r?\n\s*/).map(function (t) {
-      return '<p>' + esc(t.trim()).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>').replace(/\r?\n/g, '<br>') + '</p>';
+      return '<p>' + esc(t.trim()).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>')
+        .replace(/\[([^\]]+)\]\(((?:#|\/|https:\/\/)[^\s)]*)\)/g, '<a href="$2">$1</a>')   // [word](#contact) becomes a link
+        .replace(/\r?\n/g, '<br>') + '</p>';
     }).join(''));
     var img = $('.about-photo img');
     if (img && s.about_photo) img.src = s.about_photo;

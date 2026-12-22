@@ -63,7 +63,7 @@
       { k: 'hero_title', label: 'Headline', type: 'text', rows: 2, hint: 'Press Enter for a new line.' },
       { k: 'hero_intro', label: 'Intro', type: 'text' } ] },
     { title: 'About', fields: [
-      { k: 'about_quote', label: 'Quote', type: 'text', hint: 'Wrap a word in **double stars** to make it bold, e.g. **simple**.' },
+      { k: 'about_quote', label: 'Quote', type: 'text', hint: 'Wrap a word in **double stars** to make it bold, e.g. **simple**. Make a link with [word](#contact) or [word](/work). Leave a blank line to start a new paragraph.' },
       { k: 'about_photo', label: 'Photo', type: 'image' },
       { k: 'about_photo_alt', label: 'Photo description', type: 'string', hint: 'Read out by screen readers.' } ] },
     { title: 'Contact', fields: [

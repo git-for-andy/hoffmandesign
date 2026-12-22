@@ -122,6 +122,9 @@ html.gl-on.mode-home #about-body .about-title {
   color: var(--brand); text-box: trim-both cap alphabetic; transform: skewX(-11deg); transform-origin: 0 100%;
 }
 html.gl-on.mode-home #about-body blockquote p { margin: 0; }
+#about-body blockquote .hl, #about-body blockquote a { color: var(--brand); }   /* every bold part is purple, like Kind words */
+#about-body blockquote a { pointer-events: auto; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+#about-body blockquote a:hover, #about-body blockquote a:focus-visible { color: var(--ink); }
 html.gl-on.mode-home #about-body blockquote p + p { margin-top: calc(var(--ab-para) * 1em); }
 html.gl-on.mode-home #about-body blockquote p:first-child { text-box: trim-start cap alphabetic; }
 html.gl-on.mode-home #about-body .about-photo {
