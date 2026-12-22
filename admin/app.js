@@ -355,10 +355,10 @@
         field('Short summary', area(base + '.summary', 3), 'Shown on the home page.') +
         '<label class="flex items-start gap-3 cursor-pointer mt-1"><input type="checkbox" class="toggle toggle-primary mt-0.5" data-path="' + base + '.highlight"' + (p.highlight ? ' checked' : '') + '><span><span class="font-semibold">Highlight on the Work page</span><span class="block text-sm text-base-content/60">Shows this project as a big tile in the Work page grid.</span></span></label>') +
       card('Photos',
-        field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. It’s also added to the gallery below, so you can choose where it sits in the home page stack.') +
+        field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. To swap it, drag a photo up from the gallery and drop it here.') +
         '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +
         '<div id="sort-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3">' + gallery + addTile + '</div>' +
-        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder: the home page stack shows them in this order, and the project page shows them below the main image.</p></div>') +
+        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder, or drag one up onto the main image to use it there. The project page shows the gallery in this order, below the main image.</p></div>') +
       card('Project page text', textList(base + '.paragraphs', 'paragraph', true), 'Each box is one paragraph.') +
       card('What we created', textList(base + '.deliverables', 'item', false), 'Optional. Shown as a list on the project page.') +
       '<div class="flex justify-center pt-2 pb-4"><button class="btn btn-ghost text-error" data-act="delete-project" data-i="' + i + '">Delete this project</button></div></div>';
@@ -480,8 +480,41 @@
     if (grid) sorters.push(Sortable.create(grid, Object.assign({}, opts, { onEnd: (e) => { move(data.projects.projects, e.oldIndex, e.newIndex); render(true); } })));
     const gal = document.getElementById('sort-gallery');
     if (gal) sorters.push(Sortable.create(gal, Object.assign({}, opts, { filter: '[data-act="img-add"]', preventOnFilter: false,
-      onMove: (e) => !e.related.matches('[data-act="img-add"]'),
-      onEnd: (e) => { const imgs = data.projects.projects[view.project].images; if (e.newIndex < imgs.length) move(imgs, e.oldIndex, e.newIndex); render(true); } })));
+      // the photo follows the pointer itself (not the browser's own drag), so we always know what it's over, on phones too
+      forceFallback: true, fallbackOnBody: true, fallbackTolerance: 5, scrollSensitivity: 110, scrollSpeed: 14, bubbleScroll: true,
+      onStart: () => mainDrop.start(), onMove: (e) => !mainDrop.over && !e.related.matches('[data-act="img-add"]'),
+      onEnd: (e) => {
+        const p = data.projects.projects[view.project], imgs = p.images;
+        if (mainDrop.end()) makeMain(p, imgs[e.oldIndex]);
+        else if (e.newIndex < imgs.length) move(imgs, e.oldIndex, e.newIndex);
+        render(true);
+      } })));
+  }
+  // dropping a gallery photo on the main image: the box lights up while a photo is being dragged
+  const mainDrop = {
+    el: null, over: false,
+    track(e) {
+      const t = e.touches ? e.touches[0] : e; if (!t || !mainDrop.el) return;
+      const r = mainDrop.el.getBoundingClientRect();
+      mainDrop.over = t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+      mainDrop.el.classList.toggle('is-over', mainDrop.over);
+    },
+    start() {
+      mainDrop.el = app.querySelector('.tile[data-path="projects.projects.' + view.project + '.hero"]'); mainDrop.over = false;
+      if (mainDrop.el) mainDrop.el.classList.add('is-target');
+      ['pointermove', 'touchmove', 'mousemove'].forEach((n) => document.addEventListener(n, mainDrop.track, { passive: true, capture: true }));
+    },
+    end() {
+      ['pointermove', 'touchmove', 'mousemove'].forEach((n) => document.removeEventListener(n, mainDrop.track, { capture: true }));
+      if (mainDrop.el) mainDrop.el.classList.remove('is-target', 'is-over');
+      const hit = mainDrop.over; mainDrop.el = null; mainDrop.over = false; return hit;
+    }
+  };
+  // the photo keeps its place in the gallery, and so does the old main image (it's added there if it wasn't)
+  function makeMain(p, img) {
+    if (!img || img === p.hero) return;
+    if (p.hero && p.images.indexOf(p.hero) < 0) p.images.unshift(p.hero);
+    p.hero = img; toast('Main image changed');
   }
   const move = (arr, a, b) => { if (a === b) return; arr.splice(b, 0, arr.splice(a, 1)[0]); };
   function refreshBar() { const bar = app.querySelector('header'); if (bar) bar.outerHTML = topBar(); }
