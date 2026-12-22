@@ -11,6 +11,8 @@
 .rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
 .rl-name { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; will-change: transform, opacity; font: 700 40px/1 'Hoffman Sans Squeezed', var(--font); text-transform: uppercase; }
+body .rl-view { display: inline-block; margin-left: var(--view, 12px); font: 600 var(--view, 12px)/1 var(--font); text-transform: none; letter-spacing: 0; text-decoration-thickness: max(1px, .1em); vertical-align: .3em; margin-block: -1em; }
+body .rl-view:hover { color: var(--brand); }
 .rl-arrow { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; fill: currentColor; pointer-events: none; }
 .rl-mid { grid-column: 2; container-type: size; align-self: stretch; width: min(40vw, calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x)) * .8)); display: grid; place-items: center; }
 .rl-photo { position: relative; display: block; overflow: hidden; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }

@@ -39,7 +39,11 @@
   wheel.tabIndex = 0; wheel.setAttribute('role', 'group'); wheel.setAttribute('aria-label', 'Projects. Use the up and down arrow keys to change project, and Enter to open it.');
   var arrow = svg(ARROW); arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
   var POOL = 25, names = [];
-  for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true'); }
+  for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true');
+    // the name, then its own "View project" link (keyboard and screen reader visitors use the photo, which is the same link)
+    names[i]._name = el('span', '', names[i]); names[i]._link = el('a', 'project-link rl-view', names[i]);
+    names[i]._link.innerHTML = 'View project <span>&rarr;</span>'; names[i]._link.tabIndex = -1; names[i]._link.draggable = false;
+  }
   // the two H circles are drawn once per photo and clipped to it, black on light photos and white on dark ones
   var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); m.setAttribute('aria-hidden', 'true'); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
@@ -97,7 +101,12 @@
     var p = el('span', 'rl-name', wheel), widest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
     projects.forEach(function (q) { p.textContent = q.title; widest = Math.max(widest, p.offsetWidth / 100); }); p.remove();
     // the longest name, the arrow before it and the little kick to the right all have to fit
-    fs = SIZE * Math.min(54, w / (widest + 1.2 + .3)); inset = 1.2 * fs;
+    fs = SIZE * Math.min(54, w / (widest + 1.2 + .3));
+    // and so does the "View project" link after it
+    var v = names[0]._link, size = function () { return Math.max(11.5, .54 * fs); };
+    wheel.style.setProperty('--view', '100px'); var vw = v.offsetWidth / 100;
+    for (var k = 0; k < 4; k++) fs = Math.max(13, Math.min(fs, (w - vw * size()) / (widest + 1.2 + .3 + .55)));
+    wheel.style.setProperty('--view', size().toFixed(2) + 'px'); inset = 1.2 * fs;
     cy = h / 2; reach = Math.min(h / 2 + (h < 300 ? fs * .6 : 0), 11.9 * fs * PITCH);
     radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
@@ -127,7 +136,7 @@
       var e = names[mod(i, POOL)], away = i - pos, d = Math.abs(away);
       if (d >= end) { if (e._v !== 0) { e._v = 0; e.style.visibility = 'hidden'; } continue; }
       if (e._v !== 1) { e._v = 1; e.style.visibility = 'visible'; }
-      var t = projects[mod(i, n)].title; if (e._t !== t) { e._t = t; e.textContent = t; }
+      var t = projects[mod(i, n)].title; if (e._t !== t) { e._t = t; e._name.textContent = t; e._link.href = '/work/' + projects[mod(i, n)].slug; }
       e._i = i;
       e.style.transform = 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + (i === bounceAt ? kn : 0)).toFixed(2) + 'px,-50%) translateY(.02em)';
       e.style.opacity = (d < 1 ? 1 - .45 * d : .55 * (end - d) / (end - 1)).toFixed(3);
@@ -201,10 +210,10 @@
     want += Math.max(-1, Math.min(1, d / NOTCH)); want = Math.max(pos - 3, Math.min(pos + 3, want));
     clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { held = false; snap(); }, 130);
   }, { passive: false });
-  var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null;
+  var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null, onLink = null;
   wheel.addEventListener('pointerdown', function (e) {
-    if (e.button || !projects.length) return;
-    pid = e.pointerId; y0 = ly = e.clientY; lt = e.timeStamp; moved = vel = 0; clearTimeout(wheelTimer);
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || !projects.length) return;
+    pid = e.pointerId; onLink = e.target.closest('.rl-view'); y0 = ly = e.clientY; lt = e.timeStamp; moved = vel = 0; clearTimeout(wheelTimer);
     try { wheel.setPointerCapture(pid); } catch (err) {}
   });
   wheel.addEventListener('pointermove', function (e) {
@@ -219,12 +228,14 @@
     if (e.pointerId !== pid) return; pid = null;
     if (held) { held = false; snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / (fs * PITCH)); return; }
     if (e.type !== 'pointerup' || moved >= 6) return;
+    if (onLink) { var go = el('a', '', document.body); go.href = onLink.getAttribute('href'); go.hidden = true; go.click(); go.remove(); return; }   // app.js opens the project in the page
     // a tap: the name at the arrow opens its project, any other name comes round to the arrow
     var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - cy) / (fs * PITCH));
     if (Math.abs(i - pos) > reach / (fs * PITCH)) return;
     if (i === Math.round(pos) && want === null) openNow(); else turn(i - Math.round(want === null ? pos : want));
   }
   wheel.addEventListener('pointerup', drop); wheel.addEventListener('pointercancel', drop);
+  wheel.addEventListener('click', function (e) { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) { e.preventDefault(); e.stopPropagation(); } });   // plain clicks were handled above; cmd-click still opens a new tab
   function turn(d) { grab(); base = want = Math.round(want) + d; }
   function openNow() { photo.click(); }
   wheel.addEventListener('keydown', function (e) {
