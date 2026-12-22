@@ -22,7 +22,7 @@
       img._greySrc = img.currentSrc; img._grey = [];
       try {
         var c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.min(img.naturalWidth / r.width, img.naturalHeight / r.height);
-        c.width = N; c.height = M;
+        c.width = N; c.height = M; g.imageSmoothingQuality = 'high';
         g.drawImage(img, (img.naturalWidth - r.width * k) / 2, (img.naturalHeight - r.height * k) / 2, r.width * k, r.height * k, 0, 0, N, M);
         var d = g.getImageData(0, 0, N, M).data;
         for (var i = 0; i < d.length; i += 4) img._grey.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
