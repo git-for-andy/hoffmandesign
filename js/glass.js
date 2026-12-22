@@ -477,11 +477,26 @@
     SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
     placeSection();
   });
+  // the open section starts just past the bottom of the first screen, so the homepage opens on the ribbon and project title alone.
+  // 100lvh is the tallest the screen gets on a phone (Safari's bars tucked away), so nothing peeks in there either
+  function pushBelowFold(headsBottom) {
+    var root = document.documentElement, probe = document.createElement('div');
+    root.style.removeProperty('--hd-kw-gap');
+    var base = parseFloat(getComputedStyle(root).getPropertyValue('--hd-kw-gap')) || 0;
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
+    var screen = Math.max(probe.offsetHeight, innerHeight); probe.remove();
+    // and far enough under the project title that the title has left the screen once the section is up under the header
+    var hdr = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 100;
+    var need = Math.max(screen + 48 - (headsBottom + window.scrollY), hdr + 48);
+    if (need > base) root.style.setProperty('--hd-kw-gap', need.toFixed(1) + 'px');
+  }
   // About and Contact start exactly as far under the pills as Kind words does
   function placeSection() {
+    if (!isHome()) return;
     var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
     if (!heads.length) return;
     var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; }));
+    pushBelowFold(pb);
     var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0;
     ['about', 'contact'].forEach(function (id) {
       var body = document.getElementById(id + '-body'); if (!body) return;
@@ -546,9 +561,12 @@
     if (!pills) return;
     var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
     var y = pills.getBoundingClientRect().top + window.scrollY - hdr - 16;
-    if (pills.getBoundingClientRect().height < 1) {   // no pill row: the project title sits just under the header, with the section right below it
-      var tt = document.querySelector('.tunnel-title .tt-item:not(.is-out)');
-      if (tt) y = tt.getBoundingClientRect().top + window.scrollY - hdr - 16;
+    if (pills.getBoundingClientRect().height < 1) {   // no pill row: the section itself sits just under the header
+      y = pills.getBoundingClientRect().bottom + window.scrollY + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0) - hdr - 32;
+      if (id === 'about') {   // About has its own space above: go to whichever comes first, its title or the photo
+        var ab = [].slice.call(document.querySelectorAll('#about-body .about-title, #about-body .about-photo')).map(function (e) { return e.getBoundingClientRect().top; });
+        if (ab.length) y = Math.min.apply(null, ab) + window.scrollY - hdr - 32;
+      }
     }
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }

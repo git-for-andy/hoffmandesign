@@ -741,7 +741,13 @@ window.whenContent(function () {
   // the logo always goes to the homepage; on the homepage itself it glides back to the top
   var brandLink = document.querySelector('.site-header .brand');
   if (brandLink) brandLink.addEventListener('click', function (e) {
-    if (document.documentElement.classList.contains('mode-home') && location.pathname === '/') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (!document.documentElement.classList.contains('mode-home') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    var inProject = !view.hidden;
+    returnY = null; returnHash = null; restoreNext = false;   // a fresh start, not "back to where I was"
+    if (window.location.hash) window.history.pushState(null, '', window.location.pathname + window.location.search);
+    if (inProject) { route(); wake(); window.scrollTo({ top: 0, behavior: 'instant' }); }   // a project was open over the homepage: close it
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   });   // the homepage doesn't show the grid, so it doesn't download it
   collectArrows();
   fitWordmark();
