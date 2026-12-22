@@ -453,6 +453,7 @@
     if (!pics.length) return;
     build();
     if (shownProject < 0) setTitle(0);
+    placeTitle(); placeSection();
   }
   if (window.whenContent) window.whenContent(start); else start();
 
@@ -524,6 +525,25 @@
     placeSection();
   }
   window.addEventListener('resize', fitPills);
+  // the bottom of the title block at rest (it slides in and out, so its own movement is left out):
+  // the "View project" underline, which hangs just under the link's box
+  function titleBottom(it) {
+    var link = it.querySelector('.project-link') || it, cs = getComputedStyle(link);
+    return titleBox.getBoundingClientRect().top + link.getBoundingClientRect().bottom - it.getBoundingClientRect().top
+      + (parseFloat(cs.textUnderlineOffset) || 0) + (parseFloat(cs.textDecorationThickness) || 0) * (parseFloat(getComputedStyle(it).zoom) || 1);
+  }
+  // the project title sits in the bottom left corner of the first screen, as far from the bottom as it is from the left.
+  // 100svh is the screen with Safari's bars showing, so on phones it's never hidden behind them
+  function placeTitle() {
+    var it = isHome() && titleBox && titleBox.querySelector('.tt-item:not(.is-out)');
+    if (!it) return;
+    var root = document.documentElement, probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100svh'; document.body.appendChild(probe);
+    var screen = probe.offsetHeight; probe.remove();
+    var off = screen - titleBox.getBoundingClientRect().left - (titleBottom(it) + window.scrollY);
+    if (Math.abs(off) < .5) return;
+    root.style.setProperty('--hd-title-gap', ((parseFloat(getComputedStyle(root).getPropertyValue('--hd-title-gap')) || 0) + off).toFixed(1) + 'px');
+  }
   // the pills always sit exactly half way between the project title block and the open section's content:
   // the two gaps are evened out (their total stays the same, so the content below doesn't move)
   function balancePills() {
@@ -532,9 +552,8 @@
     var it = document.querySelector('.tunnel-title .tt-item:not(.is-out)');
     var rs = [].slice.call(document.querySelectorAll('.home-secs .sh')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width; });
     if (!it || !rs.length) return;
-    // the bottom of the title block is the "View project" underline, which hangs just under the link's box
-    var link = it.querySelector('.project-link'), lr = (link || it).getBoundingClientRect();
-    var tb = lr.bottom + (link ? px(getComputedStyle(link).textUnderlineOffset) : 0);
+    placeTitle();
+    var tb = titleBottom(it);
     var above = Math.min.apply(null, rs.map(function (r) { return r.top; })) - tb;
     if (rs.every(function (r) { return r.height < 1; })) {   // pills hidden (top menu does the job): the open section sits one gap under the title
       if (Math.abs(above) >= .5) { root.style.setProperty('--hd-pill-gap', (px(cs.getPropertyValue('--hd-pill-gap')) - above).toFixed(1) + 'px'); placeSection(); }
