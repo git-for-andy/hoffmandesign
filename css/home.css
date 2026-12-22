@@ -1,0 +1,307 @@
+/* The homepage and /work (one page, index.html: mode-home or mode-work).
+   1. The section row and Kind words   2. /work's grid   3. About, Contact and the titles
+   4. The names wheel and photo        5. The zoom between the first screen and a section */
+
+:root {   /* homepage spacing: one setting each, so the tuning page can change them live */
+  --hd-top: var(--header-room);
+  --hd-title-gap: 14px;                         /* middle cards to project title */
+  --hd-tt-h: clamp(64px, 5.4vw, 96px);          /* room the title takes */
+  --hd-name: clamp(24px, 2.3vw, 44px);          /* project name size */
+  --hd-pill-gap: 12px;                          /* title to pills */
+  --hd-pill: clamp(16px, 1.4vw, 26px);          /* pill text size */
+  --hd-pill-space: clamp(8px, 1vw, 16px);       /* space between pills */
+}
+@media (max-width: 600px) {
+  :root { --hd-title-gap: 6px; --hd-tt-h: 66px; --hd-name: clamp(24px, 2.3vw, 44px); --hd-pill-gap: 6px; --hd-pill: clamp(11px, 3.3vw, 14px); --hd-pill-space: 5px; }
+}
+
+/* ---------- home ---------- */
+.mode-home .hero { min-height: 0; padding: var(--hd-top) var(--gr) 0 var(--gl); }
+.mode-home .hero > * { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* headline kept for search engines and screen readers */
+.mode-home #work, .mode-home .section-note { display: none; }
+.tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+
+/* the section pills in one centred row; whichever opens shows full width underneath */
+.home-secs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(8px, 1vw, 16px); padding: 0 var(--gr) clamp(40px, 6vw, 96px) var(--gl); }
+.mode-home .home-secs { position: relative; z-index: 2; gap: var(--hd-pill-space); margin-top: calc(var(--tn-ch, 140px) / 2 + var(--hd-title-gap) + var(--hd-tt-h) + var(--hd-pill-gap) - var(--tn-h, 500px) / 2); }   /* the pill row overlays the stage, just under the title */
+.mode-home .home-secs .sec-body { margin-top: max(0px, calc(var(--tn-h, 500px) / 2 - var(--tn-ch, 140px) / 2 - var(--hd-title-gap) - var(--hd-tt-h) - var(--hd-pill-gap) - 2.6em)); }   /* an open section starts below the slider, never over it */
+
+.home-secs > section { display: contents; }
+.home-secs .section-head { order: 0; flex: 0 0 auto; }
+.home-secs .sec-body { order: 1; flex: 0 0 100%; min-width: 0; }
+.mode-home .home-secs .sh { font-size: var(--hd-pill); border-width: 3px; gap: clamp(14px, 1.6vw, 28px); --pad: clamp(4px, .45vw, 8px); }
+.home-work-pill .sh-dot svg { transform: none; }   /* a link to another page: the arrow points across, not down */
+.mode-home .home-secs .sh-text { white-space: nowrap; }
+@media (max-width: 600px) {
+  .mode-home .home-secs .sh { border-width: 2px; gap: 10px; }
+}
+
+/* ---------- /work: the list on its own page ---------- */
+.mode-work .hero, .mode-work .home-work-pill, .mode-work #about, .mode-work #kind-words, .mode-work #contact { display: none; }
+.mode-work .home-secs { display: block; padding: 0; }
+.mode-work .home-secs > section { display: block; }
+.mode-work #work { padding-top: calc(var(--header-room) + clamp(16px, 2vw, 40px)); }
+
+.home-secs a.sh { text-decoration: none; color: inherit; }
+.home-secs a.sh:hover { color: var(--paper); }
+@media (max-width: 600px) {
+  .mode-home .home-secs { padding-top: 4px; }
+  .mode-home .home-secs .sh { gap: 8px; }
+}
+.mode-work #work .sh { cursor: default; }   /* on its own page the list stays open: the pill is just the title, with the same hover as the homepage pills */
+.mode-work #work .sh-dot { display: none; }
+.mode-work #work .sh { padding-right: .55em; }
+/* phones: all four pills on one row */
+@media (max-width: 600px) {
+  .mode-home .home-secs { padding-left: 12px; padding-right: 12px; }
+  .mode-home .home-secs .sh { gap: 5px; border-width: 2px; --pad: 3px; }
+}
+
+/* Kind words on the homepage (Dec 2026): 20% smaller, more room around it, its left edge on the logo's left
+   edge, and the pills halfway between the project title and it (the same gap above and below the pills) */
+:root { --hd-kw-gap: var(--hd-pill-gap); --hd-kw-ink: calc(.283 * var(--hd-kw-scale) * clamp(160px, 18vw, 380px)); --hd-logo-x: var(--gl); --hd-secs-pl: var(--gl); --hd-kw-scale: .64; --hd-kw-after: clamp(56px, 7vw, 128px); --hd-pill-gap: 56px; }
+@media (max-width: 760px) { :root { --hd-logo-x: calc(var(--gl) + 10px); --hd-kw-ink: calc(-.108 * var(--hd-kw-scale) * 150px); } }
+@media (max-width: 600px) { :root { --hd-secs-pl: 12px; --hd-pill-gap: 32px; } }
+.mode-home .home-secs #kind-body { margin-top: calc(var(--hd-kw-gap) - var(--hd-kw-ink)); margin-left: calc(var(--hd-logo-x) - var(--hd-secs-pl)); margin-right: calc(var(--hd-logo-x) - var(--hd-secs-pl)); padding-bottom: var(--hd-kw-after); flex-basis: calc(100% - 2 * (var(--hd-logo-x) - var(--hd-secs-pl))); }
+.mode-home #kind-body .sec-inner { zoom: var(--hd-kw-scale); }
+.mode-home .kind .tm, body.mode-home .kind .tm { margin-top: 0; }
+.mode-home .tm-a-mark { transform: translateX(.023em); }   /* the quote mark's ink, not its box, lines up with the logo */
+
+/* ---------- /work: bento grid. "Highlight" projects (set in the editor) take a 2 x 2 tile ---------- */
+.mode-work .work-list.bento { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); --bg-gap: clamp(8px, 1.2vw, 18px); gap: var(--bg-gap); grid-auto-rows: calc((100cqi - var(--bg-gap)) / 2); margin-top: clamp(16px, 2vw, 32px); }
+@media (min-width: 1000px) { .mode-work .work-list.bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc((100cqi - 3 * var(--bg-gap)) / 4); } }
+.bento-tile { position: relative; overflow: hidden; border-radius: var(--hd-logo-r, clamp(12px, 1.4vw, 22px)); background: #111; container-type: inline-size; }
+.bento-tile.is-big { grid-column: span 2; grid-row: span 2; }
+.bento-tile.is-wide { grid-column: span 2; }
+.bento-link { position: absolute; inset: 0; display: block; }
+.bento-link img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+.bento-tile:hover .bento-link img { transform: scale(1.04); }
+.bento-tile::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)); pointer-events: none; }
+.bento-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: clamp(10px, 6cqi, 26px); display: flex; flex-direction: column; align-items: flex-start; gap: .3em; color: #fff; pointer-events: none; }
+.bento-text a { pointer-events: auto; }
+.bento-text .project-index { color: #fff; font-size: clamp(11px, 4.5cqi, 15px); }
+body .bento-text .project-name { font-size: clamp(18px, 11cqi, 64px); margin: 0; line-height: .82; }
+body .bento-text .project-name a { color: #fff; white-space: normal; display: inline-block; }
+body .bento-tile.is-big .bento-text .project-name { font-size: clamp(26px, 9cqi, 96px); }
+body .bento-text .project-name a:hover { color: #fff; transform: skewX(-11deg); }
+.bento-text .project-link { color: #fff; font-size: clamp(12px, 4.6cqi, 17px); text-decoration-color: var(--brand); }
+.bento-text .project-link:hover { color: #fff; }
+@media (max-width: 600px) { .bento-tile.is-big .bento-text .project-name { font-size: clamp(22px, 9cqi, 40px); } }
+@media (prefers-reduced-motion: reduce) { .bento-link img { transition: none; } }
+
+/* Work page: the grid and its title line up with the logo's left edge (and the same distance in on the right) */
+html.mode-work .work { padding-left: var(--hd-logo-x); padding-right: var(--hd-logo-x); }
+/* Work page title: the pill is exactly the logo's height, so its round ends are the same circle as the H
+   (its height is 1.449 × its font size; --hd-logo-r is half the logo's height, measured in app.js) */
+html.mode-work #work .sh { font-size: calc(var(--hd-logo-r, 22.5px) * 2 / 1.449); box-sizing: border-box; height: calc(var(--hd-logo-r, 22.5px) * 2); padding-top: 0; padding-bottom: 0; align-items: center; }
+/* Work page title always wears the hover look: purple pill, white slanted word */
+html.mode-work #work .sh, html.mode-work #work .sh:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+html.mode-work #work .sh .sh-text { display: inline-block; transform: skewX(-11deg); }
+/* project title block: left aligned, with its own across position (starts in line with the logo) */
+html.rl-on { --hd-tt-x: var(--hd-logo-x, var(--gl)); }
+
+/* Andy's tuned layout (21 Dec, from the tuner: laptop at 1280 × 800, phone at 390 × 844) */
+@media (min-width: 601px) {
+  html.rl-on {
+    --hd-title-gap: 89px; --hd-tt-x: var(--hd-logo-x); --hd-pill-gap: 105px; --hd-kw-gap: 66px; --hd-kw-after: 0px; }
+}
+@media (max-width: 600px) {
+  html.rl-on {
+    --hd-title-gap: 125px; --hd-tt-x: var(--hd-logo-x); --hd-pill-gap: 120px; --hd-kw-gap: 39px; --hd-kw-after: 0px; }
+}
+
+/* the four pills always sit on one line: on narrow phones the text shrinks just enough to fit (the row also holds the open sections, so it must still wrap) */
+@media (max-width: 600px) {
+  html.rl-on.mode-home .home-secs .sh { font-size: var(--hd-pill-fit, min(var(--hd-pill), calc((100vw - 40px) / 24))); }   /* --hd-pill-fit (reel-home.js): the row runs exactly from the logo's left edge to the same distance from the right */
+}
+
+/* About and Contact open in the same spot as Kind words, at the same size and lined up with the logo.
+   (--hd-sec-fix is set by reel-home.js so the section starts exactly --hd-kw-gap under the pills) */
+html.rl-on.mode-home .home-secs #about-body, html.rl-on.mode-home .home-secs #contact-body {
+  margin-top: calc(var(--hd-kw-gap) + var(--hd-sec-fix, 0px)); margin-left: calc(var(--hd-logo-x) - var(--hd-secs-pl)); margin-right: calc(var(--hd-logo-x) - var(--hd-secs-pl));
+  padding-bottom: var(--hd-kw-after); flex-basis: calc(100% - 2 * (var(--hd-logo-x) - var(--hd-secs-pl))); }
+html.rl-on.mode-home #about-body .sec-inner, html.rl-on.mode-home #contact-body .sec-inner { zoom: var(--hd-kw-scale); }
+html.rl-on.mode-home #about-body .about-body, html.rl-on.mode-home #contact-body .contact-lede { margin-top: 0; padding-top: 0; }
+
+/* About and Contact open in the same spot as Kind words, with text the same size as the Kind words quotes */
+html.rl-on.mode-home #about-body .about-body { align-items: start; }
+html.rl-on.mode-home #about-body blockquote, html.rl-on.mode-home #contact-body .contact-lede { max-width: 30ch; font-size: clamp(28px, 3.3vw, 68px); font-weight: 500; line-height: 1.02; letter-spacing: -.035em; }
+html.rl-on.mode-home #about-body blockquote { grid-column: 1 / span 7; }
+html.rl-on.mode-home #about-body .about-photo { grid-row: 2; grid-column: 3 / span 4; margin-top: clamp(32px, 3vw, 56px); }   /* under the words, nudged right */
+@media (max-width: 600px) {
+  html.rl-on.mode-home #about-body blockquote { grid-column: 1 / -1; }
+  html.rl-on.mode-home #about-body .about-photo { grid-row: 2; grid-column: 4 / -1; margin-top: 28px; }
+}
+/* closed sections take no space, so whichever one is open starts the same distance under the pills */
+html.rl-on.mode-home .home-secs section:not(.is-open) > #kind-body, html.rl-on.mode-home .home-secs section:not(.is-open) > #about-body, html.rl-on.mode-home .home-secs section:not(.is-open) > #contact-body { margin-top: 0; padding-bottom: 0; }
+/* the text's cap height starts exactly at the top of its box, so the gap above it matches Kind words */
+html.rl-on.mode-home #about-body blockquote, html.rl-on.mode-home #contact-body .contact-lede { text-box: trim-start cap alphabetic; }
+/* laptops: the pill row keeps its sizes and spacing but starts at the project title block's left edge */
+@media (min-width: 601px) {
+  html.rl-on.mode-home .home-secs { justify-content: flex-start; }
+  html.rl-on.mode-home .home-secs > .home-work-pill { margin-left: calc(var(--hd-tt-x) - var(--hd-secs-pl)); }
+}
+/* phones: see-through header: the page shows behind the logo and menu */
+@media (max-width: 760px) { html.rl-on .site-header, html.rl-on[data-theme="light"] .site-header { background: transparent; } }
+
+/* the footer is see-through (it's the page colour anyway), so a photo growing behind it isn't cut off */
+html.rl-on.mode-home #hoffman-footer { background-color: transparent; }
+
+/* laptops: the four section pills 50% bigger (21 Dec) */
+@media (min-width: 601px) { html.rl-on.mode-home { --hd-pill: clamp(24px, 2.1vw, 39px); } }
+
+/* no pill row on the homepage. The top menu (and the phone menu) open About, Kind words and Contact.
+   The row stays in the page at zero height so the sections still know where to start. */
+html.rl-on.mode-home .home-secs .section-head, html.rl-on.mode-home .home-secs > .home-work-pill { height: 0; overflow: hidden; visibility: hidden; margin-top: 0; margin-bottom: 0; padding: 0; border: 0; }
+html.rl-on.mode-home .home-secs .section-head .sh, html.rl-on.mode-home .home-secs > .home-work-pill .sh { height: 0; padding: 0; border-width: 0; }
+
+/* ---------- About layout ----------
+   Plain numbers in design pixels: laptops are drawn at 1440 wide, phones at 390, and everything scales with the screen.
+   x and y are measured from the logo's left edge and the top of the section. When the text and photo are stacked,
+   the lower one's y is the gap under the upper one, so editing the text never makes them collide. */
+:root {
+  --ab-u: calc(100vw / 1440);
+  --ab-text-row: 1; --ab-photo-row: 1;                 /* same row: side by side; 1 and 2: stacked */
+  --ab-ts: calc(var(--hd-name) * var(--hd-tt-scale, 1.5));   /* "About me": always the same size as the project titles */
+  --ab-tgap: 40;                                       /* its gap down to the text */
+  --ab-fs: 20; --ab-lh: 1.25; --ab-ls: -.015; --ab-para: .8;
+  --ab-w: 772; --ab-x: 0; --ab-y: 158;
+  --ab-pw: 500; --ab-ph: 500; --ab-px: 826; --ab-py: 156;
+  --ab-tilt: 3; --ab-r: 42; --ab-fx: 50; --ab-fy: 50;
+}
+@media (max-width: 600px) {
+  :root {
+    --ab-u: calc(100vw / 390);
+    --ab-text-row: 2; --ab-photo-row: 1;               /* photo above the text */
+    --ab-tgap: 24; --ab-y: 88;
+    --ab-fs: 19; --ab-w: 318; --ab-pw: 239; --ab-ph: 239; --ab-px: 0; --ab-py: 0; --ab-r: 22;
+  }
+}
+html.rl-on.mode-home #about-body .sec-inner { zoom: 1; }
+html.rl-on.mode-home #about-body .about-body { grid-template-columns: minmax(0, 1fr); }
+html.rl-on.mode-home #about-body blockquote {
+  grid-area: var(--ab-text-row) / 1; max-width: none; width: calc(var(--ab-w) * var(--ab-u));
+  margin: calc(var(--ab-y) * var(--ab-u)) 0 0 calc(var(--ab-x) * var(--ab-u));
+  font-size: max(16px, calc(var(--ab-fs) * var(--ab-u))); line-height: var(--ab-lh); letter-spacing: calc(var(--ab-ls) * 1em); text-box: none;
+}
+/* the title rides just above the text, wherever the text is moved; leaned like the menu's hover (there is no bold italic Semi Squeezed) */
+.about-title { display: none; }
+html.rl-on.mode-home #about-body .about-title {
+  display: block; grid-area: var(--ab-text-row) / 1; justify-self: start; align-self: start; position: relative; z-index: 2;
+  margin: calc((var(--ab-y) - var(--ab-tgap)) * var(--ab-u) - .715 * var(--ab-ts)) 0 0 calc(var(--ab-x) * var(--ab-u));
+  font: 700 var(--ab-ts)/1 'Hoffman Sans Semi Squeezed', var(--font); letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap;
+  color: var(--brand); text-box: trim-both cap alphabetic; transform: skewX(-11deg); transform-origin: 0 100%;
+}
+html.rl-on.mode-home #about-body blockquote p { margin: 0; }
+#about-body blockquote .hl, #about-body blockquote a { color: var(--brand); }   /* every bold part is purple, like Kind words */
+#about-body blockquote a { pointer-events: auto; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+#about-body blockquote a:hover, #about-body blockquote a:focus-visible { color: var(--ink); }
+html.rl-on.mode-home #about-body blockquote p + p { margin-top: calc(var(--ab-para) * 1em); }
+html.rl-on.mode-home #about-body blockquote p:first-child { text-box: trim-start cap alphabetic; }
+html.rl-on.mode-home #about-body .about-photo {
+  grid-area: var(--ab-photo-row) / 1; width: calc(var(--ab-pw) * var(--ab-u)); height: calc(var(--ab-ph) * var(--ab-u));
+  margin: calc(var(--ab-py) * var(--ab-u)) 0 0 calc(var(--ab-px) * var(--ab-u));
+}
+html.rl-on.mode-home #about-body .about-photo img {
+  height: 100%; aspect-ratio: auto; border-radius: calc(var(--ab-r) * var(--ab-u));
+  object-position: calc(var(--ab-fx) * 1%) calc(var(--ab-fy) * 1%); transform: rotate(calc(var(--ab-tilt) * 1deg));
+}
+html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) translateY(-14px); }
+/* ---------- The names wheel and the photo beside it (js/reel-home.js) ---------- */
+/* Bold Squeezed and Bold as one font with a width axis (scripts/build-stretch-font.py), so the name at the arrow can widen */
+@font-face { font-family: 'Hoffman Sans Stretch'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Hoffman Sans Semi Squeezed SemiBold'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+.mode-work .rl { display: none; }
+.rl-on.mode-home .hero { position: absolute; padding: 0; }
+.rl {
+  --x: var(--hd-logo-x, var(--gl)); --gap: clamp(20px, 2vw, 44px);
+  position: relative; height: 100vh; height: 100svh; min-height: 440px;
+  padding: calc(var(--header-room) + clamp(4px, .6vw, 14px)) var(--x) var(--x);
+  display: grid; grid-template-columns: var(--rl-w, 26vw) auto; justify-content: center; column-gap: var(--gap); align-items: center;   /* the names and the photo are one pair, centred on the page */
+}
+.rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
+.rl-name { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; will-change: transform, opacity; font: 700 40px/1 'Hoffman Sans Stretch', 'Hoffman Sans Squeezed', var(--font); font-variation-settings: 'wdth' 0; text-transform: uppercase; }
+.rl-arrow { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; fill: currentColor; pointer-events: none; }
+.rl-mid { grid-column: 2; container-type: size; align-self: stretch; width: min(40vw, calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x)) * .8)); display: grid; place-items: center; }
+.rl-photo { position: relative; display: block; overflow: hidden; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
+.rl-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+.rl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 50% 0; will-change: transform; visibility: hidden; -webkit-user-drag: none; }
+.rl-marks { position: absolute; inset: 0; pointer-events: none; }
+.rl-marks > svg { position: absolute; left: 50%; width: 3.3333cqw; height: 3.3333cqw; margin-left: -1.6667cqw; fill: #fff; }
+.rl-marks > svg:first-child { top: 3.75cqw; } .rl-marks > svg:nth-child(2) { bottom: 3.75cqw; }
+.rl-marks > svg.k { fill: #0A0A0A; }
+/* VIEW PROJECT, bottom right: as far from the right edge as from the bottom, its capitals level with the lower H circle */
+.rl-view { --v: max(8px, 1.45cqw); position: absolute; right: 3.75cqw; bottom: calc(5.4167cqw - .5em); display: flex; align-items: center; gap: .4em; font: 600 var(--v)/1 'Hoffman Sans Semi Squeezed SemiBold', 'Hoffman Sans Semi Squeezed', var(--font); text-transform: uppercase; white-space: nowrap; color: #fff; }
+/* a soft shade in the corner, only on photos where part of the words would get lost (js/reel-home.js works out which) */
+.rl-marks::before { content: ''; position: absolute; right: 0; bottom: 0; width: 46%; height: 22%; background: radial-gradient(100% 100% at 100% 100%, rgba(0,0,0,.72), rgba(0,0,0,.6) 38%, rgba(0,0,0,.24) 68%, rgba(0,0,0,0)); opacity: 0; }
+.rl-marks.shade::before { opacity: 1; }
+.rl-view.k { color: #0A0A0A; }
+.rl-view svg { width: .8em; height: .75em; fill: currentColor; transition: transform .35s cubic-bezier(.3, 1.6, .4, 1); }
+.rl-photo:hover .rl-view svg, .rl-photo:focus-visible .rl-view svg { transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .rl-view svg { transition: none; } }
+.rl-play { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.rl-play:focus-visible { opacity: 1; pointer-events: auto; }
+/* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */
+@media (max-width: 760px), (orientation: portrait) {
+  /* the same space from the logo to the photo, the photo to the names, and the names to the border text. The top and
+     bottom names are nearly invisible, so they count as space (--rl-fade, one name's height, set in reel-home.js) */
+  .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: space-evenly; padding-top: calc(var(--hd-logo-x) + 2 * var(--hd-logo-r, 22px)); padding-bottom: 12px; }
+  .rl-mid { grid-column: 1; grid-row: 1; width: 100%; height: calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x) - 14px) * .62); }
+  .rl-wheel { grid-row: 2; align-self: start; margin-block: calc(-1 * var(--rl-fade, 16px)); }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
+}
+/* the open section starts straight after the first screen (its gap is set in reel-home.js) */
+html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
+html.rl-on { --hd-pill-gap: 0px; }
+
+/* ---------- Titles on Kind words and Contact, matching "About me" (its own rules are above) ----------
+   These two sections are drawn at --hd-kw-scale, so sizes are divided by it to come out the same as About's. */
+html.rl-on.mode-home .sec-title .about-title {
+  display: block; width: max-content; margin: 0 0 calc(var(--ab-tgap) * var(--ab-u) / var(--hd-kw-scale));
+  font: 700 calc(var(--ab-ts) / var(--hd-kw-scale))/1 'Hoffman Sans Semi Squeezed', var(--font); letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap;
+  color: var(--brand); text-box: trim-both cap alphabetic; transform: skewX(-11deg); transform-origin: 0 100%;
+}
+/* the quote mark isn't drawn from the top of its box: allow for that, so the gap under all three titles is the same */
+html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(160px, 18vw, 380px)); }
+@media (max-width: 760px) { html.rl-on.mode-home #kind-body .sec-title { margin-bottom: 0; padding-bottom: 23.6px; } }
+
+/* ---------- Zoom between the first screen and the open section ----------
+   Scrolling down, the photo comes towards you and fades, the names sink back, and the section grows into place.
+   Leaving (photo, names): --o how far it follows the page, --os the size it ends at.
+   Arriving (the section's parts): --d how low it starts (further down the page = further to travel); all start at 70% size.
+   Everything lands exactly in its place at --rl-land, the scroll position the menu links stop at (set in reel-home.js), so
+   nothing moves while it's being read. The browser drives it straight from the scroll position; ones that can't yet get the
+   same movement from --rl-p, set in reel-home.js. (--rl-end is --rl-land as a share of the page's scroll: a length would be
+   shrunk inside Kind words and Contact, which are zoomed.) */
+@media (prefers-reduced-motion: no-preference) {
+  .rl-on.mode-home .rl-photo { --o: .16; --os: 1.7; transform-origin: 50% 60%; }
+  .rl-on.mode-home .rl-wheel { --o: .16; --os: .5; transform-origin: 30% 50%; }
+  .rl-on.mode-home .about-title { --d: 4svh; }
+  .rl-on.mode-home :is(.tm-a-mark, .tm-a-bar, .contact-lede) { --d: 6.4svh; }
+  .rl-on.mode-home .contact-pricing { --d: 8svh; }
+  .rl-on.mode-home :is(#about-body blockquote, .tm-a-quote) { --d: 12svh; }
+  .rl-on.mode-home .tm-a-who { --d: 19svh; }
+  .rl-on.mode-home .about-photo { --d: 27svh; }
+  .rl-on.mode-home #contact-grid > * { --d: 16svh; }
+  .rl-on.mode-home #contact-grid > * + * { --d: 30svh; }
+  .rl-on.mode-home :is(.hf-nav, .hf-follow) { --d: 19px; }
+  .rl-on.mode-home .hf-ack { --d: 38px; }
+  .rl-on.mode-home :is(.rl-photo, .rl-wheel) { translate: 0 calc(var(--o) * var(--rl-land, 700px) * var(--rl-p, 0)); scale: calc(1 + (var(--os) - 1) * var(--rl-p, 0)); opacity: calc(1 - clamp(0, (var(--rl-p, 0) - .15) / .55, 1)); }
+  .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { --q: calc((1 - var(--rl-p, 1)) * (1 - var(--rl-p, 1))); translate: 0 calc(var(--d) * var(--q)); scale: calc(1 - .3 * var(--q)); }
+  .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *):not(.about-title) { transform-origin: 0 0; }
+  @supports (animation-timeline: scroll()) {
+    .rl-on.mode-home :is(.rl-photo, .rl-wheel) { translate: none; scale: none; opacity: 1; animation: rl-leave linear both; animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { translate: none; scale: none; animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home :is(.hf-nav, .hf-follow, .hf-ack) { animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+  /* phones and upright tablets: the photo is above the names, so it grows upwards, away from them */
+  @media (max-width: 760px), (orientation: portrait) { .rl-on.mode-home .rl-photo { --o: .1; --os: 1.5; transform-origin: 50% 100%; } .rl-on.mode-home .rl-wheel { --o: .1; transform-origin: 50% 100%; } }
+  /* phones: About's photo is above its title, so it has the least to travel */
+  @media (max-width: 600px) { .rl-on.mode-home .about-photo { --d: 4svh; } .rl-on.mode-home #about-body .about-title { --d: 9.6svh; } .rl-on.mode-home #about-body blockquote { --d: 15svh; } }
+}
+/* the photo can grow wider than a phone: trim it at the screen's edge so the page never gets wider */
+.rl-on.mode-home .rl { overflow-x: clip; }
+@keyframes rl-leave { 15% { opacity: 1; } 70%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }
+@keyframes rl-arrive { from { translate: 0 var(--d); scale: .7; } to { translate: 0 0; scale: 1; } }
+/* while reel-home.js measures the page, everything sits where it will end up */
+.rl-on.rl-still.mode-home :is(.rl, .home-secs) * { animation: none !important; translate: none !important; scale: none !important; }

@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hoffman Design | Logo &amp; Brand Designer, Port Macquarie &amp; Bellingen NSW</title>
-  <script>document.documentElement.classList.add(/^\/work\/?$|\/work\.html$/.test(location.pathname) ? 'mode-work' : 'mode-home');</script>
+  <script>
+    /* this one page is both the homepage and /work; the styles need to know which before anything paints */
+    document.documentElement.classList.add(/^\/work\/?$|\/work\.html$/.test(location.pathname) ? 'mode-work' : 'mode-home', 'rl-on');
+    /* a homepage photo at the size this screen needs, cropped 4:5 (straight from the file when it isn't on the real site) */
+    window.reelPhoto = function (src) {
+      var w = innerWidth * Math.min(2, devicePixelRatio || 1) > 1500 ? 1200 : 900;
+      return /(^|\.)hoffmandesign\.(com\.au|netlify\.app)$/.test(location.hostname) ? '/.netlify/images?url=' + encodeURIComponent(src.charAt(0) === '/' ? src : '/' + src) + '&fit=cover&w=' + w + '&h=' + w * 1.25 : src;
+    };
+  </script>
   <script>
     /* set the theme before anything paints: light unless this visitor chose dark before */
     (function () {
@@ -86,12 +94,12 @@
   </script>
   <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/hoffman-sans/HoffmanSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- first-photo: the build fetches the homepage's first photo and the wheel's font early (scripts/build-pages.js) -->
   <link rel="stylesheet" href="/css/hoffman-sans.css">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/footer.css">
   <link rel="stylesheet" href="css/testimonials.css">
-  <link rel="stylesheet" href="css/tunnel-home.css">
-  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/home.css">
   <!-- Google tag (Google Analytics 4 + Google Ads): counts visits, and enquiries that come from ads. The conversion fires in js/contact.js once a form has actually sent. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18623823182"></script>
   <script>
@@ -147,28 +155,12 @@
   <main>
     <div id="home">
       <section class="hero" id="top" aria-labelledby="hero-title">
-        <h1 id="hero-title" class="hero-intro" data-glass>Design that people<br>connect&nbsp;with.</h1>
-        <p class="hero-sub" data-glass>Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
+        <h1 id="hero-title" class="hero-intro">Design that people<br>connect&nbsp;with.</h1>
+        <p class="hero-sub">Keep things simple and approachable, and people naturally want to know more. Logos, brand systems, packaging and print.</p>
       </section>
 
-      <div class="word-web" id="word-web" role="img" aria-label="Animated words: listen, explore, concept, feedback, refine, finalise, launch">
-          <svg>
-            <defs>
-              <!-- the goo: blur everything, then sharpen the edge again so nearby shapes melt together -->
-              <filter id="ww-goo" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-                <feGaussianBlur class="ww-blur" in="SourceGraphic" stdDeviation="2.5" result="b"/>
-                <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -7.5"/>
-              </filter>
-            </defs>
-            <g class="ww-web" filter="url(#ww-goo)"></g>
-            <g class="ww-labels"></g>
-          </svg>
-        </div>
-
-      <div class="tunnel-wrap">
-        <div class="tunnel" id="tunnel"></div>
-        <div class="tunnel-title" id="tunnel-title"></div>
-      </div>
+      <!-- the project wheel and photo reel (js/reel-home.js) -->
+      <section class="rl" id="reel-home" aria-label="Portfolio"></section>
 
       <div class="home-secs">
       <div class="section-head home-work-pill"><a class="sh" href="/work"><span class="sh-text pt">Work</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
@@ -193,6 +185,7 @@
       <section class="kind" id="kind-words" aria-labelledby="kind-title" data-open>
         <div class="section-head"><h2 class="sh-wrap" id="kind-title"><button class="sh" type="button" aria-expanded="true" aria-controls="kind-body"><span class="sh-text pt">Kind words</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2></div>
         <div class="sec-body" id="kind-body"><div class="sec-inner">
+        <div class="sec-title"><h3 class="about-title">Kind words</h3></div>
         <div class="tm" id="tm"></div>
         </div></div>
       </section>
@@ -200,6 +193,7 @@
       <section class="contact" id="contact" aria-labelledby="contact-title">
         <div class="section-head"><h2 class="sh-wrap" id="contact-title"><button class="sh" type="button" aria-expanded="false" aria-controls="contact-body"><span class="sh-text pt">Contact</span><span class="sh-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2></div>
         <div class="sec-body" id="contact-body"><div class="sec-inner">
+        <div class="sec-title"><h3 class="about-title">Contact</h3></div>
         <p class="contact-lede">Send a quick message or start with a design brief and I’ll get back to you soon.</p>
         <p class="contact-pricing"><a href="/pricing">See branding packages and prices <span aria-hidden="true">&rarr;</span></a></p>
         <div class="contact-grid" id="contact-grid">
@@ -292,10 +286,9 @@
   <script src="js/testimonials.js" defer></script>
   <script src="js/hoffman-logo.js" defer></script>
   <script src="js/footer.js" defer></script>
-  <script src="js/glass.js" defer></script>
+  <script src="js/reel-home.js" defer></script>
   <script src="js/contact.js" defer></script>
   <script src="js/border-text.js" defer></script>
   <script src="js/nav-contrast.js" defer></script>
-  <script src="js/word-web.js" defer></script>
 </body>
 </html>
