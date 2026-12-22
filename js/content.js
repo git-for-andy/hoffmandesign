@@ -24,7 +24,10 @@
     // line breaks in the headline become <br>; **word** in the About quote becomes bold
     if (s.hero_title) setHTML('#hero-title', String(s.hero_title).split(/\r?\n/).map(esc).join('<br>'));
     setText('.hero-sub', s.hero_intro);
-    if (s.about_quote) setHTML('.about blockquote', esc(s.about_quote).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>'));
+    // a blank line in the About text starts a new paragraph
+    if (s.about_quote) setHTML('.about blockquote', String(s.about_quote).trim().split(/\r?\n[^\S\n]*\r?\n\s*/).map(function (t) {
+      return '<p>' + esc(t.trim()).replace(/\*\*(.+?)\*\*/g, '<em class="hl">$1</em>').replace(/\r?\n/g, '<br>') + '</p>';
+    }).join(''));
     var img = $('.about-photo img');
     if (img && s.about_photo) img.src = s.about_photo;
     if (img && s.about_photo_alt) img.alt = s.about_photo_alt;

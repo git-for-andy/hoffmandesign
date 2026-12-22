@@ -83,3 +83,42 @@ html.gl-on.mode-home #hoffman-footer { background-color: transparent; }
    The row stays in the page at zero height so the sections still know where to start. */
 html.gl-on.mode-home .home-secs .section-head, html.gl-on.mode-home .home-secs > .home-work-pill { height: 0; overflow: hidden; visibility: hidden; margin-top: 0; margin-bottom: 0; padding: 0; border: 0; }
 html.gl-on.mode-home .home-secs .section-head .sh, html.gl-on.mode-home .home-secs > .home-work-pill .sh { height: 0; padding: 0; border-width: 0; }
+
+/* ---------- About layout ----------
+   Plain numbers in design pixels: laptops are drawn at 1440 wide, phones at 390, and everything scales with the screen.
+   x and y are measured from the logo's left edge and the top of the section. When the text and photo are stacked,
+   the lower one's y is the gap under the upper one, so editing the text never makes them collide. */
+:root {
+  --ab-u: calc(100vw / 1440);
+  --ab-text-row: 1; --ab-photo-row: 1;                 /* same row: side by side; 1 and 2: stacked */
+  --ab-fs: 24; --ab-lh: 1.25; --ab-ls: -.015; --ab-para: .8;
+  --ab-w: 640; --ab-x: 0; --ab-y: 0;
+  --ab-pw: 500; --ab-ph: 500; --ab-px: 780; --ab-py: 300;
+  --ab-tilt: 3; --ab-r: 42; --ab-fx: 50; --ab-fy: 50;
+}
+@media (max-width: 600px) {
+  :root {
+    --ab-u: calc(100vw / 390);
+    --ab-photo-row: 2;
+    --ab-fs: 19; --ab-w: 318; --ab-pw: 239; --ab-ph: 239; --ab-px: 79; --ab-py: 32; --ab-r: 22;
+  }
+}
+html.gl-on.mode-home #about-body .sec-inner { zoom: 1; }
+html.gl-on.mode-home #about-body .about-body { grid-template-columns: minmax(0, 1fr); }
+html.gl-on.mode-home #about-body blockquote {
+  grid-area: var(--ab-text-row) / 1; max-width: none; width: calc(var(--ab-w) * var(--ab-u));
+  margin: calc(var(--ab-y) * var(--ab-u)) 0 0 calc(var(--ab-x) * var(--ab-u));
+  font-size: calc(var(--ab-fs) * var(--ab-u)); line-height: var(--ab-lh); letter-spacing: calc(var(--ab-ls) * 1em); text-box: none;
+}
+html.gl-on.mode-home #about-body blockquote p { margin: 0; }
+html.gl-on.mode-home #about-body blockquote p + p { margin-top: calc(var(--ab-para) * 1em); }
+html.gl-on.mode-home #about-body blockquote p:first-child { text-box: trim-start cap alphabetic; }
+html.gl-on.mode-home #about-body .about-photo {
+  grid-area: var(--ab-photo-row) / 1; width: calc(var(--ab-pw) * var(--ab-u)); height: calc(var(--ab-ph) * var(--ab-u));
+  margin: calc(var(--ab-py) * var(--ab-u)) 0 0 calc(var(--ab-px) * var(--ab-u));
+}
+html.gl-on.mode-home #about-body .about-photo img {
+  height: 100%; aspect-ratio: auto; border-radius: calc(var(--ab-r) * var(--ab-u));
+  object-position: calc(var(--ab-fx) * 1%) calc(var(--ab-fy) * 1%); transform: rotate(calc(var(--ab-tilt) * 1deg));
+}
+html.gl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) translateY(-14px); }
