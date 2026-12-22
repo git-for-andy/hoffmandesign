@@ -14,6 +14,24 @@
   }
   function lum(c) { return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; }
 
+  // the Work page's photos: each is read once at a tiny size, cropped as it's shown, then looked up
+  function photoGrey(img, x, y) {
+    var N = 16, M = 22, r = img.getBoundingClientRect();
+    if (!img.complete || !img.naturalWidth) return null;
+    if (img._greySrc !== img.currentSrc) {
+      img._greySrc = img.currentSrc; img._grey = [];
+      try {
+        var c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.min(img.naturalWidth / r.width, img.naturalHeight / r.height);
+        c.width = N; c.height = M;
+        g.drawImage(img, (img.naturalWidth - r.width * k) / 2, (img.naturalHeight - r.height * k) / 2, r.width * k, r.height * k, 0, 0, N, M);
+        var d = g.getImageData(0, 0, N, M).data;
+        for (var i = 0; i < d.length; i += 4) img._grey.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+      } catch (e) {}
+    }
+    var col = Math.floor((x - r.left) / r.width * N), row = Math.floor((y - r.top) / r.height * M);
+    return img._grey[Math.max(0, Math.min(M - 1, row)) * N + Math.max(0, Math.min(N - 1, col))];
+  }
+
   // the first solid background under a point, skipping the menu itself and pictures
   function behind(x, y) {
     var els = document.elementsFromPoint(x, y);
@@ -28,6 +46,10 @@
         if (v != null) return { r: v, g: v, b: v, a: 1 };
       }
       var tag = el.tagName;
+      if (el.classList.contains('wk-photo')) {
+        var w = photoGrey(el.firstElementChild, x, y);
+        if (w != null) return { r: w, g: w, b: w, a: 1 };
+      }
       if (tag === 'IMG' || tag === 'CANVAS' || tag === 'VIDEO' || tag === 'svg' || tag === 'HTML') continue;
       var c = rgba(getComputedStyle(el).backgroundColor);
       if (c && c.a > 0.5) return c;
@@ -41,8 +63,9 @@
     items.forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width) return;
-      var c = behind(r.left + r.width / 2, r.top + r.height / 2);
-      var dark = c ? lum(c) < 0.5 : false;
+      var sum = 0, y = r.top + r.height / 2;
+      [.15, .5, .85].forEach(function (f) { var c = behind(r.left + r.width * f, y); sum += c ? lum(c) : 1; });   // start, middle and end of the word
+      var dark = sum / 3 < 0.5;
       el.classList.toggle('on-dark', dark);
       el.classList.toggle('on-light', !dark);
     });

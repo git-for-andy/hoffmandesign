@@ -353,7 +353,7 @@
         field('Web address', '<label class="input input-bordered flex items-center gap-0 bg-base-100 focus-within:input-primary pr-3"><span class="text-base-content/45 text-[15px] whitespace-nowrap">…/work/</span><input class="grow min-w-0 bg-transparent" autocapitalize="off" autocorrect="off" spellcheck="false" data-path="' + base + '.slug" value="' + esc(p.slug) + '"></label>',
           'Lowercase words joined by hyphens. It becomes the project’s link, so avoid changing it once the project is live.') +
         field('Short summary', area(base + '.summary', 3), 'Shown on the home page.') +
-        '<label class="flex items-start gap-3 cursor-pointer mt-1"><input type="checkbox" class="toggle toggle-primary mt-0.5" data-path="' + base + '.highlight"' + (p.highlight ? ' checked' : '') + '><span><span class="font-semibold">Highlight on the Work page</span><span class="block text-sm text-base-content/60">Shows this project as a big tile in the Work page grid.</span></span></label>') +
+        field('Work page caption', input(base + '.caption', 'e.g. Visual identity / Packaging'), 'The small line under the project’s name on the Work page. Two or three words works best.')) +
       card('Photos',
         field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. To swap it, drag a photo up from the gallery and drop it here.') +
         '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +

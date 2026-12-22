@@ -1,5 +1,5 @@
 /* The homepage and /work (one page, index.html: mode-home or mode-work).
-   1. The section row and Kind words   2. /work's grid   3. About, Contact and the titles
+   1. The section row and Kind words   2. /work   3. About, Contact and the titles
    4. The names wheel and photo        5. The zoom between the first screen and a section */
 
 :root {   /* homepage spacing: one setting each, so the tuning page can change them live */
@@ -40,7 +40,6 @@
 .mode-work .hero, .mode-work .home-work-pill, .mode-work #about, .mode-work #kind-words, .mode-work #contact { display: none; }
 .mode-work .home-secs { display: block; padding: 0; }
 .mode-work .home-secs > section { display: block; }
-.mode-work #work { padding-top: calc(var(--header-room) + clamp(16px, 2vw, 40px)); }
 
 .home-secs a.sh { text-decoration: none; color: inherit; }
 .home-secs a.sh:hover { color: var(--paper); }
@@ -48,9 +47,6 @@
   .mode-home .home-secs { padding-top: 4px; }
   .mode-home .home-secs .sh { gap: 8px; }
 }
-.mode-work #work .sh { cursor: default; }   /* on its own page the list stays open: the pill is just the title, with the same hover as the homepage pills */
-.mode-work #work .sh-dot { display: none; }
-.mode-work #work .sh { padding-right: .55em; }
 /* phones: all four pills on one row */
 @media (max-width: 600px) {
   .mode-home .home-secs { padding-left: 12px; padding-right: 12px; }
@@ -67,36 +63,33 @@
 .mode-home .kind .tm, body.mode-home .kind .tm { margin-top: 0; }
 .mode-home .tm-a-mark { transform: translateX(.023em); }   /* the quote mark's ink, not its box, lines up with the logo */
 
-/* ---------- /work: bento grid. "Highlight" projects (set in the editor) take a 2 x 2 tile ---------- */
-.mode-work .work-list.bento { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); --bg-gap: clamp(8px, 1.2vw, 18px); gap: var(--bg-gap); grid-auto-rows: calc((100cqi - var(--bg-gap)) / 2); margin-top: clamp(16px, 2vw, 32px); }
-@media (min-width: 1000px) { .mode-work .work-list.bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc((100cqi - 3 * var(--bg-gap)) / 4); } }
-.bento-tile { position: relative; overflow: hidden; border-radius: var(--hd-logo-r, clamp(12px, 1.4vw, 22px)); background: #111; container-type: inline-size; }
-.bento-tile.is-big { grid-column: span 2; grid-row: span 2; }
-.bento-tile.is-wide { grid-column: span 2; }
-.bento-link { position: absolute; inset: 0; display: block; }
-.bento-link img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
-.bento-tile:hover .bento-link img { transform: scale(1.04); }
-.bento-tile::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)); pointer-events: none; }
-.bento-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: clamp(10px, 6cqi, 26px); display: flex; flex-direction: column; align-items: flex-start; gap: .3em; color: #fff; pointer-events: none; }
-.bento-text a { pointer-events: auto; }
-.bento-text .project-index { color: #fff; font-size: clamp(11px, 4.5cqi, 15px); }
-body .bento-text .project-name { font-size: clamp(18px, 11cqi, 64px); margin: 0; line-height: .82; }
-body .bento-text .project-name a { color: #fff; white-space: normal; display: inline-block; }
-body .bento-tile.is-big .bento-text .project-name { font-size: clamp(26px, 9cqi, 96px); }
-body .bento-text .project-name a:hover { color: #fff; transform: skewX(-11deg); }
-.bento-text .project-link { color: #fff; font-size: clamp(12px, 4.6cqi, 17px); text-decoration-color: var(--brand); }
-.bento-text .project-link:hover { color: #fff; }
-@media (max-width: 600px) { .bento-tile.is-big .bento-text .project-name { font-size: clamp(22px, 9cqi, 40px); } }
-@media (prefers-reduced-motion: reduce) { .bento-link img { transition: none; } }
+/* ---------- /work: a big quiet title, then three columns of tall photos with the name above each ---------- */
+html.mode-work .work { padding: calc(var(--header-room) + clamp(56px, 9.5vw, 190px)) var(--hd-logo-x) clamp(72px, 9vw, 180px); }
+.wk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: clamp(44px, 4vw, 84px); }
+.wk-title { margin: 0 0 0 -.012em; font: 500 clamp(72px, 9.6vw, 250px)/1 var(--font); text-box: trim-both cap alphabetic; }
+.wk-intro { text-align: right; }
+.wk-intro p { margin: 0; }
+.wk-count { font-size: clamp(14px, 1vw, 20px); font-weight: 500; line-height: 1.2; }
+.wk-note { width: 25ch; margin-top: clamp(14px, 1.7vw, 32px) !important; font-size: clamp(13px, .9vw, 18px); line-height: 1.2; color: var(--muted); text-box: trim-end cap alphabetic; }
+.work-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(14px, 1.25vw, 32px); row-gap: 44px; }
+.wk-item { transition: opacity .8s ease; }
+.wk-item.is-out { opacity: 0; }
+.wk-item a { display: block; color: inherit; text-decoration: none; }
+.wk-item a:focus-visible { outline-offset: 8px; border-radius: 4px; }
+.wk-name { margin: 0; font-size: clamp(20px, 1.55vw, 38px); font-weight: 500; line-height: 1.15; text-wrap: balance; transition: color .25s ease; }
+.wk-caption { margin: .25em 0 1em; min-height: 1.2em; font-size: clamp(12px, .8vw, 17px); line-height: 1.2; color: var(--muted); }
+.wk-photo { position: relative; display: block; overflow: hidden; aspect-ratio: 1; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
+.wk-photo img { width: 100%; height: 100%; object-fit: cover; }
+.wk-photo::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .35s ease; }   /* pointing at a photo lightens it */
+@media (hover: hover) {
+  .wk-item a:hover .wk-photo::after { opacity: .2; }
+  .wk-item a:hover .wk-name { color: var(--brand); }
+}
+@media (min-width: 601px) { .work-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: clamp(48px, 4.6vw, 96px); } .wk-photo { aspect-ratio: 457 / 621; } }
+@media (min-width: 900px) { .work-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .wk-head { display: block; } .wk-intro { text-align: left; margin-top: 24px; } }
+@media (prefers-reduced-motion: reduce) { .wk-photo::after, .wk-name { transition: none; } }
 
-/* Work page: the grid and its title line up with the logo's left edge (and the same distance in on the right) */
-html.mode-work .work { padding-left: var(--hd-logo-x); padding-right: var(--hd-logo-x); }
-/* Work page title: the pill is exactly the logo's height, so its round ends are the same circle as the H
-   (its height is 1.449 × its font size; --hd-logo-r is half the logo's height, measured in app.js) */
-html.mode-work #work .sh { font-size: calc(var(--hd-logo-r, 22.5px) * 2 / 1.449); box-sizing: border-box; height: calc(var(--hd-logo-r, 22.5px) * 2); padding-top: 0; padding-bottom: 0; align-items: center; }
-/* Work page title always wears the hover look: purple pill, white slanted word */
-html.mode-work #work .sh, html.mode-work #work .sh:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
-html.mode-work #work .sh .sh-text { display: inline-block; transform: skewX(-11deg); }
 /* project title block: left aligned, with its own across position (starts in line with the logo) */
 html.rl-on { --hd-tt-x: var(--hd-logo-x, var(--gl)); }
 

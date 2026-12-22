@@ -19,62 +19,25 @@ window.whenContent(function () {
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  /* ---------- Work page: a bento grid. Projects switched to "Highlight" in the editor get a big tile ---------- */
+  /* ---------- Work page: columns of tall photos, each with its project's name above it ---------- */
   // a photo at the width it's shown, from Netlify's image service (webp/avif where the browser takes it)
   function sized(src, w) { var path = src.charAt(0) === '/' ? src : '/' + src; return '/.netlify/images?url=' + encodeURIComponent(path) + '&w=' + w; }
   function sizedSet(src) { return [400, 800, 1200, 1600, 2200].map(function (w) { return sized(src, w) + ' ' + w + 'w'; }).join(', '); }
   // the rest of an <img>: the sizes to choose from, and the original photo if the image service can't be reached
   function photoAttrs(src, sizes) { return 'src="' + esc(sized(src, 800)) + '" srcset="' + esc(sizedSet(src)) + '" sizes="' + sizes + '" data-full="' + esc(src) + '" decoding="async" onerror="if(this.dataset.full){this.removeAttribute(\'srcset\');this.src=this.dataset.full;this.removeAttribute(\'data-full\')}"'; }
   function renderWork() {
-    list.innerHTML = '';
-    list.classList.add('bento');
-    var cols = function () { return window.innerWidth >= 1000 ? 4 : 2; };
-    projects.forEach(function (p, i) {
-      var big = !!p.highlight;
-      var img = p.hero || (p.images && p.images[0]) || '';
-      var tile = document.createElement('article');
-      tile.className = 'bento-tile' + (big ? ' is-big' : '');
-      tile.innerHTML =
-        '<a class="bento-link" href="/work/' + esc(p.slug) + '" aria-label="' + esc(p.title) + ': view project">' +
-        '<img ' + photoAttrs(img, big ? '(min-width: 1000px) 50vw, 100vw' : '(min-width: 1000px) 25vw, 50vw') + ' alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 4 ? 'eager' : 'lazy') + '"></a>' +
-        '<div class="bento-text"><span class="project-index">' + pad(i + 1) + '</span>' +
-        '<h3 class="project-name"><a href="/work/' + esc(p.slug) + '"><span class="pt">' + esc(p.title) + '</span></a></h3>' +
-        '<a class="project-link" href="/work/' + esc(p.slug) + '">View project <span aria-hidden="true">&rarr;</span></a></div>';
-      list.appendChild(tile);
-    });
-    // pack the tiles so the grid never has holes: each big tile takes two rows on one side (alternating
-    // left and right) with four ordinary tiles beside it; a short last row stretches to fill
-    var fill = function () {
-      var c = cols(), queue = [].slice.call(list.children), r = 1, side = 0, order = [];
-      if (c === 4) {   // a big tile needs four ordinary tiles after it: move it up a few places if it sits too near the end
-        for (var q = queue.length - 1; q >= 0; q--) {
-          if (!queue[q].classList.contains('is-big')) continue;
-          var after = function (i) { return queue.slice(i + 1).filter(function (t) { return !t.classList.contains('is-big'); }).length; };
-          var i = q; while (i > 0 && after(i) < 4) { var tmp = queue[i - 1]; queue[i - 1] = queue[i]; queue[i] = tmp; i--; }
-        }
-      }
-      var put = function (t, col, row, w, h) { t.style.gridColumn = col + ' / span ' + w; t.style.gridRow = row + ' / span ' + h; order.push(t); };
-      var takeNormals = function (n) { var got = []; for (var k = 0; k < queue.length && got.length < n; ) { if (!queue[k].classList.contains('is-big')) got.push(queue.splice(k, 1)[0]); else k++; } return got; };
-      var normalsLeft = function () { return queue.filter(function (t) { return !t.classList.contains('is-big'); }).length; };
-      while (queue.length) {
-        var t = queue.shift(), big = t.classList.contains('is-big');
-        if (big && c === 4 && normalsLeft() < 4) { t.classList.remove('is-big'); big = false; t.dataset.wasBig = '1'; }
-        if (big && c === 4) {
-          var beside = takeNormals(4), bc = side ? 3 : 1, nc = side ? 1 : 3;
-          put(t, bc, r, 2, 2); beside.forEach(function (n, k) { put(n, nc + k % 2, r + (k > 1 ? 1 : 0), 1, 1); });
-          r += 2; side = 1 - side;
-        } else if (big) { put(t, 1, r, 2, 2); r += 2; }
-        else {
-          var row = [t].concat(takeNormals(c - 1)), w = c / row.length;
-          row.forEach(function (n, k) { var span = (row.length === 3 && k === 2) ? 2 : (row.length === 3 ? 1 : w); put(n, row.length === 3 ? [1, 2, 3][k] : 1 + k * w, r, span, 1); });
-          r += 1;
-        }
-      }
-      order.forEach(function (t, k) { t.querySelector('.project-index').textContent = pad(k + 1); });
-    };
-    fill();
-    if (!renderWork.bound) { renderWork.bound = true; var lc = cols(); window.addEventListener('resize', function () { if (cols() !== lc) { lc = cols(); [].slice.call(list.children).forEach(function (t) { if (t.dataset.wasBig) { t.classList.add('is-big'); delete t.dataset.wasBig; } }); fill(); } }); }
-    count.textContent = projects.length + ' projects';
+    list.innerHTML = projects.map(function (p, i) {
+      return '<article class="wk-item"><a href="/work/' + esc(p.slug) + '">' +
+        '<h3 class="wk-name">' + esc(p.title) + '</h3><p class="wk-caption">' + esc(p.caption || '') + '</p>' +
+        '<span class="wk-photo"><img ' + photoAttrs(p.hero || (p.images && p.images[0]) || '', '(min-width: 900px) 32vw, (min-width: 601px) 48vw, 94vw') + ' alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 3 ? 'eager' : 'lazy') + '"></span></a></article>';
+    }).join('');
+    count.textContent = '(' + projects.length + ' projects)';
+    // each project fades in as it comes onto the screen
+    if (reduce || !window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('is-out'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    [].forEach.call(list.children, function (el) { el.classList.add('is-out'); io.observe(el); });
   }
 
   /* ---------- project page ---------- */
@@ -120,8 +83,8 @@ window.whenContent(function () {
   };
   Array.prototype.forEach.call(document.querySelectorAll('section'), function (sec) {
     if (!sec.querySelector('.sec-body')) return;
-    setSection(sec, sec.hasAttribute('data-open') || (sec.id === 'work' && document.documentElement.classList.contains('mode-work')));   // closed to start, unless the section is marked data-open (Kind words)
-    sec.querySelector('.sh').addEventListener('click', function () { if (sec.id === 'work' && document.documentElement.classList.contains('mode-work')) return; setSection(sec, !sec.classList.contains('is-open')); });   // on the Work page the list always stays open
+    setSection(sec, sec.hasAttribute('data-open'));   // closed to start, unless the section is marked data-open (Kind words)
+    sec.querySelector('.sh').addEventListener('click', function () { setSection(sec, !sec.classList.contains('is-open')); }); open
   });
 
   // project links point at the real project pages (/work/<slug>) for Google and for sharing,
