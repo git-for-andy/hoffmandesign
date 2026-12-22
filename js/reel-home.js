@@ -1,4 +1,4 @@
-/* Homepage draft (22 Dec 2026): the project wheel and the stretch reel, locked together.
+/* Homepage draft (22 Dec 2026): the stretch reel with the project wheel over it, locked together.
    One number runs both: `pos`, the wheel's place in projects. At a whole number a project's name is at the arrow and its
    photos stretch from one to the next on their own while the wheel stays still. Between two whole numbers the wheel is part
    way round and the photo is exactly that far through the stretch, so scrolling, swiping or the timer all look the same,
@@ -12,7 +12,7 @@
   // seconds: each photo rests, then stretches into the next; after someone turns the wheel the reel waits a little longer
   var HOLD = .5, MOVE = 1, WAIT = 2.2;
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
-  var SIZE = .7;                        // the names' size, as a share of the biggest that fits
+  var SIZE = .062, SHRINK = .72;        // the names' size, as a share of the photo's width; a long name may shrink this far as it widens, to fit
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
   var ARROW = 'M77 148.9L66.1 138.1L82.6 121.6C84.5 119.7 86.6 117.8 89 115.7C91.4 113.6 94 111.6 96.6 109.5C99.2 107.4 101.6 105.5 104 103.7C106.4 101.9 108.4 100.4 110.2 99.1L108.9 102.5C106.9 102.9 104.7 103.3 102.2 103.8C99.7 104.3 97.2 104.7 94.6 105C92 105.3 89.5 105.5 87.2 105.5L18.8 105.5L18.8 89.7L87.2 89.7C89.5 89.7 92 89.9 94.6 90.2C97.2 90.5 99.7 90.9 102.2 91.4C104.7 91.9 106.9 92.3 108.9 92.7L110.2 96.1C107.9 94.4 105.1 92.2 101.8 89.7C98.5 87.2 95 84.5 91.6 81.7C88.2 78.9 85.2 76.1 82.6 73.6L66.1 57.1L77 46.2L128.3 97.6L77 148.9Z';
   var LOGO = 'M38.5186,77.0391C17.2793,77.0391,0,59.7598,0,38.5195S17.2793,0,38.5186,0s38.5195,17.2793,38.5195,38.5195-17.2793,38.5195-38.5195,38.5195ZM38.5186,6.8027c-17.4883,0-31.7158,14.2285-31.7158,31.7168s14.2275,31.7168,31.7158,31.7168,31.7168-14.2285,31.7168-31.7168S56.0068,6.8027,38.5186,6.8027ZM26.2723,21.9581h7.3088v12.2958h9.8751v-12.2958h7.3088v33.123h-7.3088v-12.8974h-9.8751v12.8974h-7.3088V21.9581Z';
@@ -35,15 +35,12 @@
   function el(tag, cls, parent) { var e = document.createElement(tag); e.className = cls; if (parent) parent.appendChild(e); return e; }
 
   /* ---------- page parts */
-  var wheel = el('div', 'rl-wheel', root), mid = el('div', 'rl-mid', root), photo = el('a', 'rl-photo', mid);
+  var mid = el('div', 'rl-mid', root), photo = el('a', 'rl-photo', mid), over = el('div', 'rl-over', mid), wheel = el('div', 'rl-wheel', mid);
   wheel.tabIndex = 0; wheel.setAttribute('role', 'group'); wheel.setAttribute('aria-label', 'Projects. Use the up and down arrow keys to change project, and Enter to open it.');
-  var arrow = svg(ARROW); arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
-  var POOL = 25, names = [];
-  for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true');
-    // the name, then its own "View project" link (keyboard and screen reader visitors use the photo, which is the same link)
-    names[i]._name = el('span', '', names[i]); names[i]._link = el('a', 'project-link rl-view', names[i]);
-    names[i]._link.innerHTML = 'View project <span>&rarr;</span>'; names[i]._link.tabIndex = -1; names[i]._link.draggable = false;
-  }
+  over.setAttribute('aria-hidden', 'true');
+  var POOL = 17, names = [], arrow = svg(ARROW);
+  arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); over.appendChild(arrow);
+  for (var i = 0; i < POOL; i++) names.push(el('span', 'rl-name', over));
   // the two H circles are drawn once per photo and clipped to it, black on light photos and white on dark ones
   var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); m.setAttribute('aria-hidden', 'true'); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
@@ -57,19 +54,19 @@
     var p = pics[i]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = sized(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .0375), light(im, .9292)]; dirty = true; };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04)]; dirty = true; };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
-  // is the photo light where the H circle sits? (y: its top, as a share of the 4:5 frame's height, less its own small size)
-  function light(im, y) {
+  // is this part of the photo light? (left, top, width, height, as shares of the 4:5 frame)
+  function light(im, x0, y0, w0, h0) {
     try {
       var w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), ch = cw * 1.25, c = document.createElement('canvas');
-      c.width = c.height = 8; var x = c.getContext('2d');
-      x.drawImage(im, (w - cw) / 2 + cw * .48, (h - ch) / 2 + ch * (y - .008), cw * .04, ch * .04, 0, 0, 8, 8);
-      var d = x.getImageData(0, 0, 8, 8).data, v = [];
+      c.width = c.height = 16; var x = c.getContext('2d');
+      x.drawImage(im, (w - cw) / 2 + cw * x0, (h - ch) / 2 + ch * y0, cw * w0, ch * h0, 0, 0, 16, 16);
+      var d = x.getImageData(0, 0, 16, 16).data, v = [];
       for (var i = 0; i < d.length; i += 4) v.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]);
-      return v.sort(function (a, b) { return a - b; })[32] > 140;
+      return v.sort(function (a, b) { return a - b; })[128] > 140;
     } catch (e) { return false; }
   }
 
@@ -94,21 +91,19 @@
     });
   }
 
-  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40;
+  var fs = 40, reach = 300, radius = 900, cy = 300, left = 20, inset = 40, wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
   function measure() {
-    var w = wheel.clientWidth, h = wheel.clientHeight;
+    var w = over.clientWidth, h = over.clientHeight;
     if (!w || !projects.length) return;
-    var p = el('span', 'rl-name', wheel), widest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
-    projects.forEach(function (q) { p.textContent = q.title; widest = Math.max(widest, p.offsetWidth / 100); }); p.remove();
-    // the longest name, the arrow before it and the little kick to the right all have to fit
-    fs = SIZE * Math.min(54, w / (widest + 1.2 + .3));
-    // and so does the "View project" link after it
-    var v = names[0]._link, size = function () { return Math.max(11.5, .54 * fs); };
-    wheel.style.setProperty('--view', '100px'); var vw = v.offsetWidth / 100;
-    for (var k = 0; k < 4; k++) fs = Math.max(13, Math.min(fs, (w - vw * size()) / (widest + 1.2 + .3 + .55)));
-    wheel.style.setProperty('--view', size().toFixed(2) + 'px'); inset = 1.2 * fs;
-    cy = h / 2; reach = Math.min(h / 2 + (h < 300 ? fs * .6 : 0), 11.9 * fs * PITCH);
-    radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
+    var p = el('span', 'rl-name', over), longest = 1; p.style.cssText = "visibility:hidden;font-size:100px;font-variation-settings:'wdth' 100";
+    wide = projects.map(function (q) { p.textContent = q.title; var v = p.offsetWidth / 100; longest = Math.max(longest, v); return v; }); p.remove();
+    left = w * .05;
+    // the arrow, the longest widened name and the little kick to the right all have to fit inside the photo
+    fs = Math.min(w * SIZE, (w - 2 * left) / (longest * SHRINK + 1.2 + .15));
+    var room = (w - 2 * left) / fs - 1.35;
+    wide = wide.map(function (v) { return Math.min(1, room / v); });
+    inset = left + 1.2 * fs; cy = h / 2; reach = Math.min(h * .4, (POOL - 1) / 2 * fs * PITCH);
+    radius = Math.max(17 * fs, reach * reach / (3 * fs));
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
     dirty = true;
   }
@@ -131,15 +126,17 @@
 
     var near = Math.round(pos), pitch = fs * PITCH, end = reach / pitch, as = .78 * fs / 109.5;
     var kk = bounce >= 0 ? kick(bounce) * fs : 0, kn = bounce >= 0 ? kick(bounce - 3) * fs : 0;
-    arrow.style.transform = 'translate(' + (kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
-    for (var i = near - 12; i <= near + 12; i++) {
+    arrow.style.transform = 'translate(' + (left + kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
+    for (var i = near - (POOL - 1) / 2; i <= near + (POOL - 1) / 2; i++) {
       var e = names[mod(i, POOL)], away = i - pos, d = Math.abs(away);
       if (d >= end) { if (e._v !== 0) { e._v = 0; e.style.visibility = 'hidden'; } continue; }
       if (e._v !== 1) { e._v = 1; e.style.visibility = 'visible'; }
-      var t = projects[mod(i, n)].title; if (e._t !== t) { e._t = t; e._name.textContent = t; e._link.href = '/work/' + projects[mod(i, n)].slug; }
-      e._i = i;
-      e.style.transform = 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + (i === bounceAt ? kn : 0)).toFixed(2) + 'px,-50%) translateY(.02em)';
-      e.style.opacity = (d < 1 ? 1 - .45 * d : .55 * (end - d) / (end - 1)).toFixed(3);
+      var j = mod(i, n), t = projects[j].title; if (e._t !== t) { e._t = t; e.textContent = t; }
+      // the name coming up to the arrow widens from Bold Squeezed to Bold, and narrows again as it leaves
+      var open = d < 1 ? 1 - d : 0, wd = (open * open * (3 - 2 * open) * 100).toFixed(1), sc = 1 - (1 - wide[j]) * wd / 100;
+      if (e._w !== wd) { e._w = wd; e.style.fontVariationSettings = "'wdth' " + wd; }
+      e.style.transform = 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + (i === bounceAt ? kn * .5 : 0)).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ') translateY(-50%) translateY(.02em)';
+      e.style.opacity = (d < 1 ? 1 - .3 * d : .7 * (end - d) / (end - 1)).toFixed(3);
       var b = Math.round(d * BLUR * fs * 4) / 4; if (e._b !== b) { e._b = b; e.style.filter = b ? 'blur(' + b + 'px)' : 'none'; }
     }
     var now = mod(near, n);
@@ -210,10 +207,10 @@
     want += Math.max(-1, Math.min(1, d / NOTCH)); want = Math.max(pos - 3, Math.min(pos + 3, want));
     clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { held = false; snap(); }, 130);
   }, { passive: false });
-  var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null, onLink = null;
+  var y0 = 0, w0 = 0, moved = 0, vel = 0, ly = 0, lt = 0, pid = null;
   wheel.addEventListener('pointerdown', function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || !projects.length) return;
-    pid = e.pointerId; onLink = e.target.closest('.rl-view'); y0 = ly = e.clientY; lt = e.timeStamp; moved = vel = 0; clearTimeout(wheelTimer);
+    pid = e.pointerId; y0 = ly = e.clientY; lt = e.timeStamp; moved = vel = 0; clearTimeout(wheelTimer);
     try { wheel.setPointerCapture(pid); } catch (err) {}
   });
   wheel.addEventListener('pointermove', function (e) {
@@ -228,14 +225,12 @@
     if (e.pointerId !== pid) return; pid = null;
     if (held) { held = false; snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / (fs * PITCH)); return; }
     if (e.type !== 'pointerup' || moved >= 6) return;
-    if (onLink) { var go = el('a', '', document.body); go.href = onLink.getAttribute('href'); go.hidden = true; go.click(); go.remove(); return; }   // app.js opens the project in the page
     // a tap: the name at the arrow opens its project, any other name comes round to the arrow
-    var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - cy) / (fs * PITCH));
-    if (Math.abs(i - pos) > reach / (fs * PITCH)) return;
+    var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - r.height / 2) / (fs * PITCH));
+    if (Math.abs(i - pos) > reach / (fs * PITCH)) i = Math.round(pos);
     if (i === Math.round(pos) && want === null) openNow(); else turn(i - Math.round(want === null ? pos : want));
   }
   wheel.addEventListener('pointerup', drop); wheel.addEventListener('pointercancel', drop);
-  wheel.addEventListener('click', function (e) { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) { e.preventDefault(); e.stopPropagation(); } });   // plain clicks were handled above; cmd-click still opens a new tab
   function turn(d) { grab(); base = want = Math.round(want) + d; }
   function openNow() { photo.click(); }
   wheel.addEventListener('keydown', function (e) {
@@ -254,8 +249,8 @@
       [p.hero].concat(p.images).forEach(function (src) { if (src && !seen[src]) { seen[src] = 1; shots[k].push(pics.push({ src: src }) - 1); } });
     });
     setPlay(playing); measure(); settle(); draw(); bounce = -1; schedule(); placeSection();
-    if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
-    if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Squeezed'").then(measure, measure); }
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(over);
+    if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; if (visible) { last = performance.now(); schedule(); } }).observe(root);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { last = performance.now(); schedule(); } });
   }
