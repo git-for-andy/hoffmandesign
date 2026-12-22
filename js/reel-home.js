@@ -14,6 +14,7 @@
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
   var SIZE = .7;                        // the names' size, as a share of the largest that fits the column
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
+  var PAIR = 15;                        // from the arrow to the photo's left edge, in type sizes
   var ARROW = 'M77 148.9L66.1 138.1L82.6 121.6C84.5 119.7 86.6 117.8 89 115.7C91.4 113.6 94 111.6 96.6 109.5C99.2 107.4 101.6 105.5 104 103.7C106.4 101.9 108.4 100.4 110.2 99.1L108.9 102.5C106.9 102.9 104.7 103.3 102.2 103.8C99.7 104.3 97.2 104.7 94.6 105C92 105.3 89.5 105.5 87.2 105.5L18.8 105.5L18.8 89.7L87.2 89.7C89.5 89.7 92 89.9 94.6 90.2C97.2 90.5 99.7 90.9 102.2 91.4C104.7 91.9 106.9 92.3 108.9 92.7L110.2 96.1C107.9 94.4 105.1 92.2 101.8 89.7C98.5 87.2 95 84.5 91.6 81.7C88.2 78.9 85.2 76.1 82.6 73.6L66.1 57.1L77 46.2L128.3 97.6L77 148.9Z';
   var LOGO = 'M38.5186,77.0391C17.2793,77.0391,0,59.7598,0,38.5195S17.2793,0,38.5186,0s38.5195,17.2793,38.5195,38.5195-17.2793,38.5195-38.5195,38.5195ZM38.5186,6.8027c-17.4883,0-31.7158,14.2285-31.7158,31.7168s14.2275,31.7168,31.7158,31.7168,31.7168-14.2285,31.7168-31.7168S56.0068,6.8027,38.5186,6.8027ZM26.2723,21.9581h7.3088v12.2958h9.8751v-12.2958h7.3088v33.123h-7.3088v-12.8974h-9.8751v12.8974h-7.3088V21.9581Z';
   var NS = 'http://www.w3.org/2000/svg';
@@ -99,7 +100,9 @@
   var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), flat = false, mid0 = 0, gap = PITCH;   // the wheel is under the photo (same rule as reel-home.css): the names are level and centred
   function measure() {
     flat = below.matches; gap = flat ? 1.14 : PITCH; if (!flat) wheel.style.height = ''; mid0 = wheel.clientWidth / 2;
-    var w = wheel.clientWidth, h = wheel.clientHeight;
+    var w = wheel.clientWidth, h = wheel.clientHeight, cs = getComputedStyle(root), space = parseFloat(cs.columnGap) || 0;
+    // beside the photo: the names' size comes from the room either side of a centred photo, and their column is then just wide enough for them
+    if (!flat) w = (root.clientWidth - 2 * parseFloat(cs.paddingLeft) - mid.offsetWidth) / 2 - space;
     if (!w || !projects.length) return;
     var p = el('span', 'rl-name', wheel), longest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
     var size = function (wd) { p.style.fontVariationSettings = "'wdth' " + wd; return projects.map(function (q) { p.textContent = q.title; return p.offsetWidth / 100; }); };
@@ -108,9 +111,11 @@
     fs = SIZE * Math.min(54, w / (longest + 1.2 + .3));
     // under the photo everything is 30% smaller, the names sit closer, and the wheel is only seven names high, so there's page left to scroll with
     if (flat) { fs *= .7; h = Math.round(7 * fs * gap); wheel.style.height = h + 'px'; }
+    if (!flat) w = PAIR * fs - space;
+    root.style.setProperty('--rl-w', w.toFixed(1) + 'px'); root.style.setProperty('--rl-fade', (fs * gap).toFixed(1) + 'px');
     var room = w / fs - (flat ? 2.5 : 1.35);                    // centred names need the arrow's space on both sides
     wide = ems.map(function (v) { return Math.min(1, room / v); });
-    inset = 1.2 * fs; cy = h / 2; reach = Math.min(h / 2 + (h < 300 ? fs * .6 : 0), 11.9 * fs * gap);
+    inset = 1.2 * fs; cy = h / 2; reach = Math.min(flat ? h / 2 + (h < 300 ? fs * .6 : 0) : h / 2 - fs * 1.2, 11.9 * fs * gap);   // beside the photo, the fan stays within the photo's height
     radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
     dirty = true;
@@ -291,34 +296,30 @@
     SECS.forEach(function (o) { if (o !== s.id && isOpen(o)) closeNow(o); });
     placeSection();
   });
-  // the open section starts just past the bottom of the first screen, so the homepage opens on the wheel and photos alone.
+  // the open section starts below the first screen, so the homepage opens on the wheel and photos alone. Whichever section it
+  // is, the top of the first thing drawn in it (quote mark, About photo or title, Contact's words) sits the same distance down.
   // 100lvh is the tallest the screen gets on a phone (Safari's bars tucked away), so nothing peeks in there either
-  function pushBelowFold(headsBottom) {   // headsBottom is measured from the top of the page, so it holds even if the page shortens and the scroll shifts
-    var root = document.documentElement, probe = document.createElement('div');
-    root.style.removeProperty('--hd-kw-gap');
-    var base = parseFloat(getComputedStyle(root).getPropertyValue('--hd-kw-gap')) || 0;
-    probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
+  function sectionTop() {   // from the top of the page
+    var probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;height:100vh;height:100lvh'; document.body.appendChild(probe);
     var screen = Math.max(probe.offsetHeight, innerHeight); probe.remove();
-    // and far enough under the reel that the title has left the screen once the section is up under the header
-    var hdr = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 100;
-    var need = Math.max(screen + 48 - headsBottom, hdr + 48);
-    if (need > base) root.style.setProperty('--hd-kw-gap', need.toFixed(1) + 'px');
+    return screen + Math.max(48, Math.min(240, innerWidth * .094));
   }
-  // About and Contact start exactly as far under the pills as Kind words does
+  function inkTop(id) {
+    if (id === 'kind-words') { var m = document.querySelector('.tm-a-mark'); if (!m) return null; var b = m.getBoundingClientRect(); return b.top + b.height * MARK; }
+    var t = [].slice.call(document.querySelectorAll(id === 'about' ? '#about-body .about-title, #about-body .about-photo' : '#contact-body .contact-lede')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.height; });
+    return t.length ? Math.min.apply(null, t.map(function (r) { return r.top; })) : null;
+  }
+  var MARK = .2225;   // where the quote mark's ink starts, as a share of its box
   function placeSection() {
     if (!isHome()) return;
-    var heads = [].slice.call(document.querySelectorAll('.home-secs .section-head')).map(function (h) { return h.getBoundingClientRect(); }).filter(function (r) { return r.width; });
-    if (!heads.length) return;
-    var pb = Math.max.apply(null, heads.map(function (r) { return r.bottom; })) + window.scrollY;
-    pushBelowFold(pb);
-    var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0;
-    ['about', 'contact'].forEach(function (id) {
-      var body = document.getElementById(id + '-body'); if (!body) return;
-      body.style.setProperty('--hd-sec-fix', '0px');
-      if (!isOpen(id)) return;
-      var top = body.getBoundingClientRect().top, fix = pb + gap - (top + window.scrollY);
-      body.style.setProperty('--hd-sec-fix', fix.toFixed(1) + 'px');
-    });
+    var id = SECS.filter(isOpen)[0], body = id && secEl(id).querySelector('.sec-body'), ink;
+    SECS.forEach(function (o) { var c = o !== id && secEl(o) && secEl(o).querySelector('.sec-body'); if (c) c.style.marginTop = ''; });
+    ink = body && inkTop(id);
+    if (ink == null) return;
+    var kid = body.querySelector('.sec-inner > *'), slide = kid && getComputedStyle(kid).transform;   // it slides up a little as it opens: measure where it will land
+    if (slide && slide !== 'none') ink -= new DOMMatrix(slide).m42 * (parseFloat(getComputedStyle(kid.parentNode).zoom) || 1);
+    var off = sectionTop() - (ink + window.scrollY);
+    if (Math.abs(off) > .3) body.style.marginTop = ((parseFloat(getComputedStyle(body).marginTop) || 0) + off).toFixed(1) + 'px';
   }
   window.addEventListener('resize', placeSection);
   window.hdBalance = placeSection;   // called when the header or fonts change size
@@ -348,18 +349,9 @@
     if (fold) fold.style.transition = 'none';
     showOnly(id); placeSection();
     if (fold) { void fold.offsetHeight; fold.style.transition = ''; }
-    var pills = document.querySelector('.home-secs .section-head');
-    if (!pills) return;
     var hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 100;
-    var y = pills.getBoundingClientRect().top + window.scrollY - hdr - 16;
-    if (pills.getBoundingClientRect().height < 1) {   // no pill row: the section itself sits just under the header
-      y = pills.getBoundingClientRect().bottom + window.scrollY + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd-kw-gap')) || 0) - hdr - 32;
-      if (id === 'about') {   // About has its own space above: go to whichever comes first, its title or the photo
-        var ab = [].slice.call(document.querySelectorAll('#about-body .about-title, #about-body .about-photo')).map(function (e) { return e.getBoundingClientRect().top; });
-        if (ab.length) y = Math.min.apply(null, ab) + window.scrollY - hdr - 32;
-      }
-      roomBelow(y);
-    }
+    var y = sectionTop() - hdr - (innerWidth <= 760 ? 0 : 32);   // the section sits just under the header (closer on phones, so no project names are left showing above it)
+    roomBelow(y);
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }
   document.addEventListener('click', function (e) {

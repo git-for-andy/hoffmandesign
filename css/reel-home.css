@@ -9,7 +9,7 @@
   --x: var(--hd-logo-x, var(--gl)); --gap: clamp(20px, 2vw, 44px);
   position: relative; height: 100vh; height: 100svh; min-height: 440px;
   padding: calc(var(--header-room) + clamp(4px, .6vw, 14px)) var(--x) var(--x);
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--gap); align-items: center;
+  display: grid; grid-template-columns: var(--rl-w, 26vw) auto; justify-content: center; column-gap: var(--gap); align-items: center;   /* the names and the photo are one pair, centred on the page */
 }
 .rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
@@ -36,10 +36,12 @@
 .rl-play:focus-visible { opacity: 1; pointer-events: auto; }
 /* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */
 @media (max-width: 760px), (orientation: portrait) {
-  .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); row-gap: 14px; }
-  .rl-mid { grid-column: 1; grid-row: 1; width: 100%; }
-  .rl-wheel { grid-row: 2; align-self: start; }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
+  /* the same space from the logo to the photo, the photo to the names, and the names to the border text. The top and
+     bottom names are nearly invisible, so they count as space (--rl-fade, one name's height, set in reel-home.js) */
+  .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: space-evenly; padding-top: calc(var(--hd-logo-x) + 2 * var(--hd-logo-r, 22px)); padding-bottom: 12px; }
+  .rl-mid { grid-column: 1; grid-row: 1; width: 100%; height: calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x) - 14px) * .62); }
+  .rl-wheel { grid-row: 2; align-self: start; margin-block: calc(-1 * var(--rl-fade, 16px)); }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
 }
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
-html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; }
+html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
 html.rl-on { --hd-pill-gap: 0px; }
