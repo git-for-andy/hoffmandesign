@@ -66,7 +66,7 @@
 /* ---------- /work: a big quiet title, then three columns of tall photos with the name above each ---------- */
 html.mode-work .work { padding: calc(var(--header-room) + clamp(56px, 9.5vw, 190px)) var(--hd-logo-x) clamp(72px, 9vw, 180px); }
 .wk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: clamp(44px, 4vw, 84px); }
-.wk-title { margin: 0 0 0 -.012em; font: 500 clamp(72px, 9.6vw, 250px)/1 var(--font); text-box: trim-both cap alphabetic; }
+.wk-title { margin: 0 0 0 -.006em; font: 800 clamp(56px, 11vw, 220px)/1 var(--font); text-box: trim-both cap alphabetic; }   /* the same as the titles on the project pages (.project-title, .p-title) */
 .wk-intro { text-align: right; }
 .wk-intro p { margin: 0; }
 .wk-count { font-size: clamp(14px, 1vw, 20px); font-weight: 500; line-height: 1.2; }
