@@ -319,11 +319,9 @@
     return screen + Math.max(48, Math.min(240, innerWidth * .094));
   }
   function inkTop(id) {
-    if (id === 'kind-words') { var m = document.querySelector('.tm-a-mark'); if (!m) return null; var b = m.getBoundingClientRect(); return b.top + b.height * MARK; }
-    var t = [].slice.call(document.querySelectorAll(id === 'about' ? '#about-body .about-title, #about-body .about-photo' : '#contact-body .contact-lede')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.height; });
+    var t = [].slice.call(secEl(id).querySelectorAll('.about-title, .about-photo')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.height; });
     return t.length ? Math.min.apply(null, t.map(function (r) { return r.top; })) : null;
   }
-  var MARK = .2225;   // where the quote mark's ink starts, as a share of its box
   // measure the page with the parallax off (see the end of reel-home.css)
   var html = document.documentElement;
   function still(fn) { html.classList.add('rl-still'); try { return fn(); } finally { html.classList.remove('rl-still'); } }
