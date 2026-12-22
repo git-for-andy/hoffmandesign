@@ -12,6 +12,7 @@
   // seconds: each photo rests, then stretches into the next; after someone turns the wheel the reel waits a little longer
   var HOLD = .5, MOVE = 1, WAIT = 2.2;
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
+  var SIZE = .7;                        // the names' size, as a share of the biggest that fits
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
   var ARROW = 'M77 148.9L66.1 138.1L82.6 121.6C84.5 119.7 86.6 117.8 89 115.7C91.4 113.6 94 111.6 96.6 109.5C99.2 107.4 101.6 105.5 104 103.7C106.4 101.9 108.4 100.4 110.2 99.1L108.9 102.5C106.9 102.9 104.7 103.3 102.2 103.8C99.7 104.3 97.2 104.7 94.6 105C92 105.3 89.5 105.5 87.2 105.5L18.8 105.5L18.8 89.7L87.2 89.7C89.5 89.7 92 89.9 94.6 90.2C97.2 90.5 99.7 90.9 102.2 91.4C104.7 91.9 106.9 92.3 108.9 92.7L110.2 96.1C107.9 94.4 105.1 92.2 101.8 89.7C98.5 87.2 95 84.5 91.6 81.7C88.2 78.9 85.2 76.1 82.6 73.6L66.1 57.1L77 46.2L128.3 97.6L77 148.9Z';
   var LOGO = 'M38.5186,77.0391C17.2793,77.0391,0,59.7598,0,38.5195S17.2793,0,38.5186,0s38.5195,17.2793,38.5195,38.5195-17.2793,38.5195-38.5195,38.5195ZM38.5186,6.8027c-17.4883,0-31.7158,14.2285-31.7158,31.7168s14.2275,31.7168,31.7158,31.7168,31.7168-14.2285,31.7168-31.7168S56.0068,6.8027,38.5186,6.8027ZM26.2723,21.9581h7.3088v12.2958h9.8751v-12.2958h7.3088v33.123h-7.3088v-12.8974h-9.8751v12.8974h-7.3088V21.9581Z';
@@ -96,8 +97,8 @@
     var p = el('span', 'rl-name', wheel), widest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
     projects.forEach(function (q) { p.textContent = q.title; widest = Math.max(widest, p.offsetWidth / 100); }); p.remove();
     // the longest name, the arrow before it and the little kick to the right all have to fit
-    fs = Math.min(54, w / (widest + 1.2 + .3)); inset = 1.2 * fs;
-    cy = h / 2; reach = h / 2 + (h < 300 ? fs * .6 : 0);
+    fs = SIZE * Math.min(54, w / (widest + 1.2 + .3)); inset = 1.2 * fs;
+    cy = h / 2; reach = Math.min(h / 2 + (h < 300 ? fs * .6 : 0), 11.9 * fs * PITCH);
     radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
     names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
     dirty = true;
