@@ -1,6 +1,31 @@
 {
   "projects": [
     {
+      "title": "Überbartools",
+      "slug": "uberbartools",
+      "summary": "How do you make a barspoon, a mixing glass and an ice hammer look like family? As part of the Überbartools rebrand, I designed a packaging system that ties 45 boxes together.",
+      "paragraphs": [
+        "How do you make a barspoon, a mixing glass and an ice hammer look like family? Überbartools makes precision tools for bartenders, and as part of their rebrand the packaging needed to bring a big, varied range together under one recognisable look.\n\nI designed a system that flexes from the smallest jigger box to the Lux Icebag & Hammer Set. Warm copper gradients put the tools front and centre, bold orange side panels make each product easy to find, and black ties it all together. The big, confident type stays the same across every box, so the range feels consistent on a shelf or behind the bar. The result is 45 boxes that clearly belong to one family."
+      ],
+      "deliverables": [
+        "Rebrand, Visual Identity Guidelines, Package Design, Website"
+      ],
+      "hero": "/assets/uploads/uberbartools-range-flatlay-4000.png",
+      "images": [
+        "/assets/uploads/uberbartools-range-flatlay-4000.png",
+        "/assets/uploads/jet-mister.jpg",
+        "/assets/uploads/uberbartools-range-scatter-4000.png",
+        "/assets/uploads/m-shaker.jpg",
+        "/assets/uploads/smile.png",
+        "/assets/uploads/snub-nosed-strainer.png",
+        "/assets/uploads/uberbartools-full-range-scatter-6000.png",
+        "/assets/uploads/urai-glass-1.jpg",
+        "/assets/uploads/04-rack-focus-corridor-1080.mp4",
+        "/assets/uploads/07-logo-animation-1080.mp4"
+      ],
+      "caption": "Rebrand / Packaging / Visual Identity"
+    },
+    {
       "title": "Hunde",
       "slug": "hunde",
       "caption": "Visual identity / Packaging",
