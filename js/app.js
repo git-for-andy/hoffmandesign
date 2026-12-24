@@ -22,16 +22,42 @@ window.whenContent(function () {
   /* ---------- Work page: columns of tall photos, each with its project's name above it ---------- */
   // a photo at the width it's shown, from Netlify's image service (webp/avif where the browser takes it)
   function sized(src, w) { var path = src.charAt(0) === '/' ? src : '/' + src; return '/.netlify/images?url=' + encodeURIComponent(path) + '&w=' + w; }
+  function isClip(src) { return /\.mp4$/i.test(src || ''); }   // a short video rather than a photo
   function sizedSet(src) { return [400, 800, 1200, 1600, 2200].map(function (w) { return sized(src, w) + ' ' + w + 'w'; }).join(', '); }
   // the rest of an <img>: the sizes to choose from, and the original photo if the image service can't be reached
   function photoAttrs(src, sizes) { return 'src="' + esc(sized(src, 800)) + '" srcset="' + esc(sizedSet(src)) + '" sizes="' + sizes + '" data-full="' + esc(src) + '" decoding="async" onerror="if(this.dataset.full){this.removeAttribute(\'srcset\');this.src=this.dataset.full;this.removeAttribute(\'data-full\')}"'; }
+  // a project with a hover clip plays it over its photo while the mouse is there (or the link has keyboard focus)
+  function hoverClip(photo) {
+    var a = photo.parentNode, v = null;
+    function start() {
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.src = photo.getAttribute('data-clip');
+        v.addEventListener('playing', function () { if (v._on) photo.classList.add('is-playing'); });
+        photo.appendChild(v);
+      }
+      v._on = true; v.currentTime = 0;
+      var p = v.play(); if (p) p.catch(function () {});   // the photo simply stays
+    }
+    function stop() {
+      if (!v || a.matches(':hover')) return;
+      v._on = false; photo.classList.remove('is-playing');
+      setTimeout(function () { if (!v._on) v.pause(); }, 300);   // once it has faded out
+    }
+    a.addEventListener('mouseenter', start);
+    a.addEventListener('mouseleave', stop);
+    a.addEventListener('focus', function () { if (a.matches(':focus-visible')) start(); });
+    a.addEventListener('blur', stop);
+  }
+
   function renderWork() {
     list.innerHTML = projects.map(function (p, i) {
       return '<article class="wk-item"><a href="/work/' + esc(p.slug) + '">' +
         '<h3 class="wk-name">' + esc(p.title) + '</h3><p class="wk-caption">' + esc(p.caption || '') + '</p>' +
-        '<span class="wk-photo"><img ' + photoAttrs(p.hero || (p.images && p.images[0]) || '', '(min-width: 900px) 32vw, (min-width: 601px) 48vw, 94vw') + ' alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 3 ? 'eager' : 'lazy') + '"></span></a></article>';
+        '<span class="wk-photo"' + (isClip(p.clip) ? ' data-clip="' + esc(p.clip) + '"' : '') + '><img ' + photoAttrs(p.hero || (p.images && p.images[0]) || '', '(min-width: 900px) 32vw, (min-width: 601px) 48vw, 94vw') + ' alt="' + esc(p.title) + ' branding by Hoffman Design" loading="' + (i < 3 ? 'eager' : 'lazy') + '"></span></a></article>';
     }).join('');
     count.textContent = '(' + projects.length + ' projects)';
+    if (!reduce && window.matchMedia('(hover: hover)').matches) [].forEach.call(list.querySelectorAll('[data-clip]'), hoverClip);
     // each project fades in as it comes onto the screen
     if (reduce || !window.IntersectionObserver) return;
     var io = new IntersectionObserver(function (seen) {
@@ -49,6 +75,7 @@ window.whenContent(function () {
         p.deliverables.map(function (d) { return '<li><span class="pt">' + esc(d) + '</span></li>'; }).join('') + '</ul></div>'
       : '';
     var gallery = p.images.filter(function (s) { return s && s !== p.hero; }).map(function (src, i) {   // the main image is already at the top
+      if (isClip(src)) return '<figure><video class="clip" src="' + esc(src) + '" muted loop playsinline preload="none" aria-label="' + esc(p.title) + ' branding by Hoffman Design, video"></video></figure>';
       return '<figure><img ' + photoAttrs(src, '(min-width: 861px) 55vw, 100vw') + ' alt="' + esc(p.title) + ' branding by Hoffman Design, image ' + (i + 1) + '" loading="lazy"></figure>';
     }).join('');
     view.innerHTML =
@@ -62,6 +89,7 @@ window.whenContent(function () {
       (prev ? '<a href="#' + esc(prev.slug) + '"><span class="dir">&larr; Previous</span><span class="name">' + esc(prev.title) + '</span></a>' : '<span></span>') +
       (next ? '<a class="next" href="#' + esc(next.slug) + '"><span class="dir">Next &rarr;</span><span class="name">' + esc(next.title) + '</span></a>' : '<span></span>') +
       '</nav>';
+    if (window.hdClips) window.hdClips(view);
   }
 
   var returnY = null, returnHash = null, restoreNext = false, cameFromHome = false;

@@ -199,10 +199,10 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 .deliverables li { padding: .6em 1em; border: 4px solid var(--ink); border-radius: 999px; font-size: clamp(16px, 1.2vw, 22px); font-weight: 500; }
 .project-gallery { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px) clamp(12px, 2vw, 32px); }
 .project-gallery figure { margin: 0; }
-.project-gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r); aspect-ratio: 4 / 3; }
+.project-gallery img, .project-gallery video { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r); aspect-ratio: 4 / 3; }
 .project-gallery figure:nth-child(4n+1) { grid-column: 1 / span 7; }
 .project-gallery figure:nth-child(4n+2) { grid-column: 8 / span 5; margin-top: clamp(40px, 8vw, 160px); }
-.project-gallery figure:nth-child(4n+2) img { aspect-ratio: 4 / 5; }
+.project-gallery figure:nth-child(4n+2) :is(img, video) { aspect-ratio: 4 / 5; }
 .project-gallery figure:nth-child(4n+3) { grid-column: 1 / span 5; }
 .project-gallery figure:nth-child(4n+4) { grid-column: 6 / span 7; margin-top: clamp(24px, 5vw, 96px); }
 .project-pager { display: flex; justify-content: space-between; gap: 16px; padding: clamp(64px, 8vw, 160px) 0; }
@@ -220,7 +220,7 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   /* stacked rows: the same 40px above and below each fan (the fan box hugs its cards, see Fan layout) */
   .work-list { gap: 0; }
   .project-gallery figure:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
-  .project-gallery figure:nth-child(n) img { aspect-ratio: 4 / 3; }
+  .project-gallery figure:nth-child(n) :is(img, video) { aspect-ratio: 4 / 3; }
 }
 @media (max-width: 560px) {
   .site-header { flex-wrap: wrap; row-gap: 10px; }

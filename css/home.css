@@ -80,9 +80,11 @@ html.mode-work .work { padding: calc(var(--header-room) + clamp(56px, 9.5vw, 190
 .wk-caption { margin: .25em 0 1em; min-height: 1.2em; font-size: clamp(12px, .8vw, 17px); line-height: 1.2; color: var(--muted); }
 .wk-photo { position: relative; display: block; overflow: hidden; aspect-ratio: 1; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
 .wk-photo img { width: 100%; height: 100%; object-fit: cover; }
+.wk-photo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease; }   /* a hover clip, over the photo */
+.wk-photo.is-playing video { opacity: 1; }
 .wk-photo::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .35s ease; }   /* pointing at a photo lightens it */
 @media (hover: hover) {
-  .wk-item a:hover .wk-photo::after { opacity: .2; }
+  .wk-item a:hover .wk-photo:not([data-clip])::after { opacity: .2; }
   .wk-item a:hover .wk-name { color: var(--brand); }
 }
 @media (min-width: 601px) { .work-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: clamp(48px, 4.6vw, 96px); } .wk-photo { aspect-ratio: 457 / 621; } }

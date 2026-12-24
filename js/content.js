@@ -60,7 +60,7 @@
     applySite(r[0]);
     window.PROJECTS = (r[1] && r[1].projects || []).filter(function (p) { return p && p.slug && p.title; }).map(function (p) {
       p.paragraphs = p.paragraphs || []; p.deliverables = p.deliverables || []; p.images = p.images || [];
-      p.hero = p.hero || p.images[0] || '';
+      p.hero = p.hero || p.images.filter(function (s) { return !/\.mp4$/i.test(s || ''); })[0] || '';   // a clip can't be the main image
       return p;
     });
     window.BRIEF = r[2];

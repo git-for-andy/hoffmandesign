@@ -14,6 +14,7 @@
   const TOKEN_KEY = 'hd-editor-token';
   const FILES = { projects: 'content/projects.json', site: 'content/site.json', brief: 'content/brief.json', testimonials: 'content/testimonials.json' };
   const UPLOAD_DIR = 'assets/uploads';
+  const MAX_CLIP = 12e6;                         // biggest clip the editor accepts
   const MAX_EDGE = 2400;                         // new photos are resized to this many pixels on the long edge
 
   const app = document.getElementById('app');
@@ -36,6 +37,8 @@
   /* ---------- helpers ---------- */
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const src = (p) => (p && uploads[p] ? uploads[p].dataUrl : String(p || ''));
+  const isClip = (p) => /\.mp4$/i.test(p || '');   // a short video rather than a photo
+  const thumb = (p) => isClip(p) ? '<video src="' + esc(src(p)) + '#t=0.1" muted playsinline preload="metadata" class="pointer-events-none"></video>' : '<img src="' + esc(src(p)) + '" alt="" draggable="false" loading="lazy">';
   const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), data);
   const set = (path, val) => { const ks = path.split('.'); const last = ks.pop(); const o = ks.reduce((a, k) => a[k], data); o[last] = val; };
   const slugify = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -243,8 +246,9 @@
     if (JSON.stringify(data.site) !== orig.site) out.push('Page text edited');
     data.brief.steps.forEach((s, i) => { if (JSON.stringify(s) !== orig.brief[i]) out.push('Brief question ' + (i + 1) + ' edited'); });
     if (JSON.stringify(data.testimonials) !== orig.testimonials) out.push('Kind words edited');
-    const photos = Object.keys(uploads).filter((p) => !existingUploads.has(p)).length;
-    if (photos) out.push(plural(photos, 'new photo') + ' to upload');
+    const added = Object.keys(uploads).filter((p) => !existingUploads.has(p)), clips = added.filter(isClip).length;
+    if (added.length > clips) out.push(plural(added.length - clips, 'new photo') + ' to upload');
+    if (clips) out.push(plural(clips, 'new clip') + ' to upload');
     return out;
   }
   const projectEdited = (p) => !origProject.has(p) || origProject.get(p) !== JSON.stringify(p);
@@ -286,6 +290,13 @@
     if (!v) return '<button type="button" class="tile w-full max-w-xs ' + (aspect || 'aspect-[4/3]') + ' rounded-2xl border-2 border-dashed border-base-300 flex flex-col items-center justify-center gap-2 text-base-content/60 hover:border-primary hover:text-primary" data-act="img-pick" data-path="' + path + '">' + icon.photo + '<span class="font-semibold text-sm">Choose a photo</span></button>';
     return '<div class="flex flex-col sm:flex-row sm:items-end gap-3"><button type="button" class="tile w-full max-w-xs ' + (aspect || 'aspect-[4/3]') + ' rounded-2xl overflow-hidden bg-base-200" data-act="img-pick" data-path="' + path + '" aria-label="Change photo"><img src="' + esc(src(v)) + '" alt=""></button>' +
       '<div class="flex gap-2"><button type="button" class="btn btn-sm btn-secondary" data-act="img-pick" data-path="' + path + '">Change</button><button type="button" class="btn btn-sm btn-ghost" data-act="img-clear" data-path="' + path + '">Remove</button></div></div>';
+  }
+
+  function clipField(path) {
+    const v = get(path);
+    if (!v) return '<button type="button" class="btn btn-sm btn-secondary self-start" data-act="clip-pick" data-path="' + path + '">Choose a clip</button>';
+    return '<div class="flex flex-col sm:flex-row sm:items-end gap-3"><button type="button" class="tile w-full aspect-[4/5] max-w-[220px] rounded-2xl overflow-hidden bg-base-200" data-act="clip-pick" data-path="' + path + '" aria-label="Change clip">' + thumb(v) + '</button>' +
+      '<div class="flex gap-2"><button type="button" class="btn btn-sm btn-secondary" data-act="clip-pick" data-path="' + path + '">Change</button><button type="button" class="btn btn-sm btn-ghost" data-act="img-clear" data-path="' + path + '">Remove</button></div></div>';
   }
 
   function textList(path, one, multiline) {
@@ -343,10 +354,11 @@
     const p = data.projects.projects[i];
     const base = 'projects.projects.' + i;
     const gallery = (p.images || []).map((img, j) =>
-      '<div class="relative" data-j="' + j + '"><button type="button" class="tile block w-full aspect-square rounded-2xl overflow-hidden bg-base-200" data-act="img-pick" data-path="' + base + '.images.' + j + '" aria-label="Change photo ' + (j + 1) + '"><img src="' + esc(src(img)) + '" alt="" draggable="false" loading="lazy"></button>' +
+      '<div class="relative" data-j="' + j + '"><button type="button" class="tile block w-full aspect-square rounded-2xl overflow-hidden bg-base-200" data-act="img-pick" data-path="' + base + '.images.' + j + '" aria-label="Change ' + (isClip(img) ? 'clip ' : 'photo ') + (j + 1) + '">' + thumb(img) + '</button>' +
+      (isClip(img) ? '<span class="badge badge-primary badge-sm absolute bottom-2 left-2 shadow pointer-events-none">Clip</span>' : '') +
       (img && img === p.hero ? '<span class="badge badge-primary badge-sm absolute bottom-2 left-2 shadow pointer-events-none">Main image</span>' : '') +
-      '<button type="button" class="btn btn-circle btn-xs absolute top-2 right-2 bg-white/95 border-0 shadow hover:bg-white hover:text-error" data-act="list-remove" data-path="' + base + '.images" data-i="' + j + '" aria-label="Remove photo ' + (j + 1) + '">' + icon.x + '</button></div>').join('');
-    const addTile = '<button type="button" class="aspect-square rounded-2xl border-2 border-dashed border-base-300 flex flex-col items-center justify-center gap-1.5 text-base-content/55 hover:border-primary hover:text-primary" data-act="img-add" data-path="' + base + '.images">' + icon.plus + '<span class="text-sm font-semibold">Add photos</span></button>';
+      '<button type="button" class="btn btn-circle btn-xs absolute top-2 right-2 bg-white/95 border-0 shadow hover:bg-white hover:text-error" data-act="list-remove" data-path="' + base + '.images" data-i="' + j + '" aria-label="Remove ' + (isClip(img) ? 'clip ' : 'photo ') + (j + 1) + '">' + icon.x + '</button></div>').join('');
+    const addTile = '<button type="button" class="aspect-square rounded-2xl border-2 border-dashed border-base-300 flex flex-col items-center justify-center gap-1.5 text-base-content/55 hover:border-primary hover:text-primary" data-act="img-add" data-path="' + base + '.images">' + icon.plus + '<span class="text-sm font-semibold">Add photos or clips</span></button>';
     return '<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5 break-words">' + esc(p.title || 'New project') + '</h1><div class="flex flex-col gap-4">' +
       card('Details',
         field('Project name', input(base + '.title', 'e.g. Studio 3 Espresso')) +
@@ -354,11 +366,12 @@
           'Lowercase words joined by hyphens. It becomes the project’s link, so avoid changing it once the project is live.') +
         field('Short summary', area(base + '.summary', 3), 'Shown on the home page.') +
         field('Work page caption', input(base + '.caption', 'e.g. Visual identity / Packaging'), 'The small line under the project’s name on the Work page. Two or three words works best.')) +
-      card('Photos',
+      card('Photos and clips',
         field('Main image', imageField(base + '.hero'), 'Shown at the top of the project page. To swap it, drag a photo up from the gallery and drop it here.') +
-        '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'photo') + '</span></div>' +
+        field('Hover clip', clipField(base + '.clip'), 'Optional. A short silent video that plays when someone points at this project on the Work page. Phones show the main image instead.') +
+        '<div><div class="label pb-1.5 pt-0"><span class="label-text font-semibold text-[15px]">Gallery</span><span class="label-text-alt text-base-content/55">' + plural((p.images || []).length, 'item') + '</span></div>' +
         '<div id="sort-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3">' + gallery + addTile + '</div>' +
-        '<p class="text-[13px] text-base-content/60 mt-2.5">Tap a photo to change it. Drag to reorder, or drag one up onto the main image to use it there. The project page shows the gallery in this order, below the main image.</p></div>') +
+        '<p class="text-[13px] text-base-content/60 mt-2.5">Clips are silent MP4 videos. Aim for 5 to 15 seconds and under 5 MB. Tap a photo or clip to change it. Drag to reorder, or drag a photo up onto the main image to use it there. The project page shows the gallery in this order, below the main image.</p></div>') +
       card('Project page text', textList(base + '.paragraphs', 'paragraph', true), 'Each box is one paragraph.') +
       card('What we created', textList(base + '.deliverables', 'item', false), 'Optional. Shown as a list on the project page.') +
       '<div class="flex justify-center pt-2 pb-4"><button class="btn btn-ghost text-error" data-act="delete-project" data-i="' + i + '">Delete this project</button></div></div>';
@@ -513,6 +526,7 @@
   // the photo keeps its place in the gallery, and so does the old main image (it's added there if it wasn't)
   function makeMain(p, img) {
     if (!img || img === p.hero) return;
+    if (isClip(img)) return toast('The main image needs to be a photo', 'error');
     if (p.hero && p.images.indexOf(p.hero) < 0) p.images.unshift(p.hero);
     p.hero = img; toast('Main image changed');
   }
@@ -520,7 +534,24 @@
   function refreshBar() { const bar = app.querySelector('header'); if (bar) bar.outerHTML = topBar(); }
 
   /* ---------- photos: resized in the browser before upload ---------- */
+  function freePath(file, ext, fallback) {
+    const name = slugify(file.name.replace(/\.[^.]+$/, '')) || fallback;
+    let path = '/' + UPLOAD_DIR + '/' + name + ext; let n = 2;
+    while (uploads[path] || existingUploads.has(path)) path = '/' + UPLOAD_DIR + '/' + name + '-' + (n++) + ext;
+    return path;
+  }
+  const readUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  // clips go up as they are, so they need to be a size and type every browser can play
+  async function prepareClip(file) {
+    if (file.size > MAX_CLIP) throw new Error(file.name + ' is ' + Math.round(file.size / 1e6) + ' MB. Keep clips under ' + MAX_CLIP / 1e6 + ' MB');
+    const text = new TextDecoder('latin1').decode(await file.arrayBuffer());
+    if (!/\.mp4$/i.test(file.name) || text.indexOf('avc1') < 0) throw new Error('Export ' + file.name + ' as an MP4 (H.264) and try again');
+    const path = freePath(file, '.mp4', 'clip');
+    uploads[path] = { dataUrl: URL.createObjectURL(file), base64: (await readUrl(file)).split(',')[1] };
+    return path;
+  }
   async function prepare(file) {
+    if (/^video\//.test(file.type) || /\.(mp4|mov|m4v|webm)$/i.test(file.name)) return prepareClip(file);
     const type = /png|gif|webp/i.test(file.type) ? file.type : 'image/jpeg';
     let blob = file;
     try {
@@ -534,11 +565,9 @@
       }
       bmp.close && bmp.close();
     } catch (e) { blob = file; }
-    const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+    const dataUrl = await readUrl(blob);
     const ext = { 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp' }[blob.type] || '.jpg';
-    const name = slugify(file.name.replace(/\.[^.]+$/, '')) || 'photo';
-    let path = '/' + UPLOAD_DIR + '/' + name + ext; let n = 2;
-    while (uploads[path] || existingUploads.has(path)) path = '/' + UPLOAD_DIR + '/' + name + '-' + (n++) + ext;
+    const path = freePath(file, ext, 'photo');
     uploads[path] = { dataUrl, base64: dataUrl.split(',')[1] };
     return path;
   }
@@ -554,18 +583,18 @@
       const at = oldV ? p.images.indexOf(oldV) : -1;
       if (at >= 0) p.images[at] = newV;
       else if (p.images.indexOf(newV) < 0) p.images.unshift(newV);
-    } else if (oldV && oldV === p.hero) p.hero = newV;
+    } else if (oldV && oldV === p.hero && !isClip(newV)) p.hero = newV;
   }
 
-  function pickFiles(multiple, done) {
+  function pickFiles(multiple, accept, done) {
     const f = document.createElement('input');
-    f.type = 'file'; f.accept = 'image/*'; f.multiple = !!multiple;
+    f.type = 'file'; f.accept = accept; f.multiple = !!multiple;
     f.addEventListener('change', async () => {
       const files = Array.from(f.files || []);
       if (!files.length) return;
-      if (files.length > 1) toast('Preparing ' + plural(files.length, 'photo') + '…');
+      if (files.length > 1) toast('Preparing ' + plural(files.length, 'file') + '…');
       const paths = [];
-      for (const file of files) { try { paths.push(await prepare(file)); } catch (e) { toast('Couldn’t read ' + file.name, 'error'); } }
+      for (const file of files) { try { paths.push(await prepare(file)); } catch (e) { toast(/MP4|MB/.test(e.message) ? e.message : 'Couldn’t read ' + file.name, 'error'); } }
       if (paths.length) done(paths);
     });
     f.click();
@@ -579,7 +608,7 @@
     t.className = 'alert ' + (kind === 'error' ? 'alert-error' : 'bg-neutral text-neutral-content border-0') + ' py-3 px-5 rounded-full shadow-lg text-sm font-semibold w-auto';
     t.textContent = msg;
     document.getElementById('toasts').appendChild(t);
-    setTimeout(() => t.remove(), 2800);
+    setTimeout(() => t.remove(), kind === 'error' ? 6000 : 2800);
   }
   function publishSheet() {
     const list = changes(); const bad = problems();
@@ -678,9 +707,10 @@
     else if (act === 'confirm-delete') { data.projects.projects.splice(i, 1); closeModal(); view.project = null; render(); toast('Project deleted. Update to make it final.'); }
     else if (act === 'list-add') { const arr = get(path) || []; arr.push(''); set(path, arr); render(true); const boxes = app.querySelectorAll('[data-path^="' + path + '."]'); const last = boxes[boxes.length - 1]; if (last) last.focus(); }
     else if (act === 'list-remove') { get(path).splice(i, 1); render(true); }
-    else if (act === 'img-pick') pickFiles(false, (ps) => { const old = get(path); set(path, ps[0]); linkMain(path, old, ps[0]); render(true); });
+    else if (act === 'clip-pick') pickFiles(false, 'video/mp4', (ps) => { if (!isClip(ps[0])) { delete uploads[ps[0]]; return toast('Choose an MP4 clip', 'error'); } set(path, ps[0]); render(true); });
+    else if (act === 'img-pick') pickFiles(false, /\.images\.\d+$/.test(path) ? 'image/*,video/mp4' : 'image/*', (ps) => { if (isClip(ps[0]) && !/\.images\.\d+$/.test(path)) { delete uploads[ps[0]]; return toast('This one needs to be a photo', 'error'); } const old = get(path); set(path, ps[0]); linkMain(path, old, ps[0]); render(true); });
     else if (act === 'img-clear') { set(path, ''); render(true); }
-    else if (act === 'img-add') pickFiles(true, (ps) => { const arr = get(path) || []; arr.push(...ps); set(path, arr); render(true); toast(plural(ps.length, 'photo') + ' added'); });
+    else if (act === 'img-add') pickFiles(true, 'image/*,video/mp4', (ps) => { const arr = get(path) || []; arr.push(...ps); set(path, arr); render(true); toast(plural(ps.length, ps.some(isClip) ? 'file' : 'photo') + ' added'); });
     else if (act === 'publish') publishSheet();
     else if (act === 'close-modal') closeModal();
     else if (act === 'discard') openModal('<h3 class="text-xl font-bold">Discard all changes?</h3><p class="text-[15px] text-base-content/65 mt-2">Everything goes back to how it is on your website now.</p><div class="modal-action"><button class="btn btn-ghost" data-act="close-modal">Cancel</button><button class="btn btn-error" data-act="do-discard">Discard</button></div>');

@@ -14,6 +14,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 // a photo at the width it's shown, from Netlify's image service (webp/avif where the browser takes it)
+const isClip = (src) => /\.mp4$/i.test(src || '');   // a short video rather than a photo
 const sized = (src, w) => '/.netlify/images?url=' + encodeURIComponent(src.startsWith('/') ? src : '/' + src) + '&w=' + w;
 const srcset = (src) => [600, 1000, 1600, 2200].map((w) => sized(src, w) + ' ' + w + 'w').join(', ');
 const fallback = `onerror="if(this.dataset.full){this.removeAttribute('srcset');this.src=this.dataset.full;this.removeAttribute('data-full')}"`;
@@ -54,7 +55,7 @@ projects.forEach((p, i) => {
       : '',
     '    </div>',
     images.length
-      ? `    <div class="p-gallery">${images.map((src, k) => `<figure><img src="${esc(sized(src, 1000))}" srcset="${esc(srcset(src))}" sizes="(min-width: 900px) 60vw, 100vw" data-full="${esc(src)}" alt="${alt(k + 1)}" loading="lazy" decoding="async" ${fallback}></figure>`).join('')}</div>`
+      ? `    <div class="p-gallery">${images.map((src, k) => isClip(src) ? `<figure><video class="clip" src="${esc(src)}" muted loop playsinline preload="none" aria-label="${esc(p.title)} branding by Hoffman Design, video"></video></figure>` : `<figure><img src="${esc(sized(src, 1000))}" srcset="${esc(srcset(src))}" sizes="(min-width: 900px) 60vw, 100vw" data-full="${esc(src)}" alt="${alt(k + 1)}" loading="lazy" decoding="async" ${fallback}></figure>`).join('')}</div>`
       : '',
     '    <aside class="p-cta"><h2>Got a project in mind?</h2><a href="/#contact">Start a project <span aria-hidden="true">&rarr;</span></a></aside>',
     '    <nav class="p-pager" aria-label="Project navigation">' +
@@ -70,7 +71,7 @@ projects.forEach((p, i) => {
     headline: `${p.title}: branding by Hoffman Design`,
     description: describe(p),
     url,
-    image: [p.hero].concat(images).filter(Boolean).map(abs),
+    image: [p.hero].concat(images).filter((s) => s && !isClip(s)).map(abs),
     creator: { '@type': 'Organization', name: 'Hoffman Design', url: SITE + '/' },
     keywords: deliverables.join(', ')
   }).replace(/</g, '\\u003c');
@@ -102,10 +103,10 @@ console.log(`Built ${projects.length} project pages and sitemap.xml`);
 
 // On Netlify only (so the copy in the repository stays as it is): the homepage starts fetching its first photo and the
 // names' font straight away, instead of after the scripts and content have loaded
-const first = projects.find((p) => p.hero || (p.images || [])[0]);
+const first = projects.find((p) => p.hero);
 if (process.env.NETLIFY && first) {
   const file = path.join(ROOT, 'index.html'), mark = /<!-- first-photo:[^>]*-->/;
-  const src = JSON.stringify(first.hero || first.images[0]).replace(/</g, '\\u003c');
+  const src = JSON.stringify(first.hero).replace(/</g, '\\u003c');
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(mark, () => `<script>
     if (document.documentElement.classList.contains('mode-home') && !location.hash) [['image', reelPhoto(${src})], ['font', '/fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2']].forEach(function (f) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; if (f[0] === 'font') { l.type = 'font/woff2'; l.crossOrigin = ''; } else l.fetchPriority = 'high'; l.href = f[1]; document.head.appendChild(l);
