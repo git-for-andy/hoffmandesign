@@ -57,16 +57,9 @@
     return rgba(getComputedStyle(document.body).backgroundColor);
   }
 
-  // over the footer's floating shapes the whole header inverts whatever is behind it, letter by letter (css: over-footer)
-  var header = document.querySelector('.site-header'), foot = document.getElementById('hoffman-footer-canvas');
-  function overFooter() {
-    var clear = /, 0\)$|transparent/.test(getComputedStyle(header).backgroundColor);
-    return document.documentElement.classList.toggle('over-footer', !!foot && clear && foot.getBoundingClientRect().top < header.getBoundingClientRect().bottom);
-  }
-
   function check() {
     queued = false;
-    if (overFooter() || getComputedStyle(nav).display === 'none') return;   // phones use the black header bar instead
+    if (getComputedStyle(nav).display === 'none') return;   // phones use the black header bar instead
     items.forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width) return;

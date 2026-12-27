@@ -699,7 +699,6 @@ html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .
 
 #home { position: relative; isolation: isolate; }
 
-/* Menu over the footer's floating shapes: drawn white and inverted against whatever is behind, so it always reads (js/nav-contrast.js) */
-html.over-footer:not(.menu-open) .site-header { mix-blend-mode: difference; z-index: 2147483005; }
-html.over-footer:not(.menu-open) .site-header :is(.site-nav a, .site-nav .theme-toggle, hoffman-logo) { color: #FFFFFF; --hoffman-logo-color: #FFFFFF; }
-html.over-footer:not(.menu-open) .site-header .menu-line { background: #FFFFFF; }
+/* phones, homepage: the logo and menu button stay in front of the footer's floating shapes, which fade as they pass behind (js/footer-3d.js).
+   No blend modes here: Safari loses the whole header when it blends with a WebGL picture. */
+@media (max-width: 760px) { html.rl-on:not(.menu-open) .site-header { z-index: 2147483005; } }

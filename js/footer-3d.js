@@ -333,11 +333,11 @@ void main(){
   vec3 c = texture(uTex, (pc + 0.5) * cell / uRes).rgb;
   float bl = blueness(c);
   float v = mix(lum(c) * 1.2, c.b * 0.95, bl);
-  float menu = 1.0 - smoothstep(4.0, 40.0, (uRes.y - (pc.y + 0.5) * cell) / uRes.y * uTall - uBar);      // behind the menu the dots fill in solid, so its words stay readable
+  float menu = 1.0 - smoothstep(4.0, 40.0, (uRes.y - (pc.y + 0.5) * cell) / uRes.y * uTall - uBar);      // behind the menu the shapes turn solid and fade back, so its words stay readable
   float on = step(mix(bayer4(pc), 0.22, menu), v); bl = mix(bl, step(0.6, bl), menu);
   vec3 ink = mix(mix(vec3(0.96, 0.97, 1.0), vec3(1.0), menu), vec3(0.384, 0.369, 1.0), bl);
   vec3 inkL = mix(vec3(0.0), vec3(0.384, 0.369, 1.0), bl);
-  o = vec4((uLight > 0.5 ? inkL : ink) * on, on);                    // only the dots are drawn: the page shows through between them
+  o = vec4((uLight > 0.5 ? inkL : ink) * on, on) * (1.0 - 0.8 * menu);                    // only the dots are drawn: the page shows through between them
 }`;
   const PP = prog(POST_VS, POST_FS);
   let msFbo = null, msRb = null, msDepth = null, rsFbo = null, rsTex = null, sceneW = 1, sceneH = 1;
