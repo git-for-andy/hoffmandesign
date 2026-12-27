@@ -123,7 +123,7 @@
   // one line, or two as even as they can be
   function split(title) {
     var w = title.toUpperCase().split(' '), best = [w.join(' ')], off = 1e9;
-    if (title.length > 12) for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < off) { off = m; best = [a, b]; } }
+    if (title.length > 12) for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < off - 1) { off = m; best = [a, b]; } }
     return best;
   }
   var ruler = document.createElement('canvas').getContext('2d');
