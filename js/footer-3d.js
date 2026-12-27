@@ -470,7 +470,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   }
   function place(link, x, y, z, d) {
     const p = project(x, y, z);
-    link.style.left = p.x + "px"; link.style.top = p.y + "px";
+    link.style.left = (p.x + canvas.offsetLeft) + "px"; link.style.top = (p.y + canvas.offsetTop) + "px";
     link.style.width = d * p.k + "px"; link.style.height = d * p.k + "px";
   }
 
@@ -737,7 +737,8 @@ function Phys3(cfg) {
     kinds.forEach((k, i) => {
       const b = phys.add(k, icon * 0.5);
       for (let t = 0; t < 40; t++) {
-        b.x = rnd(b.r, S.w - b.r); b.y = rnd(b.r, S.h - b.r); b.z = rnd(-phys.P.D + b.r, phys.P.D - b.r);
+        if (b.social) { b.x = rnd(S.w * 0.3, S.w * 0.7); b.y = rnd(S.h * 0.3, S.h * 0.7); b.z = rnd(-phys.P.D * 0.3, phys.P.D * 0.3); }   // social icons start near the middle
+        else { b.x = rnd(b.r, S.w - b.r); b.y = rnd(b.r, S.h - b.r); b.z = rnd(-phys.P.D + b.r, phys.P.D - b.r); }
         if (phys.bodies.every((o) => o === b || Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) > o.r + b.r)) break;
       }
       const sp = rnd(15, 45) * CFG.drift, a = rnd(0, 6.28), e = rnd(-1, 1);
@@ -764,6 +765,11 @@ function Phys3(cfg) {
       b.vx += ((m.x - b.x) * 22 - b.vx) * k; b.vy += ((m.y - b.y) * 22 - b.vy) * k; b.vz += ((0 - b.z) * 10 - b.vz) * k;
       b.wx *= 1 - 2 * h; b.wy *= 1 - 2 * h; b.wz *= 1 - 2 * h;
       return;
+    }
+    if (b.social && !(grab === b) && !b.held) {
+      // keep the social icons out of the edges: a soft push back toward the middle band, and toward the front so they stay clear of the fog
+      const ex = (b.x - S.w / 2) / (S.w / 2), ey = (b.y - S.h / 2) / (S.h / 2), fx = Math.max(0, Math.abs(ex) - 0.45), fy = Math.max(0, Math.abs(ey) - 0.4);
+      b.vx -= Math.sign(ex) * fx * 1400 * h; b.vy -= Math.sign(ey) * fy * 1400 * h; b.vz += (D * 0.1 - b.z) * 1.2 * h;
     }
     if (b.social && m.active && !hold) {
       const ax = m.x - b.x, ay = m.y - b.y, ad = Math.hypot(ax, ay), R = 230;
