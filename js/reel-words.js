@@ -89,6 +89,7 @@
     return (cache[key] = best);
   }
   var centre = 40;
+  var space = 6;
   function measure() {
     var r = root.getBoundingClientRect(), p = getComputedStyle(photo), w = parseFloat(p.width), h = parseFloat(p.height), x = (r.width - w) / 2, y = (r.height - h) / 2;     // the photo's exact place (it's centred), whatever the scroll is doing to it
     W = root.clientWidth; H = Math.min(root.clientHeight, window.innerHeight);
@@ -98,7 +99,7 @@
     var small = W <= 760, gap = small ? 15 : 21, g = small ? gap - 7 - 9 * .36 : gap - 9 - 11 * .36,   // g: round the photo, the same space as from the names to the border text (its centre line is 7 or 9 in from the edge, its letters 9 or 11 in size)
       logo = document.querySelector('.site-header hoffman-logo'), b = logo && logo.getBoundingClientRect();
     if (window.scrollY < 4 || !far) centre = b && b.height ? (b.left + b.top + b.height) / 2 : 40;
-    var q = gap, r2 = Math.min(w / 2, parseFloat(p.borderTopLeftRadius) || 0) + g;
+    space = g; var q = gap, r2 = Math.min(w / 2, parseFloat(p.borderTopLeftRadius) || 0) + g;
     near = track(x - g, y - g, x + w + g, y + h + g, r2);
     far = track(q, q, W - q, H - q, Math.max(8, centre - q));
     room = [H - q - (y + h + g), W - q - (x + w + g), y - g - q, x - g - q];
@@ -179,6 +180,6 @@
     if (window.ResizeObserver) { var o = new ResizeObserver(measure); o.observe(root); o.observe(photo); }
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(measure, 1200); });   // once the logo and menu have settled
-  window.reelWords = { draw: show };
+  window.reelWords = { draw: show, gap: function () { return space; } };      // gap: the space round the photo (px)
   if (window.whenContent) window.whenContent(start); else start();
 })();

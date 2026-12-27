@@ -286,11 +286,12 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
 
 @keyframes rl-words { 6% { opacity: 1; } 36%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }   /* gone before the next section arrives */
 /* the project's title in the middle of its photo; white on dark photos, black on light ones (js/reel-home.js moves it) */
-@font-face { font-family: 'Hoffman Sans Ultra Squeezed'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldUltraSqueezed.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
-.rl-title { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; text-align: center; font: 700 12cqw/.92 'Hoffman Sans Ultra Squeezed', var(--font); white-space: nowrap; color: #fff; }
+@font-face { font-family: 'Hoffman Sans Width'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldWidth.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+.rl-title { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; text-align: center; font: 700 12cqw/.92 'Hoffman Sans Width', var(--font); white-space: nowrap; color: #fff; }
 .rl-title.k { color: #0A0A0A; }
 .rl-title::before { content: ''; grid-area: 1 / 1; margin: -.4em -.5em; background: radial-gradient(closest-side, var(--patch) 45%, transparent); opacity: var(--show, 1); }
 .rl-title > span { grid-area: 1 / 1; position: relative; }
+.rl-ruler { position: absolute; left: 0; top: 0; visibility: hidden; font: 700 200px/1 'Hoffman Sans Width', var(--font); white-space: nowrap; }
 .rl-name { display: block; transform-origin: 50% 50%; transition: transform .25s cubic-bezier(.2, .8, .2, 1), color .2s ease; }
 /* pointing at the title turns it purple and leans it, like the menu */
 @media (hover: hover) and (pointer: fine) {

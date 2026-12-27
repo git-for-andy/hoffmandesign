@@ -108,7 +108,7 @@ if (process.env.NETLIFY && first) {
   const file = path.join(ROOT, 'index.html'), mark = /<!-- first-photo:[^>]*-->/;
   const src = JSON.stringify(first.hero).replace(/</g, '\\u003c');
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(mark, () => `<script>
-    if (document.documentElement.classList.contains('mode-home') && !location.hash) [['image', reelPhoto(${src})], ['font', '/fonts/hoffman-sans/HoffmanSans-BoldUltraSqueezed.woff2'], ['fetch', '/fonts/hoffman-sans/letter-curves.json']].forEach(function (f) {
+    if (document.documentElement.classList.contains('mode-home') && !location.hash) [['image', reelPhoto(${src})], ['font', '/fonts/hoffman-sans/HoffmanSans-BoldWidth.woff2'], ['fetch', '/fonts/hoffman-sans/letter-curves.json']].forEach(function (f) {
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; if (f[0] === 'image') l.fetchPriority = 'high'; else { l.crossOrigin = ''; if (f[0] === 'font') l.type = 'font/woff2'; } l.href = f[1]; document.head.appendChild(l);
     });
   </script>`));

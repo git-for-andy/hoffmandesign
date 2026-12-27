@@ -55,7 +55,7 @@
   // the title: black or white, whichever is easier to read over the part of the photo it covers. Where the photo is busy there, a soft
   // patch in the photo's own colour goes behind the words (`patch`: its colour and strength; big words need less)
   function titleLook(im, title) {
-    var f = titleFit(title), tall = Math.max(.1, Math.min(.9, f.size * f.cap / 125)), d = spots(im, 0, .5 - tall / 2, 1, tall), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
+    var f = titleFit(title), tall = Math.max(.1, Math.min(.9, f.size * CAP / 125)), d = spots(im, 0, .5 - tall / 2, 1, tall), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
     for (var i = 0; i < d.length; i += 4) { var g = grey(d, i); sum += g; [10, 255].forEach(function (ink, k) { if (Math.abs(g - ink) >= 110) { ok[k][0]++; for (var c = 0; c < 3; c++) ok[k][c + 1] += d[i + c]; } }); }
     var n = d.length / 4 || 1, black = Math.abs(ok[0][0] - ok[1][0]) > n * .05 ? ok[0][0] > ok[1][0] : sum / n > 140, o = ok[black ? 0 : 1], lost = 1 - o[0] / n, to = black ? 255 : 0;
     var rgb = [1, 2, 3].map(function (c) { return Math.round((o[0] ? o[c] / o[0] : to) * .8 + to * .2); });
@@ -112,17 +112,28 @@
     titleAt(marks[1]._t, (t - .44) / .56, 1);
   }
   /* ---------- the title in the middle of the photo: it rises gently into place as it fades in, and keeps rising as it leaves. Always
-     one line, exactly as wide as the photo, in Bold Ultra Squeezed */
-  var FONT = "'Hoffman Sans Ultra Squeezed'", ruler = document.createElement('canvas').getContext('2d');
-  function titleFit(title) {       // the size that makes the letters exactly as wide as the photo (cqw), and what puts them in its middle (em)
-    ruler.font = '700 200px ' + FONT;
-    var m = ruler.measureText(title.toUpperCase()), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, cap = ruler.measureText('H').actualBoundingBoxAscent;
-    return { size: 20000 / (l + r), cap: cap / 200, x: (m.width - r + l) / 400, y: (cap - m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 400 };
+     one line and one height: the letters themselves get wider or narrower to fill the photo's width (Hoffman Sans Bold with a width axis) */
+  var FONT = "'Hoffman Sans Width'", ruler = document.createElement('canvas').getContext('2d');
+  var HIGH = 30, CAP = .715, SIDES = {}, widths = {};      // HIGH: the titles' size (cqw)
+  // the space at each side of a letter in thousandths of the size, at its narrowest and widest (from scripts/build-title-font.py)
+  (function (t) { for (var k in t) Array.from(k).forEach(function (c) { SIDES[c] = t[k]; }); })({ "AÄÂÀÁÅ": [7, 7, -5, -5], "B": [17, 12, 60, 28], "CÇ": [14, 12, 30, 21], "D": [17, 15, 60, 32], "EÉÈÊË": [17, 12, 60, 34], "F": [17, 7, 60, 21], "G": [14, 17, 30, 42], "HIM": [17, 17, 60, 61], "J": [7, 15, 16, 54], "K": [17, 2, 60, -18], "L": [17, 2, 60, 16], "NÑ": [17, 17, 60, 60], "O0ÖÔÓÒ": [14, 14, 30, 30], "P": [17, 7, 60, 16], "Q": [14, 3, 30, 30], "R": [17, 12, 60, 26], "S": [12, 12, 20, 27], "T": [2, 2, 15, 16], "UÜÛÙÚ": [15, 15, 54, 54], "V": [7, 7, 3, 3], "W": [4, 4, 8, 8], "X": [6, 6, -9, -8], "Y": [2, 2, 1, -1], "Z": [14, 14, 26, 26], "1": [10, 17, 14, 60], "2": [10, 10, 26, 42], "3": [13, 13, 24, 36], "4": [3, 3, 31, 27], "5": [13, 11, 28, 34], "6": [15, 15, 38, 34], "7": [0, 3, 12, 21], "8": [13, 13, 32, 32], "9": [15, 15, 34, 38], "&": [13, 3, 24, -13], "-": [10, 10, 41, 41], "'.,!:’‘": [10, 10, 38, 38], "?": [10, 15, 10, 19], "/": [10, 10, 11, 11], "(": [10, 15, 29, 14], ")": [15, 10, 14, 28], "+–": [10, 10, 41, 39], "Ø": [7, 7, 28, 29] });
+  function wide(title) {       // how wide a title is at its narrowest and widest, letter edge to letter edge, and the space before and after it (em)
+    if (widths[title]) return widths[title];
+    var e = el('span', 'rl-ruler', root), cs = Array.from(title), a = SIDES[cs[0]] || [0, 0, 0, 0], z = SIDES[cs[cs.length - 1]] || a; e.textContent = title;
+    var w = [0, 100].map(function (v, i) { e.style.fontVariationSettings = "'wdth' " + v; var l = a[i * 2] / 1000, r = z[i * 2 + 1] / 1000; return { ink: e.getBoundingClientRect().width / 200 - l - r, l: l, r: r }; });
+    e.remove(); if (document.fonts && document.fonts.check('700 20px ' + FONT)) widths[title] = w; return w;
+  }
+  function titleFit(title) {       // its size (cqw), its width setting, and what puts it in the middle of the photo (em)
+    title = title.toUpperCase(); ruler.font = '700 200px ' + FONT;
+    var w = wide(title), gap = window.reelWords && window.reelWords.gap ? window.reelWords.gap() : 6, room = 100 - 200 * gap / (photo.clientWidth || 300);      // the same gap at the sides as round the photo
+    var v = (room / HIGH - w[0].ink) / (w[1].ink - w[0].ink), k = Math.max(0, Math.min(1, v)), at = function (n) { return w[0][n] + (w[1][n] - w[0][n]) * k; };
+    var m = ruler.measureText('H');       // too long even at its narrowest: smaller; too short even at its widest: a little bigger
+    return { size: Math.min(HIGH * 1.3, room / at('ink')), width: k * 100, room: room, x: (at('r') - at('l')) / 2, y: (CAP - m.fontBoundingBoxAscent / 200 + m.fontBoundingBoxDescent / 200) / 2 };
   }
   function setTitle(t, title) {
-    var f = titleFit(title), box = t.firstChild, tall = f.size * f.cap; box.firstChild.textContent = title.toUpperCase(); t._was = null;
-    t.style.fontSize = f.size.toFixed(3) + 'cqw'; box.style.left = f.x.toFixed(4) + 'em'; box.style.top = f.y.toFixed(4) + 'em';
-    t.style.setProperty('--lean', (100 / (100 + tall * .1944)).toFixed(4));       // leaning makes it wider: this keeps it inside the photo
+    var f = titleFit(title), box = t.firstChild, tall = f.size * CAP; box.firstChild.textContent = title.toUpperCase(); t._was = null;
+    t.style.fontSize = f.size.toFixed(3) + 'cqw'; box.style.fontVariationSettings = "'wdth' " + f.width.toFixed(2); box.style.left = f.x.toFixed(4) + 'em'; box.style.top = f.y.toFixed(4) + 'em';
+    t.style.setProperty('--lean', (f.room / (f.room + tall * .1944)).toFixed(4));       // leaning makes it wider: this keeps it inside the photo
   }
   function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
     q = Math.max(0, Math.min(1, q)); var key = way + q.toFixed(4), e = t.firstChild.style; if (t._was === key) return;
@@ -249,6 +260,7 @@
     if (Math.abs(off) > .3) body.style.marginTop = ((parseFloat(getComputedStyle(body).marginTop) || 0) + off).toFixed(1) + 'px';
   }
   window.addEventListener('resize', placeSection);
+  window.addEventListener('resize', function () { pics.forEach(function (q) { q.v = (q.v || 0) + 1; }); dirty = true; wake(); });      // the titles fit the photo's new width
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { placeSection(); setTimeout(placeSection, 400); });
   // tall screens (upright tablets, very large monitors): the page can end before the section gets up under the header,
   // which leaves the reel showing above it. Add just enough space under the section for it to get there
