@@ -245,7 +245,7 @@ void main(){
   const FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vW;
-uniform vec3 uCol; uniform vec3 uCam; uniform float uFog; uniform float uGloss; uniform float uHeat;
+uniform vec3 uCol; uniform vec3 uCam; uniform float uFog; uniform float uGloss; uniform float uHeat; uniform float uSocial;
 out vec4 o;
 void main(){
   vec3 n = normalize(vN);
@@ -268,7 +268,7 @@ void main(){
   vec3 col = diff + env * F * uGloss + vec3(spec);
   ${DARK ? 'col += vec3(0.25, 0.22, 1.0) * pow(fr, 2.2) * 0.55;' : ''}
   col = mix(col, vec3(${DARK ? '0.0' : '1.0'}), uFog);
-  o = uHeat < 0.0 ? vec4(col, 1.0) : vec4(mix(0.30, 1.0, smoothstep(0.25, 0.82, dot(n, v))) * mix(1.0, 0.72, uFog), uHeat, 0.0, 1.0);      // heat: faces hot, edges and far-off shapes cooler
+  o = uHeat < 0.0 ? vec4(col, 1.0) : vec4(mix(0.30, 1.0, smoothstep(0.25, 0.82, dot(n, v))) * mix(1.0, 0.72, uFog), uHeat, uSocial, 1.0);      // heat: faces hot, edges and far-off shapes cooler
 }`;
   const SVS = `#version 300 es
 uniform vec3 uP; uniform vec2 uSz; uniform vec3 uC; uniform vec2 uS; uniform vec2 uAB;
@@ -422,13 +422,13 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   // One colour only: black and white, or purple.
   let LOOK = "heat", TONE = 0;                                      // draft: LOOK heat / dither, TONE 0 black and white / 1 purple
   const HEAT_SRC = POST_HEAD + `uniform vec2 uStep;
-void main(){ vec2 r = vec2(0.0); float n = 0.0;
-  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); vec4 c = texture(uTex, vUV + uStep * float(i)); r += vec2(c.a * c.r, c.g) * k; n += k; }
-  o = vec4(r / n, 0.0, 1.0); }`;
+void main(){ vec3 r = vec3(0.0); float n = 0.0;
+  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); vec4 c = texture(uTex, vUV + uStep * float(i)); r += vec3(c.a * c.r, c.g, c.b) * k; n += k; }
+  o = vec4(r / n, 1.0); }`;
   const HEAT_BLUR = POST_HEAD + `uniform vec2 uStep;
-void main(){ vec2 r = vec2(0.0); float n = 0.0;
-  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); r += texture(uTex, vUV + uStep * float(i)).rg * k; n += k; }
-  o = vec4(r / n, 0.0, 1.0); }`;
+void main(){ vec3 r = vec3(0.0); float n = 0.0;
+  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); r += texture(uTex, vUV + uStep * float(i)).rgb * k; n += k; }
+  o = vec4(r / n, 1.0); }`;
   const HEAT_COOL = POST_HEAD + `uniform sampler2D uOld; uniform vec2 uStep; uniform float uKeep;
 void main(){ vec2 h = texture(uTex, vUV).rg, w = texture(uOld, vUV).rg * 0.4;
   w += (texture(uOld, vUV + vec2(uStep.x, 0.0)).rg + texture(uOld, vUV - vec2(uStep.x, 0.0)).rg + texture(uOld, vUV + vec2(0.0, uStep.y)).rg + texture(uOld, vUV - vec2(0.0, uStep.y)).rg) * 0.15;
@@ -441,6 +441,7 @@ void main(){
   vec2 a = texture(uTex, vUV).rg, m = texture(uMid, vUV).rg, w = texture(uWide, vUV).rg, z = texture(uOld, vUV).rg;      // sharp, soft, softest, and the fading trail
   float s = 0.5 + 0.34 * sin(q.x * 1.25 - uT * 1.05 + 1.4 * sin(q.y * 0.9 + uT * 0.5)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.8);   // waves of heat rolling through: crisp in some places, melting in others
   s = clamp(s, 0.0, 1.0);
+  s *= 1.0 - 0.85 * smoothstep(0.03, 0.22, texture(uMid, vUV).b);                        // Instagram and Facebook stay crisp, so they can always be told apart
   float f = mix(a.r, m.r, smoothstep(0.0, 0.55, s)); f = mix(f, m.r * 0.45 + w.r * 0.62, smoothstep(0.55, 1.0, s));
   f = max(f, z.r * z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
   if (uLight > 0.5) {                                                                    // light: black core
@@ -535,7 +536,7 @@ void main(){
     gl.uniform3f(u.uSqA, sa[0], sa[1], sa[2]); gl.uniform1f(u.uSqS, o.ss || 1);
     gl.uniform3f(u.uCol, col[0], col[1], col[2]);
     gl.uniform3f(u.uCam, S.w / 2, S.h / 2, S.F);
-    gl.uniform1f(u.uFog, o.fog || 0); gl.uniform1f(u.uHeat, LOOK === "heat" ? o.hot || 0 : -1); gl.uniform1f(u.uGloss, o.gloss == null ? 1 : o.gloss);
+    gl.uniform1f(u.uFog, o.fog || 0); gl.uniform1f(u.uHeat, LOOK === "heat" ? o.hot || 0 : -1); gl.uniform1f(u.uSocial, o.kind === "ig" || o.kind === "fb" ? 1 : 0); gl.uniform1f(u.uGloss, o.gloss == null ? 1 : o.gloss);
     gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }
   function project(x, y, z) {
@@ -851,7 +852,10 @@ function Phys3(cfg) {
     if (b.social && !(grab === b) && !b.held) {
       // keep the social icons out of the edges: a soft push back toward the middle band, and toward the front so they stay clear of the fog
       const ex = (b.x - S.w / 2) / (S.w / 2), ey = (b.y - S.h / 2) / (S.h / 2), fx = Math.max(0, Math.abs(ex) - 0.45), fy = Math.max(0, Math.abs(ey) - 0.4);
-      b.vx -= Math.sign(ex) * fx * 1400 * h; b.vy -= Math.sign(ey) * fy * 1400 * h; b.vz += (D * 0.1 - b.z) * 1.2 * h;
+      // and turn them back to face the viewer, the right way up, with a little sway
+      const g = b.q[0] < 0 ? -1 : 1, sway = b.kind === "ig" ? 0 : 2;
+      b.wx += ((Math.sin(S.t * 0.7 + sway) * 0.22 - 2 * g * b.q[1]) * 7 - b.wx * 3) * h; b.wy += ((Math.sin(S.t * 0.55 + sway * 2) * 0.35 - 2 * g * b.q[2]) * 7 - b.wy * 3) * h; b.wz += ((Math.sin(S.t * 0.4 + sway) * 0.18 - 2 * g * b.q[3]) * 7 - b.wz * 3) * h;
+      b.vx -= Math.sign(ex) * fx * 1400 * h; b.vy -= Math.sign(ey) * fy * 1400 * h; b.vz += (D * 0.6 - b.z) * 2 * h;
     }
     if (b.social && m.active && !hold) {
       const ax = m.x - b.x, ay = m.y - b.y, ad = Math.hypot(ax, ay), R = 230;
