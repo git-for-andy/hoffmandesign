@@ -268,7 +268,7 @@ void main(){
   vec3 col = diff + env * F * uGloss + vec3(spec);
   ${DARK ? 'col += vec3(0.25, 0.22, 1.0) * pow(fr, 2.2) * 0.55;' : ''}
   col = mix(col, vec3(${DARK ? '0.0' : '1.0'}), uFog);
-  o = uHeat < 0.0 ? vec4(col, 1.0) : vec4(dot(col, vec3(0.299, 0.587, 0.114)), uHeat, 0.0, 1.0);
+  o = uHeat < 0.0 ? vec4(col, 1.0) : vec4(mix(0.30, 1.0, smoothstep(0.25, 0.82, dot(n, v))) * mix(1.0, 0.72, uFog), uHeat, 0.0, 1.0);      // heat: faces hot, edges and far-off shapes cooler
 }`;
   const SVS = `#version 300 es
 uniform vec3 uP; uniform vec2 uSz; uniform vec3 uC; uniform vec2 uS; uniform vec2 uAB;
@@ -417,12 +417,12 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
 
   /* =================== heat map =================== */
   // Every shape gives off heat: near and well-lit is hotter. That heat is softened, and also fed into a second, slowly cooling picture that trails
-  // behind anything that moves. Dark mode: glowing bodies, with slices cooling off to the right. Light mode: soft paint, a black core melting to white.
+  // behind anything that moves. Dark mode: white-hot cores with bands of heat round every edge, crisp in some places and melting in others. Light mode: the reverse.
   // One colour only: black and white, or purple.
   let LOOK = "heat", TONE = 0;                                      // draft: LOOK heat / dither, TONE 0 black and white / 1 purple
   const HEAT_SRC = POST_HEAD + `uniform vec2 uStep;
 void main(){ vec2 r = vec2(0.0); float n = 0.0;
-  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); vec4 c = texture(uTex, vUV + uStep * float(i)); r += vec2(c.a * mix(0.3, 1.0, smoothstep(0.05, 0.95, c.r)), c.g) * k; n += k; }
+  for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); vec4 c = texture(uTex, vUV + uStep * float(i)); r += vec2(c.a * c.r, c.g) * k; n += k; }
   o = vec4(r / n, 0.0, 1.0); }`;
   const HEAT_BLUR = POST_HEAD + `uniform vec2 uStep;
 void main(){ vec2 r = vec2(0.0); float n = 0.0;
@@ -432,27 +432,24 @@ void main(){ vec2 r = vec2(0.0); float n = 0.0;
 void main(){ vec2 h = texture(uTex, vUV).rg, w = texture(uOld, vUV).rg * 0.4;
   w += (texture(uOld, vUV + vec2(uStep.x, 0.0)).rg + texture(uOld, vUV - vec2(uStep.x, 0.0)).rg + texture(uOld, vUV + vec2(0.0, uStep.y)).rg + texture(uOld, vUV - vec2(0.0, uStep.y)).rg) * 0.15;
   o = vec4(max(h, w * uKeep - 0.002), 0.0, 1.0); }`;
-  const HEAT_OUT = POST_HEAD + `uniform sampler2D uOld, uMid, uWide; uniform float uRib; uniform float uTone;
-vec3 ramp(float f, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){            // the heat scale, from cold to the core
-  return f < 0.2 ? mix(a, b, smoothstep(0.0, 0.2, f)) : f < 0.42 ? mix(b, c, smoothstep(0.2, 0.42, f)) : f < 0.66 ? mix(c, d, smoothstep(0.42, 0.66, f)) : mix(d, e, smoothstep(0.66, 1.0, f)); }
+  const HEAT_OUT = POST_HEAD + `uniform sampler2D uOld, uMid, uWide; uniform float uTone; uniform float uSize;
+vec3 ramp(float f, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){            // the heat scale: cold, thin halo, warm band, hot band, core
+  return f < 0.16 ? mix(a, b, smoothstep(0.02, 0.16, f)) : f < 0.36 ? mix(b, c, smoothstep(0.16, 0.36, f)) : f < 0.56 ? mix(c, d, smoothstep(0.36, 0.56, f)) : mix(d, e, smoothstep(0.56, 0.86, f)); }
 void main(){
-  float x = gl_FragCoord.x / uDpr, t = fract(x / uRib), px = uDpr / uRes.x, f, hot; vec3 mono, purple;
-  if (uLight > 0.5) {                                                                    // light: soft paint. Black core, melting out to white
-    vec2 a = texture(uTex, vUV).rg, m = texture(uMid, vUV).rg, w = texture(uWide, vUV).rg, z = texture(uOld, vUV).rg;
-    f = a.r * 0.26 + m.r * 0.46 + w.r * 0.95 + z.r * 0.22; hot = max(a.g, max(m.g, w.g));
-    mono = ramp(f, vec3(1.0), vec3(0.84), vec3(0.50), vec3(0.17), vec3(0.0));
-    purple = ramp(f, vec3(1.0), vec3(0.84, 0.835, 1.0), vec3(0.45, 0.435, 1.0), vec3(0.20, 0.17, 0.88), vec3(0.01, 0.0, 0.06));
-  } else {                                                                               // dark: glowing bodies with a bright edge, and slices cooling to the right
-    float ux = vUV.x + (t - 0.5) * uRib * 0.42 * px;                                     // each slice shows a slightly squeezed strip, so edges step
-    vec2 a = texture(uTex, vec2(ux, vUV.y)).rg, m = texture(uMid, vec2(ux, vUV.y)).rg;
-    float echo = 0.0, k = 1.0; hot = max(a.g, m.g);
-    for (int i = 1; i <= 6; i++) { k *= 0.76; vec2 e = texture(uOld, vec2(vUV.x + ((t - 0.5) * 0.9 - float(i) * 0.92) * uRib * px, vUV.y)).rg; echo = max(echo, e.r * k); hot = max(hot, e.g * k); }
-    echo *= mix(1.0, 0.0, smoothstep(0.0, 1.0, t)) * smoothstep(0.0, 0.05, t);           // sharp on the left, gone on the right
-    f = max(a.r * 0.62 + m.r * 0.50, min(echo * 0.62, 0.36));
-    mono = ramp(f, vec3(0.0), vec3(0.24), vec3(0.98), vec3(0.72), vec3(0.42));
-    purple = ramp(f, vec3(0.0), vec3(0.13, 0.11, 0.55), vec3(0.80, 0.79, 1.0), vec3(0.47, 0.455, 1.0), vec3(0.27, 0.25, 0.86));
+  float x = gl_FragCoord.x / uDpr; vec2 q = gl_FragCoord.xy / uDpr / uSize;                // place, measured in shapes
+  vec2 a = texture(uTex, vUV).rg, m = texture(uMid, vUV).rg, w = texture(uWide, vUV).rg, z = texture(uOld, vUV).rg;      // sharp, soft, softest, and the fading trail
+  float s = 0.5 + 0.3 * sin(q.x * 1.25 + uT * 0.42 + 1.4 * sin(q.y * 0.9 - uT * 0.23)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.31);   // slow waves: crisp in some places, melting in others
+  s = clamp(s, 0.0, 1.0);
+  float f = mix(a.r, m.r, smoothstep(0.0, 0.55, s)); f = mix(f, m.r * 0.45 + w.r * 0.62, smoothstep(0.55, 1.0, s));
+  f = max(f, z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
+  if (uLight > 0.5) {                                                                    // light: black core
+    mono = ramp(f, vec3(1.0), vec3(0.86), vec3(0.58), vec3(0.24), vec3(0.0));
+    purple = ramp(f, vec3(1.0), vec3(0.85, 0.845, 1.0), vec3(0.47, 0.455, 1.0), vec3(0.20, 0.17, 0.86), vec3(0.02, 0.01, 0.10));
+  } else {                                                                               // dark: white-hot core
+    mono = ramp(f, vec3(0.0), vec3(0.13), vec3(0.40), vec3(0.74), vec3(1.0));
+    purple = ramp(f, vec3(0.0), vec3(0.12, 0.10, 0.44), vec3(0.36, 0.34, 1.0), vec3(0.70, 0.69, 1.0), vec3(1.0));
   }
-  float edge = smoothstep(0.0, 14.0, gl_FragCoord.y / uDpr) * smoothstep(0.0, 10.0, x) * smoothstep(0.0, 10.0, uRes.x / uDpr - x);   // glows melt away before the edge of the drawing area
+  float edge = smoothstep(0.0, 14.0, gl_FragCoord.y / uDpr) * smoothstep(0.0, 30.0, x) * smoothstep(0.0, 30.0, uRes.x / uDpr - x);   // glows melt away before the edge of the drawing area
   vec3 c = mix(mono, purple, max(uTone, clamp(hot * 1.6, 0.0, 1.0))) + (hash(gl_FragCoord.xy) - 0.5) * 0.025 * smoothstep(0.0, 0.05, f);
   o = vec4(mix(vec3(uLight), c, edge), 1.0);
 }`;
@@ -481,12 +478,10 @@ void main(){
     pass(PH.blur, a[1], a[0].t, null, (u) => gl.uniform2f(u.uStep, 0, 0.7 * k / a[0].h));
     pass(PH.blur, c[0], a[1].t, null, (u) => gl.uniform2f(u.uStep, 3.4 * k / a[0].w, 0));
     pass(PH.blur, c[1], c[0].t, null, (u) => gl.uniform2f(u.uStep, 0, 3.4 * k / a[0].h));
-    if (light) {
-      pass(PH.blur, g[0], c[1].t, null, (u) => gl.uniform2f(u.uStep, 13 * k / a[0].w, 0));
-      pass(PH.blur, g[1], g[0].t, null, (u) => gl.uniform2f(u.uStep, 0, 13 * k / a[0].h));
-    }
+    pass(PH.blur, g[0], c[1].t, null, (u) => gl.uniform2f(u.uStep, 13 * k / a[0].w, 0));
+    pass(PH.blur, g[1], g[0].t, null, (u) => gl.uniform2f(u.uStep, 0, 13 * k / a[0].h));
     pass(PH.cool, w[1], c[1].t, w[0].t, (u) => { gl.uniform2f(u.uStep, 1.5 / w[0].w, 1.5 / w[0].h); gl.uniform1f(u.uKeep, Math.exp(-dt * 1.1)); }); w.reverse();
-    pass(PH.out, null, a[1].t, w[0].t, (u) => { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c[1].t); gl.uniform1i(u.uMid, 2); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, g[1].t); gl.uniform1i(u.uWide, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uDpr, S.dpr); gl.uniform1f(u.uRib, 18 * k); gl.uniform1f(u.uTone, TONE); gl.uniform1f(u.uLight, light ? 1 : 0); });
+    pass(PH.out, null, a[1].t, w[0].t, (u) => { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c[1].t); gl.uniform1i(u.uMid, 2); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, g[1].t); gl.uniform1i(u.uWide, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uDpr, S.dpr); gl.uniform1f(u.uTone, TONE); gl.uniform1f(u.uSize, S.icon * 1.25); gl.uniform1f(u.uT, S.t); gl.uniform1f(u.uLight, light ? 1 : 0); });
   }
 
   /* =================== camera + drawing =================== */
