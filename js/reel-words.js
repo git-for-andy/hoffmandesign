@@ -88,14 +88,13 @@
     cache = {}; clearings(); dirty = true; show();
   }
 
-  // clear spaces behind the logo (it's see-through) and the phone menu button, so they stay easy to read
+  // a clear space behind the logo (it's see-through), so it stays easy to read
   var holes = [];
   function clearings() {
     holes = []; if (!pen.roundRect || window.scrollY > 4) return;
     var top = cv.getBoundingClientRect(), add = function (x, y, w, h) { if (w > 0) holes.push([x - top.left, y - top.top, w, h, h / 2]); };
-    var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect(), b = document.querySelector('.site-header .menu-btn');
+    var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect();
     if (r && r.width) { add(r.left + 2, r.top + 2, r.height - 4, r.height - 4); if (r.width > r.height * 2) add(r.left + r.height + 2, r.top + 2, r.width - r.height - 4, r.height - 4); }
-    if (b && (b = b.getBoundingClientRect()).width) add(b.left - 2, b.top, b.width + 4, b.height);
   }
 
   /* one name round all four sides, between two depths: 0 is the photo's edge, 1 the edge of the screen. The letters' feet are always
