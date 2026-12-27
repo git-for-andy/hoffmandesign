@@ -208,7 +208,7 @@ html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) t
 .rl-on.mode-home .hero { position: absolute; padding: 0; }
 .rl { position: relative; height: 100vh; height: 100svh; display: grid; place-items: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .rl-words { position: absolute; left: 0; top: 0; pointer-events: none; }
-.rl-photo { position: relative; display: block; overflow: hidden; width: min(46vw, 44svh * .8); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
+.rl-photo { position: relative; display: block; overflow: hidden; width: min(55.2vw, 52.8svh * .8); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
 .rl-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
 .rl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 50% 0; will-change: transform; visibility: hidden; -webkit-user-drag: none; }
 .rl-marks { position: absolute; inset: 0; pointer-events: none; }
@@ -226,7 +226,7 @@ html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) t
 @media (prefers-reduced-motion: reduce) { .rl-view svg { transition: none; } }
 .rl-play { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .rl-play:focus-visible { opacity: 1; pointer-events: auto; }
-@media (max-width: 760px), (orientation: portrait) { .rl-photo { width: min(50vw, 42svh * .8); } }
+@media (max-width: 760px), (orientation: portrait) { .rl-photo { width: min(60vw, 50.4svh * .8); } }
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
 html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
 html.rl-on { --hd-pill-gap: 0px; }
