@@ -4,6 +4,7 @@
     --hf-bg: #FFFFFF;
     --hf-floater-h: 380px;   /* height of the floater zone */
     --hf-overlap: 5px;       /* how far floaters drift into the lower footer: a light touch on the NAVIGATION / FOLLOW labels, never covering them */
+    --hf-spill: 64px;        /* room above and below for shapes and their glow to float past the zone */
     --hf-pad-x: var(--hd-logo-x, var(--gl, 65px));   /* line up with the logo's left edge */
     --hf-link-size: 18px;
     --hf-ack-size: 18px;
@@ -15,17 +16,17 @@
     color: var(--hf-ink);
     font-family: 'Hoffman Sans', sans-serif;
     font-weight: 400;
-    overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
   }
   #hoffman-footer-canvas {
     position: absolute;
-    top: 0;
+    top: calc(-1 * var(--hf-spill));
     left: 0;
     display: block;
     width: 100%;
-    height: var(--hf-floater-h);
+    height: calc(var(--hf-floater-h) + 2 * var(--hf-spill));
+    pointer-events: none;    /* the footer itself listens, so the spill never blocks what is above it */
     z-index: 1;
   }
   /* The moving border text runs round the screen edge (about 4 to 14px in). Keep the 3D footer just inside it so the text is never covered. */

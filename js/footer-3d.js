@@ -326,6 +326,7 @@ void main(){ vec2 c = vec2((gl_VertexID & 1) == 0 ? 0.0 : 1.0, (gl_VertexID & 2)
 precision highp float;
 in vec2 vUV; uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform float uT; uniform float uLight;
 out vec4 o;
+vec4 clear(vec3 c){ c = clamp(c, 0.0, 1.0); float a = uLight > 0.5 ? 1.0 - min(c.r, min(c.g, c.b)) : max(c.r, max(c.g, c.b)); return vec4(c - uLight * (1.0 - a), a); }      // takes the page colour out, so the page shows through
 float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 float blueness(vec3 c){ return clamp((c.b - max(c.r, c.g)) * 3.0, 0.0, 1.0); }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -342,7 +343,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   float on = step(bayer4(pc), v);
   vec3 ink = mix(vec3(0.96, 0.97, 1.0), vec3(0.384, 0.369, 1.0), bl);
   vec3 inkL = mix(vec3(0.0), vec3(0.384, 0.369, 1.0), bl);
-  o = vec4(uLight > 0.5 ? mix(vec3(1.0), inkL, on) : ink * on, 1.0);
+  o = clear(uLight > 0.5 ? mix(vec3(1.0), inkL, on) : ink * on);
 }`,
     halftone: `void main(){
   float cs = 6.5 * uDpr, ang = 0.7854;
@@ -441,7 +442,7 @@ void main(){
   float s = 0.5 + 0.34 * sin(q.x * 1.25 - uT * 1.05 + 1.4 * sin(q.y * 0.9 + uT * 0.5)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.8);   // waves of heat rolling through: crisp in some places, melting in others
   s = clamp(s, 0.0, 1.0);
   float f = mix(a.r, m.r, smoothstep(0.0, 0.55, s)); f = mix(f, m.r * 0.45 + w.r * 0.62, smoothstep(0.55, 1.0, s));
-  f = max(f, z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
+  f = max(f, z.r * z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
   if (uLight > 0.5) {                                                                    // light: black core
     mono = ramp(f, vec3(1.0), vec3(0.86), vec3(0.58), vec3(0.24), vec3(0.0));
     purple = ramp(f, vec3(1.0), vec3(0.85, 0.845, 1.0), vec3(0.47, 0.455, 1.0), vec3(0.20, 0.17, 0.86), vec3(0.02, 0.01, 0.10));
@@ -449,9 +450,9 @@ void main(){
     mono = ramp(f, vec3(0.0), vec3(0.13), vec3(0.40), vec3(0.74), vec3(1.0));
     purple = ramp(f, vec3(0.0), vec3(0.12, 0.10, 0.44), vec3(0.36, 0.34, 1.0), vec3(0.70, 0.69, 1.0), vec3(1.0));
   }
-  float edge = smoothstep(0.0, 14.0, gl_FragCoord.y / uDpr) * smoothstep(0.0, 30.0, x) * smoothstep(0.0, 30.0, uRes.x / uDpr - x);   // glows melt away before the edge of the drawing area
+  float edge = smoothstep(0.0, 14.0, gl_FragCoord.y / uDpr) * smoothstep(0.0, 14.0, (uRes.y - gl_FragCoord.y) / uDpr) * smoothstep(0.0, 10.0, x) * smoothstep(0.0, 10.0, uRes.x / uDpr - x);   // glows melt away before the edge of the drawing area
   vec3 c = mix(mono, purple, max(uTone, clamp(hot * 1.6, 0.0, 1.0))) + (hash(gl_FragCoord.xy) - 0.5) * 0.025 * smoothstep(0.0, 0.05, f);
-  o = vec4(mix(vec3(uLight), c, edge), 1.0);
+  o = clear(mix(vec3(uLight), c, edge));
 }`;
   const PH = { src: prog(POST_VS, HEAT_SRC), blur: prog(POST_VS, HEAT_BLUR), cool: prog(POST_VS, HEAT_COOL), out: prog(POST_VS, HEAT_OUT) };
   let heat = null, heatT = 0;
@@ -463,7 +464,7 @@ void main(){
   }
   function heatTargets() {
     if (heat) [].concat(heat.sharp, heat.warm, heat.mid, heat.wide).forEach((x) => { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); });
-    const w = Math.max(1, Math.round(S.w)), h = Math.max(1, Math.round(S.h)), w2 = Math.ceil(w / 2), h2 = Math.ceil(h / 2);
+    const w = Math.max(1, Math.round(S.w)), h = Math.max(1, Math.round(S.tall)), w2 = Math.ceil(w / 2), h2 = Math.ceil(h / 2);
     heat = { sharp: [target(w, h), target(w, h)], warm: [target(w2, h2), target(w2, h2)], mid: [target(w2, h2), target(w2, h2)], wide: [target(w2, h2), target(w2, h2)] };
   }
   function pass(P, to, tex, old, set) {
@@ -488,11 +489,11 @@ void main(){
   let uA = 0, uB = 0;
   function sharpness() {                                            // the heat look is soft, so it needs fewer dots than the dither
     S.dpr = Math.min(window.devicePixelRatio || 1, LOOK === "heat" ? 1.5 : 2, S.fine || 2);
-    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.h * S.dpr); makeTargets();
+    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.tall * S.dpr); makeTargets();
   }
   function resize() {
     S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 60 : 88;
-    S.w = canvas.clientWidth; S.h = canvas.clientHeight;
+    S.w = canvas.clientWidth; S.tall = canvas.clientHeight; S.pad = Math.max(0, -canvas.offsetTop); S.h = S.tall - 2 * S.pad;      // pad: how far shapes may be seen past the top and bottom (--hf-spill)
     S.F = (S.h / 2) / Math.tan(S.fov / 2);
     const near = S.F * 0.25, far = S.F * 5;
     uA = -(far + near) / (far - near); uB = -2 * far * near / (far - near);
@@ -501,7 +502,7 @@ void main(){
   }
   function camUniforms(P) {
     gl.uniform3f(P.u.uC, S.w / 2, S.h / 2, S.F);
-    gl.uniform2f(P.u.uS, S.F / (S.w / 2), S.F / (S.h / 2));
+    gl.uniform2f(P.u.uS, S.F / (S.w / 2), S.F / (S.tall / 2));
     gl.uniform2f(P.u.uAB, uA, uB);
   }
   function begin() {
@@ -543,7 +544,7 @@ void main(){
   }
   function place(link, x, y, z, d) {
     const p = project(x, y, z);
-    link.style.left = (p.x + canvas.offsetLeft) + "px"; link.style.top = (p.y + canvas.offsetTop) + "px";
+    link.style.left = (p.x + canvas.offsetLeft) + "px"; link.style.top = (p.y + canvas.offsetTop + S.pad) + "px";
     link.style.width = d * p.k + "px"; link.style.height = d * p.k + "px";
   }
 
@@ -563,7 +564,7 @@ void main(){
 
   /* =================== input + loop =================== */
   let app = null, visible = false, running = false, last = 0, entered = false, pmx = 0, pmy = 0, grabbed = false;
-  function loc(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function loc(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top - S.pad }; }
   container.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const p = loc(e); S.mouse.x = p.x; S.mouse.y = p.y; S.mouse.active = true; });
   container.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !S.mouse.down) S.mouse.active = false; });
   container.addEventListener("pointerdown", (e) => {
@@ -727,10 +728,12 @@ function Phys3(cfg) {
       }
       for (let i = 0; i < n; i++) {
         const b = bodies[i]; if (b.held) continue; const r = b.r;
-        if (P.floor && b.y + r > S.h) { b.y = S.h - r; b.touch = true; wall(b, 0, -1, 0); }
-        if (P.ceil && b.y - r < 0) { b.y = r; wall(b, 0, 1, 0); }
+        // the walls follow the view: near shapes look bigger and further out, so they turn back sooner. A little spill at the top and bottom, none at the sides.
+        const k = Math.max(1, S.F / (S.F - b.z)), hw = (S.w / 2 - 20) / k, hh = S.h / 2, x0 = S.w / 2 - hw, x1 = S.w / 2 + hw, y0 = hh - (hh + 26) / k, y1 = hh + (hh + 12) / k;
+        if (P.floor && b.y + r > y1) { b.y = y1 - r; b.touch = true; wall(b, 0, -1, 0); }
+        if (P.ceil && b.y - r < y0) { b.y = y0 + r; wall(b, 0, 1, 0); }
         if (P.walls) {
-          if (b.x - r < 0) { b.x = r; b.touch = true; wall(b, 1, 0, 0); } else if (b.x + r > S.w) { b.x = S.w - r; b.touch = true; wall(b, -1, 0, 0); }
+          if (b.x - r < x0) { b.x = x0 + r; b.touch = true; wall(b, 1, 0, 0); } else if (b.x + r > x1) { b.x = x1 - r; b.touch = true; wall(b, -1, 0, 0); }
         }
         if (b.z > P.D) { b.z = P.D; b.touch = true; wall(b, 0, 0, -1); } else if (b.z < -P.D) { b.z = -P.D; b.touch = true; wall(b, 0, 0, 1); }
       }
