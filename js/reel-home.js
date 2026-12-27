@@ -1,4 +1,4 @@
-/* The homepage: a photo that stretches from one project to the next, its title bouncing in over it.
+/* The homepage: a photo that stretches from one project to the next, its title rising into place over it.
    One number runs everything, `pos`: the place in the list of projects. At a whole number that project's main image is showing;
    between two whole numbers the photo is exactly that far through the stretch, so swiping, the arrow keys and the timer all look
    the same, forwards or back. js/reel-words.js draws the big names round the photo from the same number, and handles swipes.
@@ -55,11 +55,11 @@
   // the title: black or white, whichever is easier to read over the part of the photo it covers. Where the photo is busy there, a soft
   // patch in the photo's own colour goes behind the words (`patch`: its colour and strength)
   function titleLook(im, title) {
-    ruler.font = "700 100px '" + FACES[face][0] + "'"; var tall = Math.min(FACES[face][1], 8400 / ruler.measureText(title.toUpperCase()).width) * .0062, d = spots(im, .08, .5 - Math.max(.1, tall) / 2, .84, Math.max(.1, tall)), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
+    var tall = titleSize(title) * .0062, d = spots(im, .08, .5 - Math.max(.1, tall) / 2, .84, Math.max(.1, tall)), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
     for (var i = 0; i < d.length; i += 4) { var g = grey(d, i); sum += g; [10, 255].forEach(function (ink, k) { if (Math.abs(g - ink) >= 110) { ok[k][0]++; for (var c = 0; c < 3; c++) ok[k][c + 1] += d[i + c]; } }); }
     var n = d.length / 4 || 1, black = Math.abs(ok[0][0] - ok[1][0]) > n * .05 ? ok[0][0] > ok[1][0] : sum / n > 140, o = ok[black ? 0 : 1], lost = 1 - o[0] / n, to = black ? 255 : 0;
     var rgb = [1, 2, 3].map(function (c) { return Math.round((o[0] ? o[c] / o[0] : to) * .8 + to * .2); });
-    return { black: black, patch: 'rgba(' + rgb + ',' + (Math.min(.9, .5 + lost) * FACES[face][3]).toFixed(2) + ')' };
+    return { black: black, patch: 'rgba(' + rgb + ',' + (Math.min(.9, .5 + lost) * .6).toFixed(2) + ')' };
   }
   // the brightness of 256 spots across that area, darkest first
   function greys(im, x0, y0, w0, h0) {
@@ -110,49 +110,21 @@
     mark(marks[1], b, 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)');
     titleAt(marks[1]._t, (t - .44) / .56, 1);
   }
-  /* ---------- the title in the middle of the photo: its letters drop in from above and jump up from below, one after another, and
-     settle into line with a small bounce. Always one line, in Bold Squeezed */
-  var ruler = document.createElement('canvas').getContext('2d');
-  // draft: the title's font, how tall it may get (cqw), extra space between words (em) and how strong the patch behind it is
-  var FACES = { squeezed: ['Hoffman Sans Squeezed', 17, 0, 1], ultra: ['Hoffman Sans Ultra Squeezed', 30, .09, .6], tall: ['Hoffman Sans Ultra Squeezed', 62, .09, .3] }, face = 'squeezed';
-  function setTitle(t, title) {       // each letter is its own piece, spaced with the font's own kerning
-    var box = t.firstChild, cs = Array.from(title.toUpperCase()), so = ''; box.textContent = '';
-    ruler.font = "700 100px '" + FACES[face][0] + "'"; t.style.fontFamily = "'" + FACES[face][0] + "', sans-serif"; var wide = function (s) { return ruler.measureText(s).width; };
-    t.style.fontSize = Math.min(FACES[face][1], 8400 / (wide(cs.join('')) + (cs.join('').split(' ').length - 1) * FACES[face][2] * 100)).toFixed(3) + 'cqw';      // as wide as the photo allows (8% clear at each side), but never too tall
-    t._was = null; t._c = cs.map(function (c, i) {
-      var e = el('span', 'rl-tc', box), kern = so ? wide(so + c) - wide(so) - wide(c) : 0; so += c;
-      e.textContent = c === ' ' ? '\u00a0' : c; if (Math.abs(kern) > .2) e.style.marginLeft = (kern / 100).toFixed(3) + 'em';
-      if (c === ' ') e.style.marginRight = FACES[face][2] + 'em'; e._at = cs.length > 1 ? i / (cs.length - 1) : .5; return e;
-    });
+  /* ---------- the title in the middle of the photo: it rises gently into place as it fades in, and keeps rising as it leaves. Always
+     one line, in Bold Ultra Squeezed */
+  var FONT = "'Hoffman Sans Ultra Squeezed'", ruler = document.createElement('canvas').getContext('2d');
+  function titleSize(title) {       // in hundredths of the photo's width: as wide as the photo allows (8% clear at each side), but never too tall
+    ruler.font = '700 100px ' + FONT;
+    return Math.min(30, 8400 / ruler.measureText(title.toUpperCase()).width);
+  }
+  function setTitle(t, title) {
+    t.firstChild.textContent = title.toUpperCase(); t.style.fontSize = titleSize(title).toFixed(3) + 'cqw'; t._was = null;
   }
   function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
-    q = Math.max(0, Math.min(1, q)); var key = way + q.toFixed(4); if (!t._c || t._was === key) return;
+    q = Math.max(0, Math.min(1, q)); var key = way + q.toFixed(4), e = t.firstChild.style; if (t._was === key) return;
     t._was = key; t.style.setProperty('--show', Math.min(1, q * 1.6).toFixed(3));
-    WAYS[style](t, q, way);
+    e.opacity = q < 1 ? Math.min(1, q * 1.25).toFixed(3) : ''; e.transform = q < 1 ? 'translateY(' + (Math.pow(1 - q, 3) * .4 * way).toFixed(3) + 'em)' : '';
   }
-  // draft: ways for the title to come and go. soft: quick then gentle; stagger: how far letter e has got, when they follow one another
-  var style = 'bounce', soft = function (x) { return 1 - Math.pow(1 - x, 3); };
-  function stagger(e, q, way, by) { return Math.max(0, Math.min(1, q * (1 + by) - by * (way > 0 ? e._at : 1 - e._at))); }
-  function put(e, x, move, blur) { e.style.opacity = x < 1 ? Math.min(1, x * 1.25).toFixed(3) : ''; e.style.transform = x < 1 ? move : ''; e.style.filter = x < 1 && blur ? 'blur(' + blur + ')' : ''; }
-  var WAYS = {
-    bounce: function (t, q, way) { t._c.forEach(function (e, i) {
-      var x = stagger(e, q, way, .6), y = way > 0 ? 2.9 * Math.pow(x - 1, 3) + 1.9 * Math.pow(x - 1, 2) : -Math.pow(1 - x, 3);
-      e.style.transform = x < 1 ? 'translateY(' + (y * (i % 2 ? -82 : 82)).toFixed(2) + 'cqw)' : '';
-    }); },
-    // the same up and down letters, but only a small hop
-    hop: function (t, q, way) { t._c.forEach(function (e, i) {
-      var x = stagger(e, q, way, .6), y = way > 0 ? 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2) : -Math.pow(1 - x, 2);
-      put(e, x, 'translateY(' + (y * (i % 2 ? -.42 : .42)).toFixed(3) + 'em)');
-    }); },
-    // the whole title rises a little into place, and keeps rising as it leaves
-    lift: function (t, q, way) { put(t.firstChild, q, 'translateY(' + ((1 - soft(q)) * .4 * way).toFixed(3) + 'em)'); },
-    // the letters fade in one after another, standing still
-    wave: function (t, q, way) { t._c.forEach(function (e) { put(e, stagger(e, q, way, 1.4), ''); }); },
-    // it comes into focus
-    focus: function (t, q) { put(t.firstChild, q, '', ((1 - soft(q)) * .16).toFixed(3) + 'em'); },
-    // the letters start a touch apart and draw together
-    settle: function (t, q) { var k = 1 - soft(q); t._c.forEach(function (e) { put(e, q, 'translateX(' + ((e._at - .5) * k * 1.1).toFixed(3) + 'em)'); }); }
-  };
   function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
     m.style.clipPath = clip;
     if (m._q === q && m._v === q.v) return;
@@ -204,13 +176,13 @@
     projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
     if (!projects.length) return;
     pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title }; });
-    if (document.fonts) document.fonts.load("700 20px 'Hoffman Sans Squeezed'").then(function () { pics.forEach(function (q) { q.v = (q.v || 0) + 1; }); dirty = true; wake(); }, function () {});     // kerning needs the font
+    if (document.fonts) document.fonts.load('700 20px ' + FONT).then(function () { pics.forEach(function (q) { if (q.ready) q.look = titleLook(q.img, q.title); q.v = (q.v || 0) + 1; }); dirty = true; wake(); }, function () {});     // kerning needs the font
     setPlay(playing); settle(); draw(); wake(); placeSection();
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; wake(); }).observe(root);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('scroll', look, { passive: true });
   }
-  window.reelHome = { face: function (n) { face = n; pics.forEach(function (q) { if (q.ready) { q.look = titleLook(q.img, q.title); } q.v = (q.v || 0) + 1; }); draw(); }, look: function (n) { style = n; marks.forEach(function (m) { var t = m._t; t._was = null; [t.firstChild].concat(t._c || []).forEach(function (e) { e.style.opacity = e.style.transform = e.style.filter = ''; }); }); draw(); }, greyAt: greyAt, turn: turn, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
+  window.reelHome = { greyAt: greyAt, turn: turn, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
   if (window.whenContent) window.whenContent(start); else start();
 
   /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot */
