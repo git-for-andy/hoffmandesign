@@ -438,7 +438,7 @@ vec3 ramp(float f, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){            // the he
 void main(){
   float x = gl_FragCoord.x / uDpr; vec2 q = gl_FragCoord.xy / uDpr / uSize;                // place, measured in shapes
   vec2 a = texture(uTex, vUV).rg, m = texture(uMid, vUV).rg, w = texture(uWide, vUV).rg, z = texture(uOld, vUV).rg;      // sharp, soft, softest, and the fading trail
-  float s = 0.5 + 0.3 * sin(q.x * 1.25 + uT * 0.42 + 1.4 * sin(q.y * 0.9 - uT * 0.23)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.31);   // slow waves: crisp in some places, melting in others
+  float s = 0.5 + 0.34 * sin(q.x * 1.25 - uT * 1.05 + 1.4 * sin(q.y * 0.9 + uT * 0.5)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.8);   // waves of heat rolling through: crisp in some places, melting in others
   s = clamp(s, 0.0, 1.0);
   float f = mix(a.r, m.r, smoothstep(0.0, 0.55, s)); f = mix(f, m.r * 0.45 + w.r * 0.62, smoothstep(0.55, 1.0, s));
   f = max(f, z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
@@ -486,15 +486,17 @@ void main(){
 
   /* =================== camera + drawing =================== */
   let uA = 0, uB = 0;
+  function sharpness() {                                            // the heat look is soft, so it needs fewer dots than the dither
+    S.dpr = Math.min(window.devicePixelRatio || 1, LOOK === "heat" ? 1.5 : 2, S.fine || 2);
+    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.h * S.dpr); makeTargets();
+  }
   function resize() {
     S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 60 : 88;
-    S.dpr = Math.min(window.devicePixelRatio || 1, 2);
     S.w = canvas.clientWidth; S.h = canvas.clientHeight;
-    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.h * S.dpr);
     S.F = (S.h / 2) / Math.tan(S.fov / 2);
     const near = S.F * 0.25, far = S.F * 5;
     uA = -(far + near) / (far - near); uB = -2 * far * near / (far - near);
-    makeTargets(); heatTargets();
+    sharpness(); heatTargets();
     if (app && app.resize) app.resize();
   }
   function camUniforms(P) {
@@ -584,9 +586,15 @@ void main(){
   const touchEnd = () => { const was = S.mouse.down; S.mouse.active = false; S.mouse.down = false; grabbed = false; if (was && app && app.up) app.up(); };
   container.addEventListener("touchend", touchEnd); container.addEventListener("touchcancel", touchEnd);
 
+  let slow = 0, seen = 0;
+  function keepUp(gone) {                                           // if the pictures come too slowly for a second or so, draw them a little less finely
+    if (gone > 0.5) return; slow += gone; if (++seen < 30) return;
+    if (slow / seen > 0.026 && S.dpr > 0.8) { S.fine = Math.max(0.75, S.dpr * 0.75); sharpness(); }
+    slow = seen = 0;
+  }
   function frame(ts) {
     if (!visible) { running = false; return; }
-    const dt = Math.min((ts - last) / 1000, 1 / 30); last = ts; S.t += dt;
+    const gone = (ts - last) / 1000, dt = Math.max(0.001, Math.min(gone, 0.2)); last = ts; S.t += dt; keepUp(gone);      // slow screens draw fewer pictures but everything still moves at its real speed
     const m = S.mouse;
     if (m.active && dt > 0) { const k = Math.min(1, dt * 12); m.vx += ((m.x - pmx) / dt - m.vx) * k; m.vy += ((m.y - pmy) / dt - m.vy) * k; } else { m.vx *= 0.9; m.vy *= 0.9; }
     pmx = m.x; pmy = m.y;
@@ -600,7 +608,7 @@ void main(){
     
   }
 
-  return { look: (n, t) => { if (n) { LOOK = n; TONE = t || 0; } return LOOK; }, gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink, INK, BLUE };
+  return { look: (n, t) => { if (n) { LOOK = n; TONE = t || 0; S.fine = 0; sharpness(); } return LOOK; }, gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink, INK, BLUE };
 })();
 
 /* Shared 3D rigid-body-ish physics for the toy-box and zero-g scenes.
@@ -908,7 +916,7 @@ function Phys3(cfg) {
         if (h.on) { b.held = true; b.wx *= 0.85; b.wy *= 0.85; b.wz *= 0.85; b.vx = b.vy = b.vz = 0; b.z += (phys.P.D * 0.5 - b.z) * Math.min(1, dt * 7); }
         else if (b.held) { b.held = false; b.vx += rnd(-30, 30); b.vy += rnd(-30, 30); b.wx = rnd(-1.2, 1.2); b.wy = rnd(-1.2, 1.2); }
       });
-      if (started) phys.update(dt, false, extra);
+      if (started) for (let n = Math.ceil(dt * 30), i = 0; i < n; i++) phys.update(dt / n, false, extra);
       const D = phys.P.D, unit = S.icon, order = phys.bodies.slice().sort((a, b) => a.z - b.z);
       // a faint glow where the black hole sits
       if (hold && S.mouse.active) { const g = Math.min(1, (S.t - holdAt) / 0.4); shadow(S.mouse.x, S.mouse.y, -4, 90 * g + 20, 90 * g + 20, 0.5 * g); }
