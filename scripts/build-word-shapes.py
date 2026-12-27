@@ -18,14 +18,14 @@ for p in sys.argv[1:5]:
                 elif op == 'lineTo': pts.append(a[0])
                 elif op == 'curveTo':
                     q = pts[-1]
-                    for i in range(1, 8):
-                        t = i / 7; u = 1 - t; pts.append(tuple(u**3*q[k] + 3*u*u*t*a[0][k] + 3*u*t*t*a[1][k] + t**3*a[2][k] for k in (0, 1)))
+                    for i in range(1, 15):
+                        t = i / 14; u = 1 - t; pts.append(tuple(u**3*q[k] + 3*u*u*t*a[0][k] + 3*u*t*t*a[1][k] + t**3*a[2][k] for k in (0, 1)))
                 elif op == 'qCurveTo':
                     on = list(a)
                     for j in range(len(on) - 1):
                         c = on[j]; e = on[j+1] if j == len(on) - 2 else ((on[j][0]+on[j+1][0])/2, (on[j][1]+on[j+1][1])/2); q = pts[-1]
-                        for i in range(1, 6):
-                            t = i / 5; u = 1 - t; pts.append(tuple(u*u*q[k] + 2*u*t*c[k] + t*t*e[k] for k in (0, 1)))
+                        for i in range(1, 11):
+                            t = i / 10; u = 1 - t; pts.append(tuple(u*u*q[k] + 2*u*t*c[k] + t*t*e[k] for k in (0, 1)))
                 else: shapes.append(pts); pts = []
             cs.append(shapes)
         assert [len(s) for s in cs[0]] == [len(s) for s in cs[1]], ch

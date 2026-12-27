@@ -1,29 +1,50 @@
-/* DRAFT: the project's name, screen size, on the four walls of a tunnel whose far end is the photo. The photo stays still in the
-   middle; the names stretch out from its edges as it changes. <section data-words="1|2|3"> picks the version:
-   1 Tunnel   the project on show is biggest, with the next ones nested inside it; everything moves out one place
-   2 Stretch  one name fills the screen; the next grows out of the photo and squashes it against the edge (as the photos do)
-   3 Echo     the name repeats in rings that ripple; the next name comes out of the photo ring by ring */
+/* The project's name, as big as the screen, round all four sides of the photo. The photo stays still in the middle; as it changes,
+   the next name grows out from its edges, going from thin to bold, and squashes the old one against the edge of the screen, the
+   same way one photo stretches over the other. The outside follows the border text: same corners, an even gap all the way round. */
 (function () {
   'use strict';
   var root = document.getElementById('reel-home');
   if (!root || !root.dataset.words) return;
   var photo = root.querySelector('.rl-photo'), cv = document.createElement('canvas'), pen = cv.getContext('2d');
   cv.className = 'rl-words'; cv.setAttribute('aria-hidden', 'true'); root.insertBefore(cv, root.firstChild);
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fonts = null, projects = [], CAP = 715, W = 0, H = 0, P = null, S = null, edge = 0, R0 = 0, dpr = 1, colour = '#625EFF', cache = {}, dirty = true;
+  var fonts = null, projects = [], CAP = 715, W = 0, H = 0, near = null, far = null, room = null, soft = 5, dpr = 1, colour = '#625EFF', cache = {}, dirty = true;
+  var TRACK = 24, bx = new Float32Array(4000), by = new Float32Array(4000);
   var mod = function (v, n) { return ((v % n) + n) % n; }, clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
 
-  function prepare(d) {      // long sides are cut into pieces, so slanted strokes bend properly into the corners
+  // a rounded rectangle as four sides, each a list of points from the middle of one corner to the middle of the next, going round
+  // anticlockwise from the bottom left
+  var N = 320;
+  function track(l, t, r, b, rad) {
+    var c = [[l + rad, b - rad], [r - rad, b - rad], [r - rad, t + rad], [l + rad, t + rad]], out = [];
+    for (var w = 0; w < 4; w++) {
+      var A = c[w], B = c[(w + 1) % 4], mid = Math.PI / 2 * (1 - w), arc = rad * Math.PI / 4, flat = Math.hypot(B[0] - A[0], B[1] - A[1]), side = new Float32Array(2 * N + 4);
+      for (var i = 0; i <= N; i++) {
+        var s = (2 * arc + flat) * i / N, a = mid, o = A;
+        if (s < arc) a = mid + Math.PI / 4 - s / rad; else if (s > arc + flat) { a = mid - (s - arc - flat) / rad; o = B; }
+        else o = [A[0] + (B[0] - A[0]) * (s - arc) / flat, A[1] + (B[1] - A[1]) * (s - arc) / flat];
+        side[2 * i] = o[0] + rad * Math.cos(a); side[2 * i + 1] = o[1] + rad * Math.sin(a);
+      }
+      side[2 * N + 2] = side[2 * N]; side[2 * N + 3] = side[2 * N + 1]; side.len = 2 * arc + flat; out.push(side);
+    }
+    return out;
+  }
+  function prepare(d) {      // long sides are cut into pieces, so letters bend smoothly into the corners
     fonts = d.map(function (F) {
       var o = {};
       Object.keys(F).forEach(function (c) {
         o[c] = { a: F[c][0], b: F[c][1], shapes: F[c][2].map(function (q) {
           var r = [], n = q.length;
           for (var i = 0; i < n; i += 4) {
-            var k = (i + 4) % n, dx = Math.abs(q[k] - q[i]), dy = Math.abs(q[k + 1] - q[i + 1]), m = dx > 12 && dy > 12 ? Math.ceil(Math.max(dx, dy) / 110) : 1;
+            var k = (i + 4) % n, dx = Math.abs(q[k] - q[i]), dy = Math.abs(q[k + 1] - q[i + 1]), m = Math.max(1, Math.ceil(dx / 45), dx > 12 ? Math.ceil(dy / 70) : 1);
             for (var j = 0; j < m; j++) for (var v = 0; v < 4; v++) r.push(q[i + v] + (q[k + v] - q[i + v]) * j / m);
           }
-          return new Float32Array(r);
+          // which points are real corners (they get a small radius) and which are just along a curve (drawn as one smooth line)
+          var P = new Float32Array(r), m2 = P.length, turn = new Uint8Array(m2 / 4);
+          for (i = 0; i < m2; i += 4) {
+            var b0 = (i - 4 + m2) % m2, b1 = (i + 4) % m2, d = Math.atan2(P[b1 + 3] - P[i + 3], P[b1 + 2] - P[i + 2]) - Math.atan2(P[i + 3] - P[b0 + 3], P[i + 2] - P[b0 + 2]);
+            turn[i / 4] = Math.abs(mod(d + Math.PI, 2 * Math.PI) - Math.PI) > .5 ? 1 : 0;
+          }
+          P.turn = turn; return P;
         }) };
       });
       return o;
@@ -33,26 +54,37 @@
     var F = fonts[f], a = 0, b = 0, l = [];
     Array.from(title.toUpperCase().normalize('NFC')).forEach(function (c) {
       if (!F[c]) c = F[c.normalize('NFD')[0]] ? c.normalize('NFD')[0] : ' ';
-      l.push({ g: F[c], a: a, b: b }); a += F[c].a; b += F[c].b;
+      l.push({ g: F[c], a: a, b: b }); a += F[c].a + TRACK; b += F[c].b + TRACK;
     });
-    return { l: l, a: a, b: b };
+    // no space at either end, so the names meet neatly at the corners
+    var ends = function (o, k) { var v = o.g.shapes.map(function (q) { var m = k < 0 ? 1e9 : -1e9; for (var i = 0; i < q.length; i += 4) m = k < 0 ? Math.min(m, q[i], q[i + 2]) : Math.max(m, q[i + 2]); return m; }); return k < 0 ? Math.min.apply(null, v) : Math.max.apply(null, v); };
+    var first = l[0], last = l[l.length - 1], s0 = ends(first, -1) || 0, s1 = last.g.b + TRACK - ends(last, 1);
+    l.forEach(function (o) { o.a -= s0; o.b -= s0; });
+    return { l: l, a: a - s0 - s1, b: b - s0 - s1 };
   }
   // which width of Hoffman Sans suits this name on this wall: the one that needs the least stretching sideways
   function pick(i, wall, shape) {
     var key = i + '|' + wall + '|' + shape.toFixed(1); if (cache[key]) return cache[key];
     var best = 0, off = 1e9;
-    for (var f = 0; f < fonts.length; f++) { var s = spell(projects[i].title, f), d = Math.abs(Math.log(s.b / CAP / shape)); if (d < off) { off = d; best = s; } }
+    for (var f = 0; f < fonts.length; f++) { var s = spell(projects[i].title, f), d = Math.abs(Math.log(s.b / CAP / shape / 1.15));   // leaning towards the wider, rounder ones
+      if (d < off) { off = d; best = s; } }
     return (cache[key] = best);
   }
+  var centre = 40;
   function measure() {
     var r = root.getBoundingClientRect(), p = photo, x = 0, y = 0;
     for (var e = p; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
     W = root.clientWidth; H = Math.min(root.clientHeight, window.innerHeight);
     if (!W || !p.offsetWidth) return;
     dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    edge = W <= 760 ? 21 : 25; R0 = W <= 760 ? 44 : 64;
-    var g = Math.max(5, W * .006);
-    P = [x - g, y - g, x + p.offsetWidth + g, y + p.offsetHeight + g]; S = [edge, edge, W - edge, H - edge];
+    // the same corners as the border text (js/border-text.js): their centre is the centre of the logo's circle
+    var small = W <= 760, gap = small ? 15 : 21, g = Math.max(6, W * .007), logo = document.querySelector('.site-header hoffman-logo'), b = logo && logo.getBoundingClientRect();
+    if (window.scrollY < 4 || !far) centre = b && b.height ? (b.left + b.top + b.height) / 2 : 40;
+    soft = small ? 4 : Math.max(6, W * .0055);
+    var q = gap, r2 = Math.min(p.offsetWidth / 2, parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0) + g;
+    near = track(x - g, y - g, x + p.offsetWidth + g, y + p.offsetHeight + g, r2);
+    far = track(q, q, W - q, H - q, Math.max(8, centre - q));
+    room = [H - q - (y + p.offsetHeight + g), W - q - (x + p.offsetWidth + g), y - g - q, x - g - q];
     cache = {}; clearings(); dirty = true; wake();
   }
 
@@ -64,67 +96,62 @@
     var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect();
     if (r && r.width) { add({ left: r.left, top: r.top, width: r.height, height: r.height }, -2, -2); if (r.width > r.height * 2) add({ left: r.left + r.height, top: r.top, width: r.width - r.height, height: r.height }, -2, -2); }
     document.querySelectorAll('.site-header .site-nav a, .site-header button').forEach(function (e) {
-      var g = document.createRange(); g.selectNodeContents(e); var b = e.tagName === 'A' ? g.getBoundingClientRect() : e.getBoundingClientRect(); add(b, 10, e.tagName === 'A' ? -b.height * .06 : 6);
+      var g = document.createRange(); g.selectNodeContents(e); var b = e.tagName === 'A' ? g.getBoundingClientRect() : e.getBoundingClientRect(); add(b, b.width < 70 && e.tagName !== 'A' && innerWidth <= 760 ? 2 : 10, e.tagName === 'A' ? -b.height * .06 : innerWidth <= 760 ? 0 : 6);
     });
   }
 
-  /* one name round all four walls, between two depths: 0 is the photo's edge, 1 the edge of the screen. The letters' feet are always
-     towards you, and each wall reads on into the next, going round anticlockwise from the bottom */
+  /* one name round all four sides, between two depths: 0 is the photo's edge, 1 the edge of the screen. The letters' feet are always
+     towards the outside, and each side reads on into the next */
   var GROW = 1.7;
   function ring(i, d0, d1, wght) {
-    if (d1 - d0 < .004 || d0 > 1.02 || !projects.length) return;
+    if (d1 - d0 < .004 || !projects.length) return;
     i = mod(i, projects.length);
-    var w = clamp((wght - 200) / 600), gap = Math.min(.012, (d1 - d0) * .1), mid = (d0 + d1) / 2;
-    d0 += gap; d1 -= gap;
+    var w = clamp((wght - 200) / 600), gap = Math.min(.01, (d1 - d0) * .1), mid = (d0 + d1) / 2, round = soft * Math.min(1, (d1 - d0) * 3);
+    if (d0 > 0) d0 += gap; if (d1 < 1) d1 -= gap;
+    pen.beginPath();
     for (var wall = 0; wall < 4; wall++) {
-      var across = wall % 2 ? (P[3] - P[1]) + ((S[3] - S[1]) - (P[3] - P[1])) * mid : (P[2] - P[0]) + ((S[2] - S[0]) - (P[2] - P[0])) * mid;
-      var deep = (d1 - d0) * [S[3] - P[3], S[2] - P[2], P[1] - S[1], P[0] - S[0]][wall]; if (deep < .6) continue;
+      var A = near[wall], B = far[wall], across = A.len + (B.len - A.len) * mid, deep = (d1 - d0) * room[wall]; if (deep < .6) continue;
       var s = pick(i, wall, Math.max(.6, Math.min(12, across / deep))), full = s.a + (s.b - s.a) * w;
       for (var n = 0; n < s.l.length; n++) {
         var L = s.l[n], ox = L.a + (L.b - L.a) * w, sh = L.g.shapes;
         for (var j = 0; j < sh.length; j++) {
           var q = sh[j];
           for (var k = 0; k < q.length; k += 4) {
-            var u = .012 + .976 * (ox + q[k] + (q[k + 2] - q[k]) * w) / full, t = 1 - (q[k + 1] + (q[k + 3] - q[k + 1]) * w) / CAP;    // t: 0 at the top of the capitals, 1 at their feet
-            t = d0 + (d1 - d0) * (t > 0 && t < 1 ? t * (1 + (GROW - 1) * t) / GROW : t);     // nearer parts look longer
-            var x0 = P[0] + (S[0] - P[0]) * t, y0 = P[1] + (S[1] - P[1]) * t, x1 = P[2] + (S[2] - P[2]) * t, y1 = P[3] + (S[3] - P[3]) * t, X, Y;
-            if (wall === 0) { X = x0 + (x1 - x0) * u; Y = y1; } else if (wall === 1) { X = x1; Y = y1 + (y0 - y1) * u; }
-            else if (wall === 2) { X = x1 + (x0 - x1) * u; Y = y0; } else { X = x0; Y = y0 + (y1 - y0) * u; }
-            if (k) pen.lineTo(X, Y); else pen.moveTo(X, Y);
+            var u = .006 + .988 * (ox + q[k] + (q[k + 2] - q[k]) * w) / full, t = 1 - (q[k + 1] + (q[k + 3] - q[k + 1]) * w) / CAP;    // t: 0 at the top of the capitals, 1 at their feet
+            t = t > 1 ? 1 + (t - 1) * .3 : t < 0 ? t * .3 : t;      // round letters poke out a touch, but not into the border
+            t = d0 + (d1 - d0) * t * (1 + (GROW - 1) * Math.max(0, t)) / GROW;     // nearer parts look longer
+            u = clamp(u) * N; var m = u | 0, f = u - m; m *= 2;
+            var ax = A[m] + (A[m + 2] - A[m]) * f, ay = A[m + 1] + (A[m + 3] - A[m + 1]) * f;
+            bx[k / 4] = ax + (B[m] + (B[m + 2] - B[m]) * f - ax) * t; by[k / 4] = ay + (B[m + 1] + (B[m + 3] - B[m + 1]) * f - ay) * t;
+          }
+          // through the middle of every piece, bending at each point: smooth curves, and corners with a small radius
+          var c = q.length / 4, turn = q.turn;
+          for (k = 0; k < c; k++) {
+            var g = k ? k - 1 : c - 1, h = k + 1 < c ? k + 1 : 0, X = bx[k], Y = by[k], in_ = .5, on = .5;
+            if (turn[k]) { in_ = Math.min(.5, round / (Math.hypot(bx[g] - X, by[g] - Y) + .01)); on = Math.min(.5, round / (Math.hypot(bx[h] - X, by[h] - Y) + .01)); }
+            if (k) pen.lineTo(X + (bx[g] - X) * in_, Y + (by[g] - Y) * in_); else pen.moveTo(X + (bx[g] - X) * in_, Y + (by[g] - Y) * in_);
+            pen.quadraticCurveTo(X, Y, X + (bx[h] - X) * on, Y + (by[h] - Y) * on);
           }
           pen.closePath();
         }
       }
     }
+    pen.fill();
   }
-  // ring edges: 0 is the screen's edge, 1, 2, 3 closer and closer to the photo, which they reach at `n`
-  function step(x, n, r) { return x >= n ? 0 : (Math.pow(r, -x) - Math.pow(r, -n)) / (1 - Math.pow(r, -n)); }
 
-  function draw(pos, time) {
-    var v = root.dataset.words, lo = Math.floor(pos + 1e-6), p = Math.max(0, pos - lo), k;
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H); pen.save(); pen.beginPath();
-    if (pen.roundRect) pen.roundRect(edge, edge, W - 2 * edge, H - 2 * edge, R0); else pen.rect(edge, edge, W - 2 * edge, H - 2 * edge);
-    pen.clip(); pen.beginPath(); pen.fillStyle = colour;
-    if (v === '1') {
-      for (k = lo; k < lo + 5; k++) { var d = k - pos; ring(k, step(d + 1, 4, 2.7), step(d, 4, 2.7), 800 - 170 * Math.max(0, d)); }
-    } else if (v === '2') {
-      ring(lo, p, 1, 200 + 600 * Math.pow(1 - p, 1.3)); ring(lo + 1, 0, p, 200 + 600 * Math.pow(p, 1.3));
-    } else {
-      var N = 4, f = pos * N, a = reduce ? 0 : .2, wave = function (x) { return x + a * Math.sin(2 * Math.PI * (x / N + time / 3.6)) * Math.min(1, Math.max(0, x) * 1.5) * Math.min(1, Math.max(0, N - x) * 1.5); };
-      for (k = Math.floor(f); k < f + N; k++) {
-        var x = k - f, out = step(wave(x), N, 1.75), inn = step(wave(x + 1), N, 1.75), swell = reduce ? .5 : .5 - .5 * Math.sin(2 * Math.PI * (x / N + time / 3.6));
-        ring(Math.floor(k / N), inn, out, 260 + 540 * swell);
-      }
-    }
-    pen.fill(); pen.restore();
+  function draw(pos) {
+    var lo = Math.floor(pos + 1e-6), p = Math.max(0, pos - lo);
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H); pen.fillStyle = colour;
+    var bold = function (i) { return 580 - 150 * clamp((projects[mod(i, projects.length)].title.length - 6) / 16); };      // long names stay lighter, so there's air between the letters
+    ring(lo, p, 1, 200 + bold(lo) * Math.pow(1 - p, 1.3)); ring(lo + 1, 0, p, 200 + bold(lo + 1) * Math.pow(p, 1.3));
     if (holes.length) { pen.globalCompositeOperation = 'destination-out'; pen.beginPath(); holes.forEach(function (h) { pen.roundRect(h[0], h[1], h[2], h[3], h[4]); }); pen.fill(); pen.globalCompositeOperation = 'source-over'; }
   }
   var raf = 0, was = null, seen = true;
   function wake() { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(tick); }
-  function tick(t) {
-    raf = 0; if (!fonts || !P) return;
+  function tick() {
+    raf = 0; if (!fonts || !far) return;
     var pos = window.reelHome.state().pos;
-    if (pos !== was || dirty || (root.dataset.words === '3' && !reduce)) { was = pos; dirty = false; draw(pos, t / 1000); }
+    if (pos !== was || dirty) { was = pos; dirty = false; draw(pos); }
     raf = seen && !document.hidden ? requestAnimationFrame(tick) : 0;
   }
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; wake(); }).observe(photo);
