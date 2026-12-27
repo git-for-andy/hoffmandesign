@@ -659,7 +659,7 @@ function Phys3(cfg) {
     // tokens roll to a stop, then rock back to face you like a weeble
     for (let i = 0; i < n; i++) {
       const b = bodies[i]; if (b.held) continue;
-      const kw = 1 / (1 + (b.touch ? P.rollDamp : 0.15) * h); b.wx *= kw; b.wy *= kw; b.wz *= kw;
+      const kw = 1 / (1 + (b.touch ? P.rollDamp : (P.freeSpin == null ? 0.15 : P.freeSpin)) * h); b.wx *= kw; b.wy *= kw; b.wz *= kw;
       if (P.settle > 0 && b.touch) {
         const sp = Math.hypot(b.vx, b.vy, b.vz), q = b.q, w = q[0], x = q[1], y = q[2], z = q[3];
         const nx = 2 * (x * z + w * y), ny = 2 * (y * z - w * x), nz = 1 - 2 * (x * x + y * y);
@@ -706,9 +706,10 @@ function Phys3(cfg) {
      release       letting go blasts them out. Longer holds = bigger blast
      drift         how lively they float when left alone
      fog           far-away tokens fade towards white (0 = none)                                  */
+  const REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;   // calm mode: tokens drift to rest instead of floating forever
   const CFG = {
     tokens: { desktop: 26, mobile: 11 },
-    depth: 3.4, push: 1, holdPull: 1, holdSwirl: 1, release: 1, drift: 1, fog: 0.32,
+    depth: 3.4, push: 1, holdPull: 1, holdSwirl: 1, release: 1, drift: REDUCE ? 0 : 1, fog: 0.32,
     squash: 0.25, bounce: 0.9
   };
 
@@ -727,7 +728,7 @@ function Phys3(cfg) {
   function create() {
     const icon = S.icon, n = S.mobile ? CFG.tokens.mobile : CFG.tokens.desktop;
     phys = Phys3({
-      gravity: 0, restitution: CFG.bounce, friction: 0.2, squash: CFG.squash, settle: 0, damping: 0.18, rollDamp: 0,
+      gravity: 0, restitution: CFG.bounce, friction: 0.2, squash: CFG.squash, settle: 0, damping: REDUCE ? 3 : 0.18, rollDamp: REDUCE ? 2.5 : 0, freeSpin: REDUCE ? 3 : 0.15,
       D: icon * CFG.depth * 0.5, cursorR: 0, floor: true, ceil: true, walls: true
     });
     const kinds = ["ig", "fb"];
