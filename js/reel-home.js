@@ -43,7 +43,7 @@
   arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
   for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true'); }
   // the two H circles and VIEW PROJECT are drawn once per photo and clipped to it, black on light photos and white on dark ones
-  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); return m; });
+  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); m._t = el('span', 'rl-title', m); el('span', '', m._t); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
   var playBtn = el('button', 'rl-play', root); playBtn.type = 'button';
 
@@ -53,7 +53,7 @@
     var p = pics[mod(i, pics.length)]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = window.reelPhoto(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = 1; dirty = true; wake(); };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.look = titleLook(im, p.lines); p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = 1; dirty = true; wake(); };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
@@ -61,16 +61,29 @@
   function light(im, x0, y0, w0, h0) { var v = greys(im, x0, y0, w0, h0); return v[128] > 140; }
   // would part of VIEW PROJECT get lost? (the corner is part light and part dark, so neither black nor white reads all the way along)
   function patchy(im) { var v = greys(im, .8, .93, .17, .03); return v.length > 1 && (v[128] > 140 ? v[38] < 105 : v[217] > 150); }
+  // the title: black or white, whichever is easier to read over the part of the photo it covers. Where the photo is busy there, a soft
+  // patch in the photo's own colour goes behind the words (`patch`: its colour and strength)
+  function titleLook(im, lines) {
+    var h = .115 * lines, d = spots(im, .08, .5 - h / 2, .84, h), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
+    for (var i = 0; i < d.length; i += 4) { var g = grey(d, i); sum += g; [10, 255].forEach(function (ink, k) { if (Math.abs(g - ink) >= 110) { ok[k][0]++; for (var c = 0; c < 3; c++) ok[k][c + 1] += d[i + c]; } }); }
+    var n = d.length / 4 || 1, black = Math.abs(ok[0][0] - ok[1][0]) > n * .05 ? ok[0][0] > ok[1][0] : sum / n > 140, o = ok[black ? 0 : 1], lost = 1 - o[0] / n, to = black ? 255 : 0;
+    var rgb = [1, 2, 3].map(function (c) { return Math.round((o[0] ? o[c] / o[0] : to) * .8 + to * .2); });
+    return { black: black, patch: 'rgba(' + rgb + ',' + Math.min(.9, .5 + lost).toFixed(2) + ')' };
+  }
   // the brightness of 256 spots across that area, darkest first
   function greys(im, x0, y0, w0, h0) {
+    var d = spots(im, x0, y0, w0, h0), v = []; if (!d.length) return [0];
+    for (var i = 0; i < d.length; i += 4) v.push(grey(d, i));
+    return v.sort(function (a, b) { return a - b; });
+  }
+  function grey(d, i) { return .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; }
+  function spots(im, x0, y0, w0, h0) {
     try {
       var w = im.naturalWidth, h = im.naturalHeight, cw = Math.min(w, h * .8), ch = cw * 1.25, c = document.createElement('canvas');
       c.width = c.height = 16; var x = c.getContext('2d');
       x.drawImage(im, (w - cw) / 2 + cw * x0, (h - ch) / 2 + ch * y0, cw * w0, ch * h0, 0, 0, 16, 16);
-      var d = x.getImageData(0, 0, 16, 16).data, v = [];
-      for (var i = 0; i < d.length; i += 4) v.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]);
-      return v.sort(function (a, b) { return a - b; });
-    } catch (e) { return [0]; }
+      return x.getImageData(0, 0, 16, 16).data;
+    } catch (e) { return []; }
   }
 
   /* ---------- where everything is */
@@ -98,9 +111,11 @@
     [pair[0], pair[1]].forEach(function (q) { if (q && q !== a && q !== b) q.img.style.visibility = 'hidden'; });
     pair = [a, b, p]; if (window.scrollY > 40 && window.navContrast && (!p || ++beat % 6 === 0)) window.navContrast();
     a.img.style.visibility = 'visible'; a.img.style.transform = p ? 'scaleY(' + (1 - p).toFixed(5) + ')' : 'none';
+    marks[0]._t.style.transform = a.img.style.transform;     // the title squashes and stretches with its photo
     mark(marks[0], a, 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)');
     if (!p || a === b) { marks[1].style.clipPath = 'inset(100% 0 0 0)'; return; }
     b.img.style.visibility = 'visible'; b.img.style.transform = 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')';
+    marks[1]._t.style.transform = b.img.style.transform;
     mark(marks[1], b, 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)');
   }
   function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
@@ -109,6 +124,7 @@
     m._q = q; m._v = q.v;
     [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
     m.classList.toggle('shade', !!q.shade);
+    m._t.firstChild.textContent = q.title; m._t.classList.toggle('k', !!(q.look && q.look.black)); m._t.style.setProperty('--patch', q.look ? q.look.patch : 'transparent');
   }
 
   var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, ems = [], wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
@@ -256,7 +272,7 @@
   function start() {
     projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
     if (!projects.length) return;
-    pics = projects.map(function (p) { return { src: p.hero || p.images[0] }; });
+    pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title, lines: Math.min(3, p.title.split(' ').length) }; });
     setPlay(playing); measure(); settle(); draw(); bounce = -1; wake(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
     if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
