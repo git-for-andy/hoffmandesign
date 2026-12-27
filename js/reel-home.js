@@ -64,7 +64,7 @@
   // the title: black or white, whichever is easier to read over the part of the photo it covers. Where the photo is busy there, a soft
   // patch in the photo's own colour goes behind the words (`patch`: its colour and strength)
   function titleLook(im, lines) {
-    var h = .115 * lines, d = spots(im, .08, .5 - h / 2, .84, h), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
+    var h = .1 * lines, d = spots(im, .08, .5 - h / 2, .84, h), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
     for (var i = 0; i < d.length; i += 4) { var g = grey(d, i); sum += g; [10, 255].forEach(function (ink, k) { if (Math.abs(g - ink) >= 110) { ok[k][0]++; for (var c = 0; c < 3; c++) ok[k][c + 1] += d[i + c]; } }); }
     var n = d.length / 4 || 1, black = Math.abs(ok[0][0] - ok[1][0]) > n * .05 ? ok[0][0] > ok[1][0] : sum / n > 140, o = ok[black ? 0 : 1], lost = 1 - o[0] / n, to = black ? 255 : 0;
     var rgb = [1, 2, 3].map(function (c) { return Math.round((o[0] ? o[c] / o[0] : to) * .8 + to * .2); });
@@ -120,16 +120,12 @@
     titleAt(marks[1]._t, (t - .44) / .56, 1);
   }
   /* ---------- the title in the middle of the photo. <section data-title="roll|weight|zoom|slide|open|flip|shuffle|bounce|slice"> picks how it comes and goes */
-  // one line, or two as even as they can be
-  function split(title) {
-    var w = title.toUpperCase().split(' '), best = [w.join(' ')], off = 1e9;
-    if (title.length > 12) for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < off - 1) { off = m; best = [a, b]; } }
-    return best;
-  }
   var ruler = document.createElement('canvas').getContext('2d');
   function setTitle(t, q) {       // each letter is its own piece, spaced with the font's own kerning
     var box = t.firstChild; if (t.children[1]) t.children[1].remove(); box.textContent = ''; box.style.cssText = ''; t._l = []; t._c = []; t._q = q;
-    ABC = null; ruler.font = "700 100px 'Hoffman Sans Semi Squeezed'"; var wide = function (s) { return ruler.measureText(s).width; };
+    ABC = null; ruler.font = "700 100px 'Hoffman Sans Squeezed'"; var wide = function (s) { return ruler.measureText(s).width; };
+    // always one line: as wide as the photo allows (8% clear at each side), but no taller than 17% of its width
+    t.style.fontSize = Math.min(17, 84 / (wide(q.lines[0]) / 100)).toFixed(3) + 'cqw';
     q.lines.forEach(function (line) {
       var l = el('span', 'rl-tl', box), cs = Array.from(line), so = ''; t._l.push(l);
       cs.forEach(function (c) {
@@ -143,7 +139,7 @@
   }
   var ABC = null;
   function like(w) {      // the six letters closest in width, so a shuffling letter never bumps its neighbours
-    if (!ABC) { ruler.font = "700 100px 'Hoffman Sans Semi Squeezed'"; ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234'.split('').map(function (c) { return [c, ruler.measureText(c).width / 100]; }); }
+    if (!ABC) { ruler.font = "700 100px 'Hoffman Sans Squeezed'"; ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234'.split('').map(function (c) { return [c, ruler.measureText(c).width / 100]; }); }
     return ABC.slice().sort(function (a, b) { return Math.abs(a[1] - w) - Math.abs(b[1] - w); }).slice(0, 6).map(function (a) { return a[0]; });
   }
   function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
@@ -319,8 +315,8 @@
   function start() {
     projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
     if (!projects.length) return;
-    pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title, lines: split(p.title) }; });
-    if (document.fonts) document.fonts.load("700 20px 'Hoffman Sans Semi Squeezed'").then(function () { pics.forEach(function (q) { q.v = (q.v || 0) + 1; }); dirty = true; wake(); }, function () {});     // kerning needs the font
+    pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title, lines: [p.title.toUpperCase()] }; });
+    if (document.fonts) document.fonts.load("700 20px 'Hoffman Sans Squeezed'").then(function () { pics.forEach(function (q) { q.v = (q.v || 0) + 1; }); dirty = true; wake(); }, function () {});     // kerning needs the font
     setPlay(playing); measure(); settle(); draw(); bounce = -1; wake(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
     if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
