@@ -34,7 +34,7 @@
   /* ---------- page parts */
   var photo = el('a', 'rl-photo', el('div', 'rl-mid', root));
   // the two H circles and VIEW PROJECT are drawn once per photo and clipped to it, black on light photos and white on dark ones
-  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); m._t = el('span', 'rl-title', m); el('span', '', m._t); return m; });
+  var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); m._t = el('span', 'rl-title', m); el('span', 'rl-name', el('span', '', m._t)); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
   var playBtn = el('button', 'rl-play', root); playBtn.type = 'button';
 
@@ -118,7 +118,7 @@
     return Math.min(30, 8400 / ruler.measureText(title.toUpperCase()).width);
   }
   function setTitle(t, title) {
-    t.firstChild.textContent = title.toUpperCase(); t.style.fontSize = titleSize(title).toFixed(3) + 'cqw'; t._was = null;
+    t.firstChild.firstChild.textContent = title.toUpperCase(); t.style.fontSize = titleSize(title).toFixed(3) + 'cqw'; t._was = null;
   }
   function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
     q = Math.max(0, Math.min(1, q)); var key = way + q.toFixed(4), e = t.firstChild.style; if (t._was === key) return;
