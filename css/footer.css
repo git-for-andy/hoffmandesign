@@ -28,6 +28,9 @@
     height: var(--hf-floater-h);
     z-index: 1;
   }
+  /* The moving border text runs round the screen edge (about 4 to 14px in). Keep the 3D footer just inside it so the text is never covered. */
+  #hoffman-footer #hoffman-footer-canvas { left: 22px; width: calc(100% - 44px); }
+  @media (max-width: 767px) { #hoffman-footer #hoffman-footer-canvas { left: 17px; width: calc(100% - 34px); } }
   /* Social floater hit areas sit above the canvas but below the footer text */
   #social-link-ig,
   #social-link-fb {
