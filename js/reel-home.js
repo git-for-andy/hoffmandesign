@@ -11,6 +11,7 @@
 
   // seconds: each project rests, then stretches into the next; after someone turns the wheel it waits a little longer
   var HOLD = 1, MOVE = 1, WAIT = 2.2;
+  if (root.dataset.words) { HOLD = 1.7; MOVE = 1.3; }   // time to read the big names
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
   var SIZE = .7;                        // the names' size, as a share of the largest that fits the column
   var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
@@ -263,7 +264,7 @@
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('scroll', look, { passive: true });
   }
-  window.reelHome = { greyAt: greyAt, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, fs: fs, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
+  window.reelHome = { greyAt: greyAt, turn: turn, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, fs: fs, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
   if (window.whenContent) window.whenContent(start); else start();
 
   /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot */
