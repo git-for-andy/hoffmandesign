@@ -7,7 +7,7 @@
   if (!root) return;
   var photo = root.querySelector('.rl-photo'), cv = document.createElement('canvas'), pen = cv.getContext('2d');
   cv.className = 'rl-words'; cv.setAttribute('aria-hidden', 'true'); root.insertBefore(cv, root.firstChild);
-  var fonts = null, projects = [], CAP = 715, W = 0, H = 0, near = null, far = null, room = null, soft = 5, dpr = 1, colour = '#625EFF', cache = {}, dirty = true;
+  var fonts = null, projects = [], CAP = 715, W = 0, H = 0, near = null, far = null, room = null, dpr = 1, colour = '#625EFF', cache = {}, dirty = true;
   var TRACK = 24, bx = new Float32Array(4000), by = new Float32Array(4000);
   var mod = function (v, n) { return ((v % n) + n) % n; }, clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
 
@@ -28,24 +28,42 @@
     }
     return out;
   }
+  // a letter's outline as points along the font's own lines and curves
+  function trace(ops, p) {
+    var o = p.slice(0, 4), at = 4, v, j, n, t, u;
+    for (var i = 0; i < ops.length; i++) {
+      var k = ops[i], a = o.slice(-4);
+      if (k === 'L') { for (v = 0; v < 4; v++) o.push(p[at + v]); at += 4; continue; }
+      for (j = 1, n = k === 'Q' ? 6 : 10; j <= n; j++) for (t = j / n, u = 1 - t, v = 0; v < 4; v++)
+        o.push(k === 'Q' ? u * u * a[v] + 2 * u * t * p[at + v] + t * t * p[at + 4 + v] : u * u * u * a[v] + 3 * u * u * t * p[at + v] + 3 * u * t * t * p[at + 4 + v] + t * t * t * p[at + 8 + v]);
+      at += k === 'Q' ? 8 : 12;
+    }
+    n = o.length;                               // drop the end if it's the start again
+    if (Math.abs(o[0] - o[n - 4]) + Math.abs(o[1] - o[n - 3]) < .5) o.length = n - 4;
+    return o;
+  }
   function prepare(d) {      // long sides are cut into pieces, so letters bend smoothly into the corners
     fonts = d.map(function (F) {
       var o = {};
       Object.keys(F).forEach(function (c) {
-        o[c] = { a: F[c][0], b: F[c][1], shapes: F[c][2].map(function (q) {
+        var lo = 0, hi = CAP;     // how far it reaches past the feet and tops of the capitals (round letters do a little, accents a lot)
+        o[c] = { a: F[c][0], b: F[c][1], shapes: F[c][2].map(function (s) {
+          var q = trace(s[0], s[1]);
           var r = [], n = q.length;
           for (var i = 0; i < n; i += 4) {
             var k = (i + 4) % n, dx = Math.abs(q[k] - q[i]), dy = Math.abs(q[k + 1] - q[i + 1]), m = Math.max(1, Math.ceil(dx / 45), dx > 12 ? Math.ceil(dy / 70) : 1);
             for (var j = 0; j < m; j++) for (var v = 0; v < 4; v++) r.push(q[i + v] + (q[k + v] - q[i + v]) * j / m);
           }
-          // which points are real corners (they get a small radius) and which are just along a curve (drawn as one smooth line)
+          // which points are real corners (kept sharp) and which are just along a curve (drawn as one smooth line)
           var P = new Float32Array(r), m2 = P.length, turn = new Uint8Array(m2 / 4);
           for (i = 0; i < m2; i += 4) {
             var b0 = (i - 4 + m2) % m2, b1 = (i + 4) % m2, d = Math.atan2(P[b1 + 3] - P[i + 3], P[b1 + 2] - P[i + 2]) - Math.atan2(P[i + 3] - P[b0 + 3], P[i + 2] - P[b0 + 2]);
             turn[i / 4] = Math.abs(mod(d + Math.PI, 2 * Math.PI) - Math.PI) > .5 ? 1 : 0;
           }
-          P.turn = turn; return P;
+          P.turn = turn; for (i = 1; i < m2; i += 2) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return P;
         }) };
+        // a letter that reaches past is fitted back in as a whole, so its curves keep their shape; round ones still poke out a touch
+        o[c].lo = lo; o[c].hi = hi; o[c].t0 = -Math.min(.006, (hi - CAP) / CAP * .3); o[c].t1 = 1 + Math.min(.006, -lo / CAP * .3);
       });
       return o;
     });
@@ -80,7 +98,6 @@
     var small = W <= 760, gap = small ? 15 : 21, g = small ? gap - 7 - 9 * .36 : gap - 9 - 11 * .36,   // g: round the photo, the same space as from the names to the border text (its centre line is 7 or 9 in from the edge, its letters 9 or 11 in size)
       logo = document.querySelector('.site-header hoffman-logo'), b = logo && logo.getBoundingClientRect();
     if (window.scrollY < 4 || !far) centre = b && b.height ? (b.left + b.top + b.height) / 2 : 40;
-    soft = small ? 4 : Math.max(6, W * .0055);
     var q = gap, r2 = Math.min(w / 2, parseFloat(p.borderTopLeftRadius) || 0) + g;
     near = track(x - g, y - g, x + w + g, y + h + g, r2);
     far = track(q, q, W - q, H - q, Math.max(8, centre - q));
@@ -103,31 +120,30 @@
   function ring(i, d0, d1, wght) {
     if (d1 - d0 < .004 || !projects.length) return;
     i = mod(i, projects.length);
-    var w = clamp((wght - 200) / 600), gap = Math.min(.01, (d1 - d0) * .1), mid = (d0 + d1) / 2, round = soft * Math.min(1, (d1 - d0) * 3);
+    var w = clamp((wght - 200) / 600), gap = Math.min(.01, (d1 - d0) * .1), mid = (d0 + d1) / 2;
     if (d0 > 0) d0 += gap; if (d1 < 1) d1 -= gap;
     pen.beginPath();
     for (var wall = 0; wall < 4; wall++) {
       var A = near[wall], B = far[wall], across = A.len + (B.len - A.len) * mid, deep = (d1 - d0) * room[wall]; if (deep < .6) continue;
       var s = pick(i, wall, Math.max(.6, Math.min(12, across / deep))), full = s.a + (s.b - s.a) * w;
       for (var n = 0; n < s.l.length; n++) {
-        var L = s.l[n], ox = L.a + (L.b - L.a) * w, sh = L.g.shapes;
+        var L = s.l[n], G = L.g, tall = (G.t1 - G.t0) / (G.hi - G.lo), ox = L.a + (L.b - L.a) * w, sh = L.g.shapes;
         for (var j = 0; j < sh.length; j++) {
           var q = sh[j];
           for (var k = 0; k < q.length; k += 4) {
-            var u = .006 + .988 * (ox + q[k] + (q[k + 2] - q[k]) * w) / full, t = 1 - (q[k + 1] + (q[k + 3] - q[k + 1]) * w) / CAP;    // t: 0 at the top of the capitals, 1 at their feet
-            t = t > 1 ? 1 + (t - 1) * .3 : t < 0 ? t * .3 : t;      // round letters poke out a touch, but not into the border
+            var u = .006 + .988 * (ox + q[k] + (q[k + 2] - q[k]) * w) / full, t = G.t0 + (G.hi - q[k + 1] - (q[k + 3] - q[k + 1]) * w) * tall;    // t: 0 at the top of the capitals, 1 at their feet
             t = d0 + (d1 - d0) * t * (1 + (GROW - 1) * Math.max(0, t)) / GROW;     // nearer parts look longer
             u = clamp(u) * N; var m = u | 0, f = u - m; m *= 2;
             var ax = A[m] + (A[m + 2] - A[m]) * f, ay = A[m + 1] + (A[m + 3] - A[m + 1]) * f;
             bx[k / 4] = ax + (B[m] + (B[m + 2] - B[m]) * f - ax) * t; by[k / 4] = ay + (B[m + 1] + (B[m + 3] - B[m + 1]) * f - ay) * t;
           }
-          // through the middle of every piece, bending at each point: smooth curves, and corners with a small radius
+          // through the middle of every piece, bending at each point: smooth curves, and corners left sharp
           var c = q.length / 4, turn = q.turn;
           for (k = 0; k < c; k++) {
-            var g = k ? k - 1 : c - 1, h = k + 1 < c ? k + 1 : 0, X = bx[k], Y = by[k], in_ = .5, on = .5;
-            if (turn[k]) { in_ = Math.min(.5, round / (Math.hypot(bx[g] - X, by[g] - Y) + .01)); on = Math.min(.5, round / (Math.hypot(bx[h] - X, by[h] - Y) + .01)); }
-            if (k) pen.lineTo(X + (bx[g] - X) * in_, Y + (by[g] - Y) * in_); else pen.moveTo(X + (bx[g] - X) * in_, Y + (by[g] - Y) * in_);
-            pen.quadraticCurveTo(X, Y, X + (bx[h] - X) * on, Y + (by[h] - Y) * on);
+            var g = k ? k - 1 : c - 1, h = k + 1 < c ? k + 1 : 0, X = bx[k], Y = by[k];
+            if (turn[k]) { if (k) pen.lineTo(X, Y); else pen.moveTo(X, Y); continue; }
+            if (k) pen.lineTo((X + bx[g]) / 2, (Y + by[g]) / 2); else pen.moveTo((X + bx[g]) / 2, (Y + by[g]) / 2);
+            pen.quadraticCurveTo(X, Y, (X + bx[h]) / 2, (Y + by[h]) / 2);
           }
           pen.closePath();
         }
@@ -159,7 +175,7 @@
 
   function start() {
     projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
-    fetch('/fonts/hoffman-sans/word-shapes.json').then(function (r) { return r.json(); }).then(function (d) { prepare(d); measure(); });
+    fetch('/fonts/hoffman-sans/letter-curves.json').then(function (r) { return r.json(); }).then(function (d) { prepare(d); measure(); });
     if (window.ResizeObserver) { var o = new ResizeObserver(measure); o.observe(root); o.observe(photo); }
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(measure, 1200); });   // once the logo and menu have settled
