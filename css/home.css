@@ -313,8 +313,13 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
   @supports (animation-timeline: scroll()) { .rl-on.mode-home .rl-words { animation: rl-words linear both; animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); } }
 }
 @keyframes rl-words { 6% { opacity: 1; } 36%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }   /* gone before the next section arrives */
-/* the project's title in the middle of its photo, squashing and stretching with it; white on dark photos, black on light ones */
-.rl-title { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; padding: 0 6cqw; text-align: center; text-wrap: balance; font: 700 12.6cqw/.92 'Hoffman Sans Semi Squeezed', var(--font); text-transform: uppercase; letter-spacing: -.01em; color: #fff; transform-origin: 50% 0; will-change: transform; }
+/* the project's title in the middle of its photo; white on dark photos, black on light ones (js/reel-home.js moves it) */
+.rl-title { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; text-align: center; font: 700 12.6cqw/.92 'Hoffman Sans Semi Squeezed', var(--font); white-space: nowrap; letter-spacing: -.01em; color: #fff; }
 .rl-title.k { color: #0A0A0A; }
-.rl-title > span { position: relative; }
-.rl-title > span::before { content: ''; position: absolute; z-index: -1; inset: -.75em -.7em; background: radial-gradient(closest-side, var(--patch) 45%, transparent); }
+.rl-title::before { content: ''; grid-area: 1 / 1; margin: -.75em -.7em; background: radial-gradient(closest-side, var(--patch) 45%, transparent); opacity: var(--show, 1); }
+.rl-title > span { grid-area: 1 / 1; position: relative; will-change: transform; }
+.rl-tl { display: block; will-change: transform; }
+.rl-tc { display: inline-block; }
+[data-title="roll"] .rl-tl { clip-path: inset(-.06em -1em 0); }
+@font-face { font-family: 'Hoffman Sans Semi Squeezed Variable'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiSqueezedVariable-caps.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+[data-title="weight"] .rl-title { font-family: 'Hoffman Sans Semi Squeezed Variable', 'Hoffman Sans Semi Squeezed', var(--font); }

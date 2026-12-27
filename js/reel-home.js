@@ -53,7 +53,7 @@
     var p = pics[mod(i, pics.length)]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = window.reelPhoto(p.src);
     photo.insertBefore(im, marks[0]);
-    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.look = titleLook(im, p.lines); p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = 1; dirty = true; wake(); };
+    var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.look = titleLook(im, p.lines.length); p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = (p.v || 0) + 1; dirty = true; wake(); };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
   }
@@ -111,12 +111,45 @@
     [pair[0], pair[1]].forEach(function (q) { if (q && q !== a && q !== b) q.img.style.visibility = 'hidden'; });
     pair = [a, b, p]; if (window.scrollY > 40 && window.navContrast && (!p || ++beat % 6 === 0)) window.navContrast();
     a.img.style.visibility = 'visible'; a.img.style.transform = p ? 'scaleY(' + (1 - p).toFixed(5) + ')' : 'none';
-    marks[0]._t.style.transform = a.img.style.transform;     // the title squashes and stretches with its photo
     mark(marks[0], a, 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)');
+    var t = p ? bezier(p, 0, .76, 1, .24) : 0;      // back to even time: the stretch speeds up and slows down on its own
+    titleAt(marks[0]._t, 1 - t / .52, -1);
     if (!p || a === b) { marks[1].style.clipPath = 'inset(100% 0 0 0)'; return; }
     b.img.style.visibility = 'visible'; b.img.style.transform = 'translateY(' + ((1 - p) * 100).toFixed(3) + '%) scaleY(' + p.toFixed(5) + ')';
-    marks[1]._t.style.transform = b.img.style.transform;
     mark(marks[1], b, 'inset(' + ((1 - p) * 100).toFixed(3) + '% 0 0 0)');
+    titleAt(marks[1]._t, (t - .44) / .56, 1);
+  }
+  /* ---------- the title in the middle of the photo. <section data-title="roll|weight|zoom|slide"> picks how it comes and goes */
+  // one line, or two as even as they can be
+  function split(title) {
+    var w = title.toUpperCase().split(' '), best = [w.join(' ')], off = 1e9;
+    if (title.length > 12) for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < off) { off = m; best = [a, b]; } }
+    return best;
+  }
+  var ruler = document.createElement('canvas').getContext('2d');
+  function setTitle(t, q) {       // each letter is its own piece, spaced with the font's own kerning
+    var box = t.firstChild; box.textContent = ''; t._l = []; t._c = [];
+    ruler.font = "700 100px 'Hoffman Sans Semi Squeezed'"; var wide = function (s) { return ruler.measureText(s).width; };
+    q.lines.forEach(function (line) {
+      var l = el('span', 'rl-tl', box), cs = Array.from(line), so = ''; t._l.push(l);
+      cs.forEach(function (c) {
+        var e = el('span', 'rl-tc', l), kern = so ? wide(so + c) - wide(so) - wide(c) : 0; so += c;
+        e.textContent = c === ' ' ? '\u00a0' : c; if (Math.abs(kern) > .2) e.style.marginLeft = (kern / 100).toFixed(3) + 'em';
+        e._at = cs.length > 1 ? (so.length - 1) / (cs.length - 1) : .5; t._c.push(e);
+      });
+    });
+    t._was = null;
+  }
+  function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
+    q = Math.max(0, Math.min(1, q)); var how = root.dataset.title || 'roll', key = how + way + q.toFixed(4); if (!t._l || t._was === key) return;
+    if (t._how !== how) { t._how = how; t._c.concat(t._l, t.firstChild).forEach(function (e) { e.style.transform = e.style.opacity = e.style.fontVariationSettings = ''; }); }
+    t._was = key; var box = t.firstChild, out = function (x) { return 1 - Math.pow(1 - x, 3); };
+    var step = function (at, spread) { return Math.max(0, Math.min(1, q * (1 + spread) - spread * at)); };       // letters go one after another
+    t.style.setProperty('--show', Math.min(1, q * 1.6).toFixed(3));
+    if (how === 'roll') t._c.forEach(function (e) { var x = out(step(way > 0 ? e._at : 1 - e._at, .8)); e.style.transform = x < 1 ? 'translateY(' + (way * (1 - x) * 105).toFixed(2) + '%)' : ''; });
+    else if (how === 'weight') t._c.forEach(function (e) { var x = step(Math.abs(e._at - .5) * 2, .9); e.style.fontVariationSettings = "'wght' " + (200 + 500 * out(x)).toFixed(0); e.style.opacity = Math.min(1, x * 3).toFixed(3); });
+    else if (how === 'zoom') { var z = way > 0 ? 1 + 2.4 * Math.pow(q - 1, 3) + 1.4 * Math.pow(q - 1, 2) : 1 + 2.2 * Math.pow(1 - q, 2); box.style.transform = q < 1 ? 'scale(' + Math.max(0, z).toFixed(4) + ')' : ''; box.style.opacity = way > 0 ? 1 : Math.min(1, q * 1.7).toFixed(3); }
+    else t._l.forEach(function (l, i) { var x = out(q), side = (i % 2 ? 1 : -1) * way; l.style.transform = q < 1 ? 'translateX(' + (side * (1 - x) * 100).toFixed(2) + 'cqw)' : ''; });
   }
   function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
     m.style.clipPath = clip;
@@ -124,7 +157,7 @@
     m._q = q; m._v = q.v;
     [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
     m.classList.toggle('shade', !!q.shade);
-    m._t.firstChild.textContent = q.title; m._t.classList.toggle('k', !!(q.look && q.look.black)); m._t.style.setProperty('--patch', q.look ? q.look.patch : 'transparent');
+    setTitle(m._t, q); m._t.classList.toggle('k', !!(q.look && q.look.black)); m._t.style.setProperty('--patch', q.look ? q.look.patch : 'transparent');
   }
 
   var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, ems = [], wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
@@ -272,7 +305,8 @@
   function start() {
     projects = (window.PROJECTS || []).filter(function (p) { return p.hero || (p.images && p.images[0]); });
     if (!projects.length) return;
-    pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title, lines: Math.min(3, p.title.split(' ').length) }; });
+    pics = projects.map(function (p) { return { src: p.hero || p.images[0], title: p.title, lines: split(p.title) }; });
+    if (document.fonts) document.fonts.load("700 20px 'Hoffman Sans Semi Squeezed'").then(function () { pics.forEach(function (q) { q.v = (q.v || 0) + 1; }); dirty = true; wake(); }, function () {});     // kerning needs the font
     setPlay(playing); measure(); settle(); draw(); bounce = -1; wake(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
     if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
