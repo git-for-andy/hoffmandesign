@@ -43,7 +43,7 @@
   function load(i) {       // any project's photo, fetched the first time it's asked for
     var p = pics[mod(i, pics.length)]; if (!p || p.img) return p;
     var im = p.img = new Image(); im.alt = ''; im.src = window.reelPhoto(p.src);
-    photo.insertBefore(im, marks[0]);
+    photo.insertBefore(im, photo.querySelector('.rl-marks'));
     var done = function () { if (p.ready) return; p.ready = true; p.ink = [light(im, .48, .0295, .04, .04), light(im, .48, .9212, .04, .04), light(im, .8, .93, .17, .03)]; p.look = titleLook(im, p.title); p.shade = patchy(im); if (p.shade) p.ink[2] = false; p.v = (p.v || 0) + 1; dirty = true; wake(); };
     (im.decode ? im.decode() : Promise.reject()).then(done, function () { if (im.complete) done(); else im.onload = im.onerror = done; });
     return p;
@@ -102,6 +102,7 @@
     [pair[0], pair[1]].forEach(function (q) { if (q && q !== a && q !== b) q.img.style.visibility = 'hidden'; });
     pair = [a, b, p]; if (window.scrollY > 40 && window.navContrast && (!p || ++beat % 6 === 0)) window.navContrast();
     a.img.style.visibility = 'visible'; a.img.style.transform = p ? 'scaleY(' + (1 - p).toFixed(5) + ')' : 'none';
+    if (marks[0]._q !== a && (marks[1]._q === a || marks[0]._q === b)) marks.reverse();      // a photo keeps its own marks and title from arriving to leaving
     mark(marks[0], a, 'inset(0 0 ' + (p * 100).toFixed(3) + '% 0)');
     var t = p ? bezier(p, 0, .76, 1, .24) : 0;      // back to even time: the stretch speeds up and slows down on its own
     titleAt(marks[0]._t, 1 - t / .52, -1);
@@ -128,10 +129,11 @@
   function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
     m.style.clipPath = clip;
     if (m._q === q && m._v === q.v) return;
-    m._q = q; m._v = q.v;
+    m._q = q; m._v = q.v; var name = m._t.firstChild.firstChild; name.style.transition = 'none';      // its new colour is there at once: only the hover fades
     [0, 1, 2].forEach(function (i) { m.children[i].classList.toggle('k', !!(q.ink && q.ink[i])); });
     m.classList.toggle('shade', !!q.shade);
     setTitle(m._t, q.title); m._t.classList.toggle('k', !!(q.look && q.look.black)); m._t.style.setProperty('--patch', q.look ? q.look.patch : 'transparent');
+    void name.offsetWidth; name.style.transition = '';
   }
 
   var shown = -1;
