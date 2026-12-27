@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var root = document.getElementById('reel-home');
-  if (!root || !root.dataset.words) return;
+  if (!root) return;
   var photo = root.querySelector('.rl-photo'), cv = document.createElement('canvas'), pen = cv.getContext('2d');
   cv.className = 'rl-words'; cv.setAttribute('aria-hidden', 'true'); root.insertBefore(cv, root.firstChild);
   var fonts = null, projects = [], CAP = 715, W = 0, H = 0, near = null, far = null, room = null, soft = 5, dpr = 1, colour = '#625EFF', cache = {}, dirty = true;
@@ -85,19 +85,17 @@
     near = track(x - g, y - g, x + p.offsetWidth + g, y + p.offsetHeight + g, r2);
     far = track(q, q, W - q, H - q, Math.max(8, centre - q));
     room = [H - q - (y + p.offsetHeight + g), W - q - (x + p.offsetWidth + g), y - g - q, x - g - q];
-    cache = {}; clearings(); dirty = true; wake();
+    cache = {}; clearings(); dirty = true; show();
   }
 
-  // clear spaces behind the logo and the menu, so they stay easy to read
+  // clear spaces behind the logo (it's see-through) and the phone menu button, so they stay easy to read
   var holes = [];
   function clearings() {
     holes = []; if (!pen.roundRect || window.scrollY > 4) return;
-    var top = cv.getBoundingClientRect(), add = function (r, px, py) { if (r.width) holes.push([r.left - top.left - px, r.top - top.top - py, r.width + 2 * px, r.height + 2 * py, (r.height + 2 * py) / 2]); };
-    var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect();
-    if (r && r.width) { add({ left: r.left, top: r.top, width: r.height, height: r.height }, -2, -2); if (r.width > r.height * 2) add({ left: r.left + r.height, top: r.top, width: r.width - r.height, height: r.height }, -2, -2); }
-    document.querySelectorAll('.site-header .site-nav a, .site-header button').forEach(function (e) {
-      var g = document.createRange(); g.selectNodeContents(e); var b = e.tagName === 'A' ? g.getBoundingClientRect() : e.getBoundingClientRect(); add(b, b.width < 70 && e.tagName !== 'A' && innerWidth <= 760 ? 2 : 10, e.tagName === 'A' ? -b.height * .06 : innerWidth <= 760 ? 0 : 6);
-    });
+    var top = cv.getBoundingClientRect(), add = function (x, y, w, h) { if (w > 0) holes.push([x - top.left, y - top.top, w, h, h / 2]); };
+    var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect(), b = document.querySelector('.site-header .menu-btn');
+    if (r && r.width) { add(r.left + 2, r.top + 2, r.height - 4, r.height - 4); if (r.width > r.height * 2) add(r.left + r.height + 2, r.top + 2, r.width - r.height - 4, r.height - 4); }
+    if (b && (b = b.getBoundingClientRect()).width) add(b.left - 2, b.top, b.width + 4, b.height);
   }
 
   /* one name round all four sides, between two depths: 0 is the photo's edge, 1 the edge of the screen. The letters' feet are always
@@ -146,16 +144,9 @@
     ring(lo, p, 1, 200 + bold(lo) * Math.pow(1 - p, 1.3)); ring(lo + 1, 0, p, 200 + bold(lo + 1) * Math.pow(p, 1.3));
     if (holes.length) { pen.globalCompositeOperation = 'destination-out'; pen.beginPath(); holes.forEach(function (h) { pen.roundRect(h[0], h[1], h[2], h[3], h[4]); }); pen.fill(); pen.globalCompositeOperation = 'source-over'; }
   }
-  var raf = 0, was = null, seen = true;
-  function wake() { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(tick); }
-  function tick() {
-    raf = 0; if (!fonts || !far) return;
-    var pos = window.reelHome.state().pos;
-    if (pos !== was || dirty) { was = pos; dirty = false; draw(pos); }
-    raf = seen && !document.hidden ? requestAnimationFrame(tick) : 0;
-  }
-  if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; wake(); }).observe(photo);
-  document.addEventListener('visibilitychange', wake);
+  // js/reel-home.js asks for each frame while something is moving, so nothing runs while a project rests
+  var at = 0;
+  function show(pos) { if (pos !== undefined) { if (pos === at && !dirty) return; at = pos; } dirty = !fonts || !far; if (!dirty) draw(at); }
 
   // swipe or scroll sideways, or use the arrow keys, to change project; up and down still scrolls the page
   var x0 = null, id = null, swiped = false, wait = 0;
@@ -173,6 +164,6 @@
     if (window.ResizeObserver) { var o = new ResizeObserver(measure); o.observe(root); o.observe(photo); }
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(measure, 1200); });   // once the logo and menu have settled
-  window.reelWords = { redraw: function () { dirty = true; wake(); } };
+  window.reelWords = { draw: show };
   if (window.whenContent) window.whenContent(start); else start();
 })();

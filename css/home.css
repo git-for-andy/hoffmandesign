@@ -202,24 +202,13 @@ html.rl-on.mode-home #about-body .about-photo img {
   object-position: calc(var(--ab-fx) * 1%) calc(var(--ab-fy) * 1%); transform: rotate(calc(var(--ab-tilt) * 1deg));
 }
 html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) translateY(-14px); }
-/* ---------- The names wheel and the photo beside it (js/reel-home.js) ---------- */
-/* Bold Squeezed and Bold as one font with a width axis (scripts/build-stretch-font.py), so the name at the arrow can widen */
-@font-face { font-family: 'Hoffman Sans Stretch'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2') format('woff2'); font-weight: 700; font-display: block; }
+/* ---------- The photo in the middle of the first screen, with the project's name round it (js/reel-home.js, js/reel-words.js) ---------- */
 @font-face { font-family: 'Hoffman Sans Semi Squeezed SemiBold'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 .mode-work .rl { display: none; }
 .rl-on.mode-home .hero { position: absolute; padding: 0; }
-.rl {
-  --x: var(--hd-logo-x, var(--gl)); --gap: clamp(20px, 2vw, 44px);
-  position: relative; height: 100vh; height: 100svh; min-height: 440px;
-  padding: calc(var(--header-room) + clamp(4px, .6vw, 14px)) var(--x) var(--x);
-  display: grid; grid-template-columns: var(--rl-w, 26vw) auto; justify-content: center; column-gap: var(--gap); align-items: center;   /* the names and the photo are one pair, centred on the page */
-}
-.rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
-.rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
-.rl-name { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; will-change: transform, opacity; font: 700 40px/1 'Hoffman Sans Stretch', 'Hoffman Sans Squeezed', var(--font); font-variation-settings: 'wdth' 0; text-transform: uppercase; }
-.rl-arrow { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; fill: currentColor; pointer-events: none; }
-.rl-mid { grid-column: 2; container-type: size; align-self: stretch; width: min(40vw, calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x)) * .8)); display: grid; place-items: center; }
-.rl-photo { position: relative; display: block; overflow: hidden; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
+.rl { position: relative; height: 100vh; height: 100svh; display: grid; place-items: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.rl-words { position: absolute; left: 0; top: 0; pointer-events: none; }
+.rl-photo { position: relative; display: block; overflow: hidden; width: min(46vw, 44svh * .8); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
 .rl-photo:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
 .rl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 50% 0; will-change: transform; visibility: hidden; -webkit-user-drag: none; }
 .rl-marks { position: absolute; inset: 0; pointer-events: none; }
@@ -237,14 +226,7 @@ html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) t
 @media (prefers-reduced-motion: reduce) { .rl-view svg { transition: none; } }
 .rl-play { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .rl-play:focus-visible { opacity: 1; pointer-events: auto; }
-/* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */
-@media (max-width: 760px), (orientation: portrait) {
-  /* the same space from the logo to the photo, the photo to the names, and the names to the border text. The top and
-     bottom names are nearly invisible, so they count as space (--rl-fade, one name's height, set in reel-home.js) */
-  .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: space-evenly; padding-top: calc(var(--hd-logo-x) + 2 * var(--hd-logo-r, 22px)); padding-bottom: 12px; }
-  .rl-mid { grid-column: 1; grid-row: 1; width: 100%; height: calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x) - 14px) * .62); }
-  .rl-wheel { grid-row: 2; align-self: start; margin-block: calc(-1 * var(--rl-fade, 16px)); }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
-}
+@media (max-width: 760px), (orientation: portrait) { .rl-photo { width: min(50vw, 42svh * .8); } }
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
 html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
 html.rl-on { --hd-pill-gap: 0px; }
@@ -261,8 +243,8 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
 @media (max-width: 760px) { html.rl-on.mode-home #kind-body .sec-title { margin-bottom: 0; padding-bottom: 23.6px; } }
 
 /* ---------- Zoom between the first screen and the open section ----------
-   Scrolling down, the photo comes towards you and fades, the names sink back, and the section grows into place.
-   Leaving (photo, names): --o how far it follows the page, --os the size it ends at.
+   Scrolling down, the photo and the big names come towards you and fade, and the section grows into place.
+   Leaving: --o how far it follows the page, --os the size it ends at.
    Arriving (the section's parts): --d how low it starts (further down the page = further to travel); all start at 70% size.
    Everything lands exactly in its place at --rl-land, the scroll position the menu links stop at (set in reel-home.js), so
    nothing moves while it's being read. The browser drives it straight from the scroll position; ones that can't yet get the
@@ -270,7 +252,7 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
    shrunk inside Kind words and Contact, which are zoomed.) */
 @media (prefers-reduced-motion: no-preference) {
   .rl-on.mode-home .rl-photo { --o: .16; --os: 1.7; transform-origin: 50% 60%; }
-  .rl-on.mode-home .rl-wheel { --o: .16; --os: .5; transform-origin: 30% 50%; }
+  .rl-on.mode-home .rl-words { --o: .16; --os: 2.1; transform-origin: 50% 50%; }
   .rl-on.mode-home .about-title { --d: 4svh; }
   .rl-on.mode-home :is(.tm-a-mark, .tm-a-bar, .contact-lede) { --d: 6.4svh; }
   .rl-on.mode-home .contact-pricing { --d: 8svh; }
@@ -281,16 +263,17 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
   .rl-on.mode-home #contact-grid > * + * { --d: 30svh; }
   .rl-on.mode-home :is(.hf-nav, .hf-follow) { --d: 19px; }
   .rl-on.mode-home .hf-ack { --d: 38px; }
-  .rl-on.mode-home :is(.rl-photo, .rl-wheel) { translate: 0 calc(var(--o) * var(--rl-land, 700px) * var(--rl-p, 0)); scale: calc(1 + (var(--os) - 1) * var(--rl-p, 0)); opacity: calc(1 - clamp(0, (var(--rl-p, 0) - .15) / .55, 1)); }
+  .rl-on.mode-home :is(.rl-photo, .rl-words) { translate: 0 calc(var(--o) * var(--rl-land, 700px) * var(--rl-p, 0)); scale: calc(1 + (var(--os) - 1) * var(--rl-p, 0)); opacity: calc(1 - clamp(0, (var(--rl-p, 0) - .15) / .55, 1)); }
   .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { --q: calc((1 - var(--rl-p, 1)) * (1 - var(--rl-p, 1))); translate: 0 calc(var(--d) * var(--q)); scale: calc(1 - .3 * var(--q)); }
   .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *):not(.about-title) { transform-origin: 0 0; }
   @supports (animation-timeline: scroll()) {
-    .rl-on.mode-home :is(.rl-photo, .rl-wheel) { translate: none; scale: none; opacity: 1; animation: rl-leave linear both; animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home :is(.rl-photo, .rl-words) { translate: none; scale: none; opacity: 1; animation: rl-leave linear both; animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
+    .rl-on.mode-home .rl-words { animation-name: rl-words; }
     .rl-on.mode-home :is(.about-title, #about-body blockquote, .about-photo, .tm-a-mark, .tm-a-bar, .tm-a-quote, .tm-a-who, .contact-lede, .contact-pricing, #contact-grid > *) { translate: none; scale: none; animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); }
     .rl-on.mode-home :is(.hf-nav, .hf-follow, .hf-ack) { animation: rl-arrive linear both; animation-timing-function: cubic-bezier(.333, .667, .667, 1); animation-timeline: view(); animation-range: entry 0% entry 100%; }
   }
-  /* phones and upright tablets: the photo is above the names, so it grows upwards, away from them */
-  @media (max-width: 760px), (orientation: portrait) { .rl-on.mode-home .rl-photo { --o: .1; --os: 1.5; transform-origin: 50% 100%; } .rl-on.mode-home .rl-wheel { --o: .1; transform-origin: 50% 100%; } }
+  /* phones and upright tablets: the photo grows upwards */
+  @media (max-width: 760px), (orientation: portrait) { .rl-on.mode-home .rl-photo { --o: .1; --os: 1.5; transform-origin: 50% 100%; } }
   /* phones: About's photo is above its title, so it has the least to travel */
   @media (max-width: 600px) { .rl-on.mode-home .about-photo { --d: 4svh; } .rl-on.mode-home #about-body .about-title { --d: 9.6svh; } .rl-on.mode-home #about-body blockquote { --d: 15svh; } }
 }
@@ -301,28 +284,10 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
 /* while reel-home.js measures the page, everything sits where it will end up */
 .rl-on.rl-still.mode-home :is(.rl, .home-secs) * { animation: none !important; translate: none !important; scale: none !important; }
 
-/* ---------- DRAFT: the project's name on the walls of a tunnel round the photo (js/reel-words.js) ---------- */
-.rl[data-words] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 0; min-height: 100svh; height: 100svh; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.rl[data-words] .rl-wheel { display: none; }
-.rl-words { position: absolute; left: 0; top: 0; pointer-events: none; }
-.rl[data-words] .rl-mid { grid-area: 1 / 1; place-self: center; container-type: normal; width: auto; height: auto; }
-.rl[data-words] .rl-photo { width: min(46vw, 44svh * .8); }
-@media (max-width: 760px), (orientation: portrait) { .rl[data-words] .rl-photo { width: min(50vw, 42svh * .8); } }
-@media (prefers-reduced-motion: no-preference) {
-  .rl-on.mode-home .rl-words { --o: .16; --os: 2.1; transform-origin: 50% 50%; }
-  @supports (animation-timeline: scroll()) { .rl-on.mode-home .rl-words { animation: rl-words linear both; animation-timeline: scroll(root); animation-range: 0% var(--rl-end, 50%); } }
-}
 @keyframes rl-words { 6% { opacity: 1; } 36%, to { opacity: 0; } to { translate: 0 calc(var(--o) * var(--rl-land, 700px)); scale: var(--os); } }   /* gone before the next section arrives */
 /* the project's title in the middle of its photo; white on dark photos, black on light ones (js/reel-home.js moves it) */
 .rl-title { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; text-align: center; font: 700 12cqw/.92 'Hoffman Sans Squeezed', var(--font); white-space: nowrap; color: #fff; }
 .rl-title.k { color: #0A0A0A; }
 .rl-title::before { content: ''; grid-area: 1 / 1; margin: -.75em -.7em; background: radial-gradient(closest-side, var(--patch) 45%, transparent); opacity: var(--show, 1); }
-.rl-title > span { grid-area: 1 / 1; position: relative; will-change: transform; }
-.rl-tl { display: block; will-change: transform; }
+.rl-title > span { grid-area: 1 / 1; position: relative; }
 .rl-tc { display: inline-block; }
-[data-title="roll"] .rl-tl { clip-path: inset(-.06em -1em 0); }
-@font-face { font-family: 'Hoffman Sans Semi Squeezed Variable'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiSqueezedVariable-caps.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
-[data-title="weight"] .rl-title { font-family: 'Hoffman Sans Semi Squeezed Variable', 'Hoffman Sans Semi Squeezed', var(--font); }
-[data-title="slice"] .rl-title > span:first-child .rl-tl { clip-path: inset(-.2em -1em 50%); } [data-title="slice"] .rl-title > span + span .rl-tl { clip-path: inset(50% -1em -.2em); }
-[data-title="shuffle"] .rl-tc { text-align: center; }
-[data-title="flip"] .rl-tc { backface-visibility: hidden; }
