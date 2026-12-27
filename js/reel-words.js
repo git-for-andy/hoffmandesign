@@ -72,19 +72,19 @@
   }
   var centre = 40;
   function measure() {
-    var r = root.getBoundingClientRect(), p = photo, x = 0, y = 0;
-    for (var e = p; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    var r = root.getBoundingClientRect(), p = getComputedStyle(photo), w = parseFloat(p.width), h = parseFloat(p.height), x = (r.width - w) / 2, y = (r.height - h) / 2;     // the photo's exact place (it's centred), whatever the scroll is doing to it
     W = root.clientWidth; H = Math.min(root.clientHeight, window.innerHeight);
-    if (!W || !p.offsetWidth) return;
+    if (!W || !w) return;
     dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     // the same corners as the border text (js/border-text.js): their centre is the centre of the logo's circle
-    var small = W <= 760, gap = small ? 15 : 21, g = Math.max(6, W * .007), logo = document.querySelector('.site-header hoffman-logo'), b = logo && logo.getBoundingClientRect();
+    var small = W <= 760, gap = small ? 15 : 21, g = small ? gap - 7 - 9 * .36 : gap - 9 - 11 * .36,   // g: round the photo, the same space as from the names to the border text (its centre line is 7 or 9 in from the edge, its letters 9 or 11 in size)
+      logo = document.querySelector('.site-header hoffman-logo'), b = logo && logo.getBoundingClientRect();
     if (window.scrollY < 4 || !far) centre = b && b.height ? (b.left + b.top + b.height) / 2 : 40;
     soft = small ? 4 : Math.max(6, W * .0055);
-    var q = gap, r2 = Math.min(p.offsetWidth / 2, parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0) + g;
-    near = track(x - g, y - g, x + p.offsetWidth + g, y + p.offsetHeight + g, r2);
+    var q = gap, r2 = Math.min(w / 2, parseFloat(p.borderTopLeftRadius) || 0) + g;
+    near = track(x - g, y - g, x + w + g, y + h + g, r2);
     far = track(q, q, W - q, H - q, Math.max(8, centre - q));
-    room = [H - q - (y + p.offsetHeight + g), W - q - (x + p.offsetWidth + g), y - g - q, x - g - q];
+    room = [H - q - (y + h + g), W - q - (x + w + g), y - g - q, x - g - q];
     cache = {}; clearings(); dirty = true; show();
   }
 
