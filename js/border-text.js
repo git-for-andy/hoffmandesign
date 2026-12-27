@@ -162,7 +162,7 @@
   window.addEventListener('scroll', onScroll, { passive: true });
 
   /* Footer floaters sit above the border text but must stay under the phone's black header bar.
-     The bar is opaque, so trimming them at its bottom edge looks exactly like passing underneath it,
+     Where the bar is solid (not on the homepage), trimming them at its bottom edge looks exactly like passing underneath it,
      and the trimmed part can't catch taps meant for the menu button. Only ever needed on phones,
      and only checked when something moves (a scroll, a resize, the menu opening). */
   var header = document.querySelector('.site-header');
@@ -171,7 +171,7 @@
   var tucked = false;
   function tuckUnderHeader() {
     if (!floaters.length) return;
-    var on = phone() && header && !document.documentElement.classList.contains('menu-open');
+    var on = phone() && header && !/, 0\)$|transparent/.test(getComputedStyle(header).backgroundColor) && !document.documentElement.classList.contains('menu-open');
     if (!on) {
       if (tucked) { floaters.forEach(function (el) { el.style.clipPath = ''; }); tucked = false; }
       return;

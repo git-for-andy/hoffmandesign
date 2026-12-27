@@ -333,16 +333,18 @@ float m2(vec2 p){ p = mod(p, 2.0); return p.x < 1.0 ? (p.y < 1.0 ? 0.0 : 3.0) : 
 float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
 `;
   const POST_BODY = {
-    dither: `void main(){
+    dither: `uniform float uBar; uniform float uTall;
+void main(){
   float cell = max(1.0, floor(uDpr * 2.5 + 0.5));
   vec2 pc = floor(gl_FragCoord.xy / cell);
   vec3 c = texture(uTex, (pc + 0.5) * cell / uRes).rgb;
   float bl = blueness(c);
   float v = mix(lum(c) * 1.2, c.b * 0.95, bl);
-  float on = step(bayer4(pc), v);
-  vec3 ink = mix(vec3(0.96, 0.97, 1.0), vec3(0.384, 0.369, 1.0), bl);
+  float menu = 1.0 - smoothstep(4.0, 40.0, (uRes.y - (pc.y + 0.5) * cell) / uRes.y * uTall - uBar);      // behind the menu the dots fill in solid, so its words stay readable
+  float on = step(mix(bayer4(pc), 0.22, menu), v); bl = mix(bl, step(0.6, bl), menu);
+  vec3 ink = mix(mix(vec3(0.96, 0.97, 1.0), vec3(1.0), menu), vec3(0.384, 0.369, 1.0), bl);
   vec3 inkL = mix(vec3(0.0), vec3(0.384, 0.369, 1.0), bl);
-  o = vec4(uLight > 0.5 ? mix(vec3(1.0), inkL, on) : ink * on, 1.0);
+  o = vec4((uLight > 0.5 ? inkL : ink) * on, on);                    // only the dots are drawn: the page shows through between them
 }`,
     halftone: `void main(){
   float cs = 6.5 * uDpr, ang = 0.7854;
@@ -401,6 +403,9 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rsTex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
+  let menuEnd = -99, looked = -9;                                   // where the menu ends, measured down from the top of the drawing
+  const header = document.querySelector(".site-header"), findBar = () => { menuEnd = header ? header.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top : -99; };
+  window.addEventListener("scroll", findBar, { passive: true });
   function endFrame() {
     if (FX === "none") return;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, rsFbo);
@@ -410,7 +415,8 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PP.p); gl.bindVertexArray(emptyVAO);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rsTex); gl.uniform1i(PP.u.uTex, 0);
-    gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr * (S.mobile ? 0.8 : 1)); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
+    if (S.t - looked > 0.3 || S.t < looked) { looked = S.t; findBar(); }              // the page can shift without a scroll
+    gl.uniform1f(PP.u.uBar, menuEnd); gl.uniform1f(PP.u.uTall, S.tall); gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr * (S.mobile ? 0.8 : 1)); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -419,8 +425,8 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   function resize() {
     S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 48 : 88;      // phones: smaller shapes, and dither dots smaller to match (see endFrame)
     S.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    S.w = canvas.clientWidth; S.h = canvas.clientHeight;
-    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.h * S.dpr);
+    S.w = canvas.clientWidth; S.tall = canvas.clientHeight; S.pad = Math.max(0, -canvas.offsetTop); S.h = S.tall - 2 * S.pad;      // pad: how far shapes may be seen past the top and bottom (--hf-spill)
+    canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.tall * S.dpr);
     S.F = (S.h / 2) / Math.tan(S.fov / 2);
     const near = S.F * 0.25, far = S.F * 5;
     uA = -(far + near) / (far - near); uB = -2 * far * near / (far - near);
@@ -429,7 +435,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   }
   function camUniforms(P) {
     gl.uniform3f(P.u.uC, S.w / 2, S.h / 2, S.F);
-    gl.uniform2f(P.u.uS, S.F / (S.w / 2), S.F / (S.h / 2));
+    gl.uniform2f(P.u.uS, S.F / (S.w / 2), S.F / (S.tall / 2));
     gl.uniform2f(P.u.uAB, uA, uB);
   }
   function begin() {
@@ -470,7 +476,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   }
   function place(link, x, y, z, d) {
     const p = project(x, y, z);
-    link.style.left = (p.x + canvas.offsetLeft) + "px"; link.style.top = (p.y + canvas.offsetTop) + "px";
+    link.style.left = (p.x + canvas.offsetLeft) + "px"; link.style.top = (p.y + canvas.offsetTop + S.pad) + "px";
     link.style.width = d * p.k + "px"; link.style.height = d * p.k + "px";
   }
 
@@ -490,7 +496,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
 
   /* =================== input + loop =================== */
   let app = null, visible = false, running = false, last = 0, entered = false, pmx = 0, pmy = 0, grabbed = false;
-  function loc(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function loc(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top - S.pad }; }
   container.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const p = loc(e); S.mouse.x = p.x; S.mouse.y = p.y; S.mouse.active = true; });
   container.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !S.mouse.down) S.mouse.active = false; });
   container.addEventListener("pointerdown", (e) => {
@@ -648,10 +654,12 @@ function Phys3(cfg) {
       }
       for (let i = 0; i < n; i++) {
         const b = bodies[i]; if (b.held) continue; const r = b.r;
-        if (P.floor && b.y + r > S.h) { b.y = S.h - r; b.touch = true; wall(b, 0, -1, 0); }
-        if (P.ceil && b.y - r < 0) { b.y = r; wall(b, 0, 1, 0); }
+        // the walls follow the view: near shapes look bigger and further out, so they turn back sooner. A little spill at the top and bottom, none at the sides.
+        const k = Math.max(1, S.F / (S.F - b.z)), hw = (S.w / 2 - 20) / k, hh = S.h / 2, x0 = S.w / 2 - hw, x1 = S.w / 2 + hw, y0 = hh - (hh + 26) / k, y1 = hh + (hh + 12) / k;
+        if (P.floor && b.y + r > y1) { b.y = y1 - r; b.touch = true; wall(b, 0, -1, 0); }
+        if (P.ceil && b.y - r < y0) { b.y = y0 + r; wall(b, 0, 1, 0); }
         if (P.walls) {
-          if (b.x - r < 0) { b.x = r; b.touch = true; wall(b, 1, 0, 0); } else if (b.x + r > S.w) { b.x = S.w - r; b.touch = true; wall(b, -1, 0, 0); }
+          if (b.x - r < x0) { b.x = x0 + r; b.touch = true; wall(b, 1, 0, 0); } else if (b.x + r > x1) { b.x = x1 - r; b.touch = true; wall(b, -1, 0, 0); }
         }
         if (b.z > P.D) { b.z = P.D; b.touch = true; wall(b, 0, 0, -1); } else if (b.z < -P.D) { b.z = -P.D; b.touch = true; wall(b, 0, 0, 1); }
       }
