@@ -97,7 +97,6 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
 .site-nav a { font-size: clamp(30px, 3.5vw, 68px); font-weight: 600; letter-spacing: -.035em; line-height: 1; text-decoration: none; transition: font-size .45s cubic-bezier(.2, .8, .2, 1), color .2s ease; }
 .site-header.is-scrolled .brand { --hoffman-logo-height: clamp(52px, 5vw, 96px); }
 .site-header.is-scrolled .site-nav a { font-size: clamp(22px, 2.3vw, 44px); }
-.site-nav a:hover { color: var(--brand); }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -504,7 +503,8 @@ hoffman-logo:defined img { display: none; } /* the fallback image is only for wh
   .mobile-menu.is-open a:nth-child(3) { transition-delay: .08s; }
   .mobile-menu.is-open a:nth-child(4) { transition-delay: .12s; }
   .mobile-menu.is-open a:nth-child(5) { transition-delay: .16s; }
-  .mobile-menu a:hover, .mobile-menu a:active { color: var(--brand); }
+  .mobile-menu a { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .mobile-menu a:active { transform: skewX(-11deg); }   /* menu words lean but stay black or white (Andy, 27 Dec) */
   .mobile-menu a:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 8px; }
   html.menu-open { overflow: hidden; }
 }
@@ -604,7 +604,6 @@ button.sh:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; 
   html[data-theme="light"] .menu-line { background: #0A0A0A; }
   html[data-theme="light"] .mobile-menu { background: #FFFFFF; }
   html[data-theme="light"] .mobile-menu a { color: #0A0A0A; }
-  html[data-theme="light"] .mobile-menu a:hover, html[data-theme="light"] .mobile-menu a:active { color: var(--brand); }
   html[data-theme="light"] .mm-theme { color: #0A0A0A; }   /* the Dark / Light switch turns black on the white menu */
 }
 
@@ -680,8 +679,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 @media (prefers-reduced-motion: reduce) { .sh .sh-text { transition: none; } }
 
 /* Desktop menu flips to stay readable over black or white areas (js/nav-contrast.js) */
-.site-nav a.on-dark:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-dark { color: #FFFFFF; }
-.site-nav a.on-light:not(:hover):not(:focus-visible), .site-nav .theme-toggle.on-light { color: #0A0A0A; }
+.site-nav a.on-dark, .site-nav .theme-toggle.on-dark { color: #FFFFFF; }
+.site-nav a.on-light, .site-nav .theme-toggle.on-light { color: #0A0A0A; }
 .site-nav .theme-toggle { transition: color .2s ease; }
 
 /* Over the Dark / Light switch the cursor dot becomes a purple triangle that nudges the way the switch will go:
