@@ -323,3 +323,6 @@ html.rl-on.mode-home #kind-body .sec-title { margin-bottom: calc(-.1425 * clamp(
 [data-title="roll"] .rl-tl { clip-path: inset(-.06em -1em 0); }
 @font-face { font-family: 'Hoffman Sans Semi Squeezed Variable'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiSqueezedVariable-caps.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 [data-title="weight"] .rl-title { font-family: 'Hoffman Sans Semi Squeezed Variable', 'Hoffman Sans Semi Squeezed', var(--font); }
+[data-title="slice"] .rl-title > span:first-child .rl-tl { clip-path: inset(-.2em -1em 50%); } [data-title="slice"] .rl-title > span + span .rl-tl { clip-path: inset(50% -1em -.2em); }
+[data-title="shuffle"] .rl-tc { text-align: center; }
+[data-title="flip"] .rl-tc { backface-visibility: hidden; }
