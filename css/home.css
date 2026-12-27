@@ -18,7 +18,7 @@
 /* ---------- home ---------- */
 .mode-home .hero { min-height: 0; padding: var(--hd-top) var(--gr) 0 var(--gl); }
 .mode-home .hero > * { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* headline kept for search engines and screen readers */
-.mode-home #work, .mode-home .section-note { display: none; }
+.mode-home #work { display: none; }
 .tn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 
 /* the section pills in one centred row; whichever opens shows full width underneath */

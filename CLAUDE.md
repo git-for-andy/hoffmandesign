@@ -5,6 +5,7 @@ Andy's logo and brand design studio site, hoffmandesign.com.au. Andy is a design
 ## Publishing
 - Netlify publishes every push to `main` straight to the live site. Work on a new branch, show Andy, and merge or push to `main` only when he says to publish.
 - Andy also edits content at /admin, which commits to `main`. Pull `main` before starting and again before publishing.
+- Before every publish, clean up first: remove dead code and unused files, and check nothing added slows the page down.
 - This repository is public and its files are served on the site: no client lists, private details, passwords or keys.
 
 ## Running it

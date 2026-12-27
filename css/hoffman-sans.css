@@ -35,8 +35,6 @@ body .site-nav a { font-size: clamp(36px, 4.2vw, 82px); }
 /* Project titles always on one line. The text column is a little wider (4 : 7 instead of 3 : 8),
    and every title shares one size, small enough for the longest ("Compostable Alternatives",
    about 10.9em wide with its pill, in Squeezed capitals) to fit the column, with a little room for longer names. */
-body .project-name { font-size: min(calc(var(--t-h3) * 1.25), calc((100cqi - 10px) / 11.5)); }   /* Squeezed is narrow, so a touch larger */
-body .project-name a { white-space: nowrap; }
 
 /* Kind words: the quote runs wider across the page, so it takes fewer lines */
 body .tm-a-quote { max-width: 34ch; }
@@ -50,8 +48,7 @@ body .sh { gap: clamp(14px, 2vw, 44px); }   /* narrower letters need less space 
 body .pt, body .tm-c-chip .pt { top: -.074em; }
 
 /* Project titles in Squeezed capitals, like the navigation and section titles */
-body .project-name { text-transform: uppercase; font-family: 'Hoffman Sans Squeezed', var(--font); }
-body .project-name .pt, body .sh .pt { top: 0; }   /* Squeezed capitals already sit in the middle */
+body .sh .pt { top: 0; }   /* Squeezed capitals already sit in the middle */
 /* Kind words name tags: their uneven padding was set for Epilogue; even it out for Hoffman Sans,
    whose capitals sit .074em low in a 1em line */
 body .tm-name { padding: .366em .9em .514em; }
@@ -61,7 +58,6 @@ body .deliverables li { padding: .5em 1em .6em; }
 body .p-cta a { padding: .56em 1.2em .72em; }
 body h2 .n { padding-top: 0; padding-bottom: .15em; }
 /* Project title pills: half the space between the title and the pill's edge (was .42em .72em) */
-body .project-name a { padding: .17em .3em; line-height: 1; }   /* about .4em of space around the capitals, half the old .8em */
 
 /* Homepage headline: tracking -25 (-0.025em), as set in design apps */
 body .hero-intro { letter-spacing: -.025em !important; }
@@ -76,16 +72,9 @@ body .hero-intro { letter-spacing: -.025em !important; }
 }
 
 /* Project names on the homepage: plain black (white in dark mode) Squeezed capitals, no pill */
-body .project-name { font-size: min(calc(var(--t-h3) * 1.69), calc((100cqi - 4px) / 9.25)); }   /* 50% bigger again, capped so the longest name (about 9.2em wide) still fits its column on one line */
-body .project-name a { padding: 0; background: none; border: 0; border-radius: 0; color: var(--ink); }
-body .project-name a:hover { background: none; color: var(--brand); }
 
 /* "View project": the same size as "See branding packages and prices", sitting close under the project name */
-body .project-link { font-size: clamp(17px, 1.3vw, 24px); }
-body .project-link { font-weight: 600; color: inherit; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* purple underline and arrow, like the pricing link */
 
 /* Number, name and "View project" sit tight together, with the same small gap between each (Andy's mock-up):
    the boxes hug the letters, then the gaps are set from the name's size */
 body .project-index { line-height: 1; }
-body .project-name { line-height: .75; margin-top: .05em; margin-bottom: -.03em; }
-body .project-link { line-height: 1; margin-top: 0; }

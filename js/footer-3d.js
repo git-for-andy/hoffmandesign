@@ -2,7 +2,7 @@
    Plain WebGL2, no libraries. Dithered (1-bit) look, brand purple #625EFF, follows the site's light/dark switch (html[data-theme]).
    Hover Instagram / Facebook: the icon pauses and pops forward and the crowd parts, so the link is easy to click.
    Press and hold on empty space: black hole. Let go: blast. Grab any smiley or H and throw it (mouse or finger).
-   Settings: CFG (counts, depth, fog, push, holdPull, release), HIT (click area of the social icons), HOVER, FX.
+   Settings: CFG (counts, depth, fog, push, holdPull, release), HIT (click area of the social icons).
    This file is generated from the footer prototype; the old 2D footer lives on as js/footer-2d.js (used when WebGL2 isn't available). */
 const HF3 = (function () {
   const CONFIG = {
@@ -10,8 +10,7 @@ const HF3 = (function () {
     facebookUrl: "https://www.facebook.com/andyhoffmandesign/"
   };
   const TAU = Math.PI * 2;
-  const DARK = true; /*@DARK*/
-  const INK = DARK ? [0.92, 0.93, 1.0] : [0.045, 0.045, 0.068], BLUE = [0.384, 0.369, 1.0];
+  const INK = [0.92, 0.93, 1.0], BLUE = [0.384, 0.369, 1.0];
   const container = document.getElementById("hoffman-footer");
   const canvas = document.getElementById("hoffman-footer-canvas");
   const igLink = document.getElementById("social-link-ig");
@@ -27,7 +26,7 @@ const HF3 = (function () {
     mouse: { x: -9999, y: -9999, vx: 0, vy: 0, active: false, down: false }
   };
 
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
+  const gl = canvas.getContext("webgl2", { antialias: false, depth: false });
   if (!gl) {
     const msg = document.createElement("div");
     msg.textContent = "This prototype needs WebGL2 (any recent browser).";
@@ -256,19 +255,18 @@ void main(){
   vec3 L2 = normalize(vec3(0.75, -0.15, 0.55));
   float d1 = max(dot(n, L1), 0.0), d2 = max(dot(n, L2), 0.0);
   float hemi = 0.5 + 0.5 * dot(n, up);
-  vec3 diff = uCol * (${DARK ? '0.16 + 0.78 * d1 + 0.22 * d2 + 0.08 * hemi' : '0.22 + 0.70 * d1 + 0.20 * d2 + 0.16 * hemi'});
+  vec3 diff = uCol * (0.16 + 0.78 * d1 + 0.22 * d2 + 0.08 * hemi);
   vec3 r = reflect(-v, n);
   float sky = smoothstep(-0.5, 0.9, dot(r, up));
-  vec3 env = mix(${DARK ? 'vec3(0.02, 0.02, 0.07), vec3(0.55, 0.6, 0.95)' : 'vec3(0.10, 0.10, 0.20), vec3(0.96, 0.97, 1.0)'}, sky);
+  vec3 env = mix(vec3(0.02, 0.02, 0.07), vec3(0.55, 0.6, 0.95), sky);
   env += vec3(1.0) * pow(max(dot(r, L1), 0.0), 10.0) * 1.3 + vec3(0.8, 0.85, 1.0) * pow(max(dot(r, L2), 0.0), 24.0) * 0.8;
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.5);
   float F = mix(0.10, 1.0, fr);
   vec3 h1 = normalize(L1 + v);
   float spec = pow(max(dot(n, h1), 0.0), 140.0) * 1.5 + pow(max(dot(n, normalize(L2 + v)), 0.0), 60.0) * 0.35;
   vec3 col = diff + env * F * uGloss + vec3(spec);
-  ${DARK ? 'col += vec3(0.25, 0.22, 1.0) * pow(fr, 2.2) * 0.55;' : ''}
-  col = mix(col, vec3(${DARK ? '0.0' : '1.0'}), uFog);
-  o = vec4(col, 1.0);
+  col += vec3(0.25, 0.22, 1.0) * pow(fr, 2.2) * 0.55;
+  o = vec4(col * (1.0 - uFog), 1.0);
 }`;
   const SVS = `#version 300 es
 uniform vec3 uP; uniform vec2 uSz; uniform vec3 uC; uniform vec2 uS; uniform vec2 uAB;
@@ -317,23 +315,18 @@ void main(){ float d = length(vUV); float a;
   const COLOR = { smile: INK, h: INK, ig: BLUE, fb: BLUE };
 
 
-  /* =================== post-processing (dither / halftone / riso) =================== */
-  const FX = "dither"; /*@FX*/
+  /* =================== the dither: turns the drawn scene into dots =================== */
   const POST_VS = `#version 300 es
 out vec2 vUV;
 void main(){ vec2 c = vec2((gl_VertexID & 1) == 0 ? 0.0 : 1.0, (gl_VertexID & 2) == 0 ? 0.0 : 1.0); vUV = c; gl_Position = vec4(c * 2.0 - 1.0, 0.0, 1.0); }`;
-  const POST_HEAD = `#version 300 es
+  const POST_FS = `#version 300 es
 precision highp float;
-in vec2 vUV; uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform float uT; uniform float uLight;
+in vec2 vUV; uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform float uLight; uniform float uBar; uniform float uTall;
 out vec4 o;
 float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 float blueness(vec3 c){ return clamp((c.b - max(c.r, c.g)) * 3.0, 0.0, 1.0); }
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float m2(vec2 p){ p = mod(p, 2.0); return p.x < 1.0 ? (p.y < 1.0 ? 0.0 : 3.0) : (p.y < 1.0 ? 2.0 : 1.0); }
 float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
-`;
-  const POST_BODY = {
-    dither: `uniform float uBar; uniform float uTall;
 void main(){
   float cell = max(1.0, floor(uDpr * 2.5 + 0.5));
   vec2 pc = floor(gl_FragCoord.xy / cell);
@@ -345,50 +338,11 @@ void main(){
   vec3 ink = mix(mix(vec3(0.96, 0.97, 1.0), vec3(1.0), menu), vec3(0.384, 0.369, 1.0), bl);
   vec3 inkL = mix(vec3(0.0), vec3(0.384, 0.369, 1.0), bl);
   o = vec4((uLight > 0.5 ? inkL : ink) * on, on);                    // only the dots are drawn: the page shows through between them
-}`,
-    halftone: `void main(){
-  float cs = 6.5 * uDpr, ang = 0.7854;
-  mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-  vec2 p = R * gl_FragCoord.xy;
-  vec2 id = floor(p / cs), ctr = (id + 0.5) * cs;
-  vec2 back = ctr * R;                       // inverse rotation
-  vec3 c = vec3(0.0); float k = cs * 0.3;
-  vec2 offs[5] = vec2[5](vec2(0.0), vec2(k, 0.0), vec2(-k, 0.0), vec2(0.0, k), vec2(0.0, -k));
-  for (int i = 0; i < 5; i++) c += texture(uTex, (back + offs[i] * R) / uRes).rgb;
-  c /= 5.0;
-  float v = max(max(c.r, c.g), c.b);
-  float rad = cs * 0.74 * sqrt(clamp(v * 1.05, 0.0, 1.0));
-  float aa = 0.75 * uDpr;
-  float a = smoothstep(rad + aa, rad - aa, length(p - ctr)) * step(0.02, v);
-  vec3 col = c / max(v, 0.001);
-  o = vec4(col * a, 1.0);
-}`,
-    riso: `void main(){
-  float u = uDpr;
-  vec3 paper = vec3(0.0);
-  vec4 t1 = texture(uTex, vUV + vec2(2.4, -1.5) * u / uRes);     // cream plate (slightly misregistered)
-  vec4 t2 = texture(uTex, vUV + vec2(-2.6, 1.7) * u / uRes);     // blue plate
-  float g1 = 0.62 * hash(floor(gl_FragCoord.xy / (0.9 * u)) + 3.1) + 0.38 * hash(floor(gl_FragCoord.xy / (5.0 * u)) + 7.7);
-  float g2 = 0.62 * hash(floor(gl_FragCoord.xy / (0.9 * u)) + 19.4) + 0.38 * hash(floor(gl_FragCoord.xy / (5.0 * u)) + 11.2);
-  float c1 = smoothstep(0.18, 0.72, lum(t1.rgb)) * (1.0 - blueness(t1.rgb) * 0.95);
-  float tok = smoothstep(0.85, 1.0, t2.a);
-  float bl2 = blueness(t2.rgb) * smoothstep(0.08, 0.5, t2.b);
-  float shade = tok * (1.0 - smoothstep(0.08, 0.7, lum(t2.rgb))) * (1.0 - bl2);   // blue ink fills the shadows of the white tokens
-  float glow = (1.0 - tok) * clamp(t2.a * 1.6, 0.0, 1.0);
-  float c2 = clamp(bl2 + shade * 0.9 + glow * 0.8, 0.0, 1.0);
-  float ink1 = smoothstep(g1 - 0.14, g1 + 0.14, c1 * 1.04);
-  float ink2 = smoothstep(g2 - 0.14, g2 + 0.14, c2 * 1.04);
-  vec3 col = paper + vec3(0.035, 0.034, 0.05) * step(0.93, hash(floor(gl_FragCoord.xy / u) + 5.5));
-  col = mix(col, vec3(0.29, 0.29, 1.0) * (0.9 + 0.14 * g2), ink2 * 0.96);
-  col = mix(col, vec3(0.97, 0.95, 0.88) * (0.88 + 0.16 * g1), ink1 * 0.97);
-  o = vec4(col, 1.0);
-}`
-  };
-  let PP = null, msFbo = null, msRb = null, msDepth = null, rsFbo = null, rsTex = null;
-  if (FX !== "none") PP = prog(POST_VS, POST_HEAD + POST_BODY[FX]);
+}`;
+  const PP = prog(POST_VS, POST_FS);
+  let msFbo = null, msRb = null, msDepth = null, rsFbo = null, rsTex = null, sceneW = 1, sceneH = 1;
   function makeTargets() {
-    if (FX === "none") return;
-    const w = canvas.width, h = canvas.height;
+    const w = sceneW = Math.max(1, Math.round(S.w)), h = sceneH = Math.max(1, Math.round(S.tall));      // one point per screen pixel: each dot is 2 or more wide and only reads its middle
     [msFbo, rsFbo].forEach((f) => f && gl.deleteFramebuffer(f)); [msRb, msDepth].forEach((r) => r && gl.deleteRenderbuffer(r)); if (rsTex) gl.deleteTexture(rsTex);
     msFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
     msRb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, msRb); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.RGBA8, w, h);
@@ -407,16 +361,15 @@ void main(){
   const header = document.querySelector(".site-header"), findBar = () => { menuEnd = header ? header.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top : -99; };
   window.addEventListener("scroll", findBar, { passive: true });
   function endFrame() {
-    if (FX === "none") return;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, rsFbo);
-    gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, sceneW, sceneH, 0, 0, sceneW, sceneH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PP.p); gl.bindVertexArray(emptyVAO);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rsTex); gl.uniform1i(PP.u.uTex, 0);
     if (S.t - looked > 0.3 || S.t < looked) { looked = S.t; findBar(); }              // the page can shift without a scroll
-    gl.uniform1f(PP.u.uBar, menuEnd); gl.uniform1f(PP.u.uTall, S.tall); gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr * (S.mobile ? 0.8 : 1)); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
+    gl.uniform1f(PP.u.uBar, menuEnd); gl.uniform1f(PP.u.uTall, S.tall); gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr * (S.mobile ? 0.8 : 1)); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -439,8 +392,8 @@ void main(){
     gl.uniform2f(P.u.uAB, uA, uB);
   }
   function begin() {
-    if (FX !== "none") gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
+    gl.viewport(0, 0, sceneW, sceneH);
     gl.depthMask(true); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.CULL_FACE);
   }
@@ -449,8 +402,8 @@ void main(){
     if (a < 0.004) return;
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(PS.p); gl.bindVertexArray(emptyVAO); camUniforms(PS);
-    gl.uniform3f(PS.u.uP, x, y, z); gl.uniform2f(PS.u.uSz, sx, sy); if (DARK) { gl.uniform3f(PS.u.uCol, 0.38, 0.36, 1.0); a *= 1.3; } else gl.uniform3f(PS.u.uCol, 0.22, 0.22, 0.6);
-    gl.uniform1f(PS.u.uA, a); gl.uniform1f(PS.u.uRing, ring || 0);
+    gl.uniform3f(PS.u.uP, x, y, z); gl.uniform2f(PS.u.uSz, sx, sy); gl.uniform3f(PS.u.uCol, 0.38, 0.36, 1.0);
+    gl.uniform1f(PS.u.uA, a * 1.3); gl.uniform1f(PS.u.uRing, ring || 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
   }
@@ -535,7 +488,7 @@ void main(){
     
   }
 
-  return { gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink, INK, BLUE };
+  return { gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink };
 })();
 
 /* Shared 3D rigid-body-ish physics for the toy-box and zero-g scenes.
@@ -672,7 +625,7 @@ function Phys3(cfg) {
         const sp = Math.hypot(b.vx, b.vy, b.vz), q = b.q, w = q[0], x = q[1], y = q[2], z = q[3];
         const nx = 2 * (x * z + w * y), ny = 2 * (y * z - w * x), nz = 1 - 2 * (x * x + y * y);
         const calm = 1 - Math.min(1, sp / 130), sg = nz >= 0 ? 1 : -1;
-        const ex = ny * sg * 1 - 0, ey = -nx * sg, k = P.settle * 38 * calm, c = Math.sqrt(k) * 1.3;
+        const ex = ny * sg, ey = -nx * sg, k = P.settle * 38 * calm, c = Math.sqrt(k) * 1.3;
         // torque = n x target(0,0,sg)  ->  (ny*sg, -nx*sg, 0)
         b.wx += (ex * k - b.wx * c * calm) * h; b.wy += (ey * k - b.wy * c * calm) * h;
       }
@@ -702,7 +655,6 @@ function Phys3(cfg) {
 (function () {
   const { S, gl, rnd, ss, shadow, drawObj, place, igLink, fbLink, Q, elastic } = HF3;
   const HIT = 1.5;   // clickable area of the social icons, as a multiple of the icon size (bigger = easier to catch)
-  const HOVER = "part"; /*@HOVER*/  // wiggle | flip | part
   if (!gl) return;
 
   /* ---- Settings ----
@@ -724,7 +676,7 @@ function Phys3(cfg) {
   let phys, holdAt = 0, hold = null, started = false, spawnT = 0, grab = null;
   const hov = { ig: { on: false, v: 0, t0: 0, off: 0, near: 0 }, fb: { on: false, v: 0, t0: 0, off: 0, near: 0 } };
   [["ig", igLink], ["fb", fbLink]].forEach(([k, el]) => {
-    el.addEventListener("mouseenter", () => { if (!hov[k].on) hov[k].t0 = S.t; hov[k].on = true; hov[k].off = 0; if (hov[k].wasOn) return; if (HOVER === "part") partCrowd(k); });
+    el.addEventListener("mouseenter", () => { if (!hov[k].on) hov[k].t0 = S.t; hov[k].on = true; hov[k].off = 0; if (hov[k].wasOn) return; partCrowd(k); });
     el.addEventListener("mouseleave", () => { hov[k].off = S.t + 0.3; });   // short grace period so slipping off the edge does not drop it
   });
   const social = (k) => phys.bodies.find((b) => b.kind === k);
@@ -764,7 +716,7 @@ function Phys3(cfg) {
     b.vx += rnd(-1, 1) * 40 * CFG.drift * h; b.vy += rnd(-1, 1) * 40 * CFG.drift * h; b.vz += rnd(-1, 1) * 30 * CFG.drift * h;
     const sp = Math.hypot(b.vx, b.vy, b.vz);
     if (sp < 14 * CFG.drift) { const k = 1 + h * 2; b.vx *= k; b.vy *= k; b.vz *= k; }
-    if (HOVER === "part" && !b.social) {
+    if (!b.social) {
       ["ig", "fb"].forEach((k) => { if (!hov[k].on) return; const t = social(k), ex = b.x - t.x, ey = b.y - t.y, ez = b.z - t.z, ed = Math.hypot(ex, ey, ez) || 1, R = b.r * 3.1; if (ed < R) { const f = 1 - ed / R; b.vx += ex / ed * 2200 * f * h; b.vy += ey / ed * 2200 * f * h; b.vz += ez / ed * 900 * f * h; } });
     }
     if (grab && grab === b) {
@@ -797,7 +749,7 @@ function Phys3(cfg) {
       const f = Math.exp(-d / 380), t = Math.min(1, (S.t - holdAt) / 0.5);
       const pull = (900 + 900 * t) * CFG.holdPull * f, sw = 1100 * CFG.holdSwirl * f;
       b.vx += (-dx / d) * pull * h + (-dy / d) * sw * h; b.vy += (-dy / d) * pull * h + (dx / d) * sw * h; b.vz += (-dz / d) * pull * 0.6 * h;
-      b.wz += (dx / d) * 0; b.wx += 8 * f * h; b.wy += 6 * f * h;
+      b.wx += 8 * f * h; b.wy += 6 * f * h;
       const k = 1 / (1 + 1.6 * f * h); b.vx *= k; b.vy *= k; b.vz *= k;     // gather rather than fly past
     } else {
       const R = 170 + b.r; if (d < R) { const f = (1 - d / R); const push = 3200 * f * f * CFG.push; b.vx += (dx / d) * push * h; b.vy += (dy / d) * push * h; b.vz += (dz / d) * push * 0.5 * h; b.wx += (dy / d) * 14 * f * h; b.wy -= (dx / d) * 14 * f * h; }
@@ -863,19 +815,13 @@ function Phys3(cfg) {
           // face the camera, leaning a little towards the cursor
           const ax = Math.max(-0.5, Math.min(0.5, (S.mouse.y - b.y) * 0.004)), ay = Math.max(-0.5, Math.min(0.5, (S.mouse.x - b.x) * -0.004));
           let qt = Q.mul(Q.axis(1, 0, 0, ax), Q.axis(0, 1, 0, ay));
-          if (HOVER === "wiggle") { qt = Q.mul(Q.axis(0, 0, 1, Math.sin(t * 9) * 0.2 * Math.exp(-t * 0.25)), qt); o.ss *= 1 + 0.07 * Math.sin(t * 11) * v; o.sa = [0, 1, 0]; }
-          if (HOVER === "flip") qt = Q.mul(Q.axis(0, 1, 0, t * 4.4), qt);
-          if (HOVER === "part") { o.y -= Math.abs(Math.sin(t * 6.5)) * 20 * v; qt = Q.mul(Q.axis(0, 0, 1, Math.sin(t * 6.5) * 0.12), qt); }
+          o.y -= Math.abs(Math.sin(t * 6.5)) * 20 * v; qt = Q.mul(Q.axis(0, 0, 1, Math.sin(t * 6.5) * 0.12), qt);
           // blend from the tumbling orientation to the target one
           const q0 = o.q, dot = q0[0] * qt[0] + q0[1] * qt[1] + q0[2] * qt[2] + q0[3] * qt[3], sg = dot < 0 ? -1 : 1;
           const qq = [0, 1, 2, 3].map((i) => q0[i] * (1 - v) + qt[i] * sg * v), ql = Math.hypot(qq[0], qq[1], qq[2], qq[3]);
           o.q = qq.map((c) => c / ql);
           // glow + effects behind the token
-          if (HOVER === "part") {
-            for (let r = 0; r < 3; r++) { const ph = ((t * 0.9 + r / 3) % 1); shadow(b.x, b.y, b.z - 10, b.r * (1.1 + 2.6 * ph) / 0.9, b.r * (1.1 + 2.6 * ph) / 0.9, 0.9 * (1 - ph) * v, 0.9); }
-          } else {
-            shadow(b.x, b.y, b.z - 12, b.r * 2.1, b.r * 2.1, (0.55 + 0.15 * Math.sin(t * 6)) * v);
-          }
+          for (let r = 0; r < 3; r++) { const ph = ((t * 0.9 + r / 3) % 1); shadow(b.x, b.y, b.z - 10, b.r * (1.1 + 2.6 * ph) / 0.9, b.r * (1.1 + 2.6 * ph) / 0.9, 0.9 * (1 - ph) * v, 0.9); }
         }
         drawObj(o);
       });

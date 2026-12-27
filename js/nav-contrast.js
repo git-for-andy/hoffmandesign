@@ -61,13 +61,12 @@
   var header = document.querySelector('.site-header'), foot = document.getElementById('hoffman-footer-canvas');
   function overFooter() {
     var clear = /, 0\)$|transparent/.test(getComputedStyle(header).backgroundColor);
-    document.documentElement.classList.toggle('over-footer', !!foot && clear && foot.getBoundingClientRect().top < header.getBoundingClientRect().bottom);
+    return document.documentElement.classList.toggle('over-footer', !!foot && clear && foot.getBoundingClientRect().top < header.getBoundingClientRect().bottom);
   }
 
   function check() {
     queued = false;
-    overFooter();
-    if (getComputedStyle(nav).display === 'none') return;   // phones use the black header bar instead
+    if (overFooter() || getComputedStyle(nav).display === 'none') return;   // phones use the black header bar instead
     items.forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width) return;
