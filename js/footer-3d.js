@@ -410,14 +410,14 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PP.p); gl.bindVertexArray(emptyVAO);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rsTex); gl.uniform1i(PP.u.uTex, 0);
-    gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
+    gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr * (S.mobile ? 0.8 : 1)); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   /* =================== camera + drawing =================== */
   let uA = 0, uB = 0;
   function resize() {
-    S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 60 : 88;
+    S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 48 : 88;      // phones: smaller shapes, and dither dots smaller to match (see endFrame)
     S.dpr = Math.min(window.devicePixelRatio || 1, 2);
     S.w = canvas.clientWidth; S.h = canvas.clientHeight;
     canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.h * S.dpr);
