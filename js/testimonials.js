@@ -112,7 +112,7 @@
       show(i + 1);
     }
     if (bar) bar.addEventListener('animationend', autoNext);
-    if (auto && 'IntersectionObserver' in window) { io = new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; state(); }); io.observe(root); }
+    if (auto && 'IntersectionObserver' in window) { io = new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; state(); }); io.observe(root); }
     if (auto) poll = setInterval(state, 300);   // picks up the section opening or closing
     root.querySelector('.prev').addEventListener('click', function () { show(i - 1); });
     root.querySelector('.next').addEventListener('click', function () { show(i + 1); });

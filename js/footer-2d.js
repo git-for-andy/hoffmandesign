@@ -501,7 +501,7 @@
     if ("IntersectionObserver" in window) {
       // only simulate while the footer is on screen, so the drop plays when people scroll down to it
       new IntersectionObserver((entries) => {
-        visible = entries[0].isIntersecting;
+        visible = entries[entries.length - 1].isIntersecting;
         if (visible) start();
       }, { threshold: 0.1 }).observe(container);
     } else {

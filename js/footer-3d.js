@@ -515,7 +515,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
 
   function frame(ts) {
     if (!visible) { running = false; return; }
-    const dt = Math.min((ts - last) / 1000, 1 / 30); last = ts; S.t += dt;
+    const dt = Math.max(0.001, Math.min((ts - last) / 1000, 0.1)); last = ts; S.t += dt;      // slow screens draw fewer pictures, but everything still moves at its real speed
     const m = S.mouse;
     if (m.active && dt > 0) { const k = Math.min(1, dt * 12); m.vx += ((m.x - pmx) / dt - m.vx) * k; m.vy += ((m.y - pmy) / dt - m.vy) * k; } else { m.vx *= 0.9; m.vy *= 0.9; }
     pmx = m.x; pmy = m.y;
@@ -525,7 +525,7 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
   function start(a) {
     app = a; resize(); window.addEventListener("resize", resize);
     const go = (v) => { visible = v; if (!v || running) return; if (!entered) { entered = true; if (app.enter) app.enter(); } running = true; last = performance.now(); requestAnimationFrame(frame); };
-    if ("IntersectionObserver" in window) new IntersectionObserver((en) => go(en[0].isIntersecting), { threshold: 0.1 }).observe(container); else go(true);
+    if ("IntersectionObserver" in window) new IntersectionObserver((en) => go(en[en.length - 1].isIntersecting), { threshold: 0.1 }).observe(container); else go(true);
     
   }
 
@@ -673,7 +673,7 @@ function Phys3(cfg) {
 
   function update(dt, live, extra) {
     acc += dt; let guard = 0;
-    while (acc >= SUB && guard++ < 12) { step(SUB, live, extra); acc -= SUB; }
+    while (acc >= SUB && guard++ < 24) { step(SUB, live, extra); acc -= SUB; }
     if (acc > SUB * 12) acc = 0;
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
