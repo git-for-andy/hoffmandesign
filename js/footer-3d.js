@@ -1,8 +1,8 @@
 /* Hoffman Design footer, 3D version: floating smileys and H-logos in zero gravity.
-   Plain WebGL2, no libraries. Dithered (1-bit) look, brand purple #625EFF, follows the site's light/dark switch (html[data-theme]).
+   Plain WebGL2, no libraries. Black and white thermal-camera look with Instagram and Facebook in brand purple #625EFF, follows the site's light/dark switch (html[data-theme]).
    Hover Instagram / Facebook: the icon pauses and pops forward and the crowd parts, so the link is easy to click.
    Press and hold on empty space: black hole. Let go: blast. Grab any smiley or H and throw it (mouse or finger).
-   Settings: CFG (counts, depth, fog, push, holdPull, release), HIT (click area of the social icons), HOVER, FX.
+   Settings: CFG (counts, depth, fog, push, holdPull, release), HIT (click area of the social icons), HOVER.
    This file is generated from the footer prototype; the old 2D footer lives on as js/footer-2d.js (used when WebGL2 isn't available). */
 const HF3 = (function () {
   const CONFIG = {
@@ -10,8 +10,6 @@ const HF3 = (function () {
     facebookUrl: "https://www.facebook.com/andyhoffmandesign/"
   };
   const TAU = Math.PI * 2;
-  const DARK = true; /*@DARK*/
-  const INK = DARK ? [0.92, 0.93, 1.0] : [0.045, 0.045, 0.068], BLUE = [0.384, 0.369, 1.0];
   const container = document.getElementById("hoffman-footer");
   const canvas = document.getElementById("hoffman-footer-canvas");
   const igLink = document.getElementById("social-link-ig");
@@ -245,30 +243,13 @@ void main(){
   const FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vW;
-uniform vec3 uCol; uniform vec3 uCam; uniform float uFog; uniform float uGloss; uniform float uHeat; uniform float uSocial;
+uniform vec3 uCam; uniform float uFog; uniform float uSocial;
 out vec4 o;
 void main(){
   vec3 n = normalize(vN);
   vec3 v = normalize(uCam - vW);
   if (dot(n, v) < 0.0) n = -n;
-  vec3 up = vec3(0.0, -1.0, 0.0);
-  vec3 L1 = normalize(vec3(-0.45, -0.70, 0.62));
-  vec3 L2 = normalize(vec3(0.75, -0.15, 0.55));
-  float d1 = max(dot(n, L1), 0.0), d2 = max(dot(n, L2), 0.0);
-  float hemi = 0.5 + 0.5 * dot(n, up);
-  vec3 diff = uCol * (${DARK ? '0.16 + 0.78 * d1 + 0.22 * d2 + 0.08 * hemi' : '0.22 + 0.70 * d1 + 0.20 * d2 + 0.16 * hemi'});
-  vec3 r = reflect(-v, n);
-  float sky = smoothstep(-0.5, 0.9, dot(r, up));
-  vec3 env = mix(${DARK ? 'vec3(0.02, 0.02, 0.07), vec3(0.55, 0.6, 0.95)' : 'vec3(0.10, 0.10, 0.20), vec3(0.96, 0.97, 1.0)'}, sky);
-  env += vec3(1.0) * pow(max(dot(r, L1), 0.0), 10.0) * 1.3 + vec3(0.8, 0.85, 1.0) * pow(max(dot(r, L2), 0.0), 24.0) * 0.8;
-  float fr = pow(1.0 - max(dot(n, v), 0.0), 3.5);
-  float F = mix(0.10, 1.0, fr);
-  vec3 h1 = normalize(L1 + v);
-  float spec = pow(max(dot(n, h1), 0.0), 140.0) * 1.5 + pow(max(dot(n, normalize(L2 + v)), 0.0), 60.0) * 0.35;
-  vec3 col = diff + env * F * uGloss + vec3(spec);
-  ${DARK ? 'col += vec3(0.25, 0.22, 1.0) * pow(fr, 2.2) * 0.55;' : ''}
-  col = mix(col, vec3(${DARK ? '0.0' : '1.0'}), uFog);
-  o = uHeat < 0.0 ? vec4(col, 1.0) : vec4(mix(0.30, 1.0, smoothstep(0.25, 0.82, dot(n, v))) * mix(1.0, 0.72, uFog), uHeat, uSocial, 1.0);      // heat: faces hot, edges and far-off shapes cooler
+  o = vec4(mix(0.30, 1.0, smoothstep(0.25, 0.82, dot(n, v))) * mix(1.0, 0.72, uFog), uSocial, uSocial, 1.0);      // heat: faces hot, edges and far-off shapes cooler. Then: is it Instagram or Facebook?
 }`;
   const SVS = `#version 300 es
 uniform vec3 uP; uniform vec2 uSz; uniform vec3 uC; uniform vec2 uS; uniform vec2 uAB;
@@ -314,11 +295,10 @@ void main(){ float d = length(vUV); float a;
     return { vao, count: mb.i.length };
   }
   const MESH = { smile: upload(buildSmiley()), h: upload(buildH()), ig: upload(buildIG()), fb: upload(buildFB()) };
-  const COLOR = { smile: INK, h: INK, ig: BLUE, fb: BLUE };
 
 
-  /* =================== post-processing (dither / halftone / riso) =================== */
-  const FX = "dither"; /*@FX*/
+
+  /* =================== drawing the picture =================== */
   const POST_VS = `#version 300 es
 out vec2 vUV;
 void main(){ vec2 c = vec2((gl_VertexID & 1) == 0 ? 0.0 : 1.0, (gl_VertexID & 2) == 0 ? 0.0 : 1.0); vUV = c; gl_Position = vec4(c * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -327,66 +307,10 @@ precision highp float;
 in vec2 vUV; uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr; uniform float uT; uniform float uLight;
 out vec4 o;
 vec4 clear(vec3 c){ c = clamp(c, 0.0, 1.0); float a = uLight > 0.5 ? 1.0 - min(c.r, min(c.g, c.b)) : max(c.r, max(c.g, c.b)); return vec4(c - uLight * (1.0 - a), a); }      // takes the page colour out, so the page shows through
-float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
-float blueness(vec3 c){ return clamp((c.b - max(c.r, c.g)) * 3.0, 0.0, 1.0); }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float m2(vec2 p){ p = mod(p, 2.0); return p.x < 1.0 ? (p.y < 1.0 ? 0.0 : 3.0) : (p.y < 1.0 ? 2.0 : 1.0); }
-float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
 `;
-  const POST_BODY = {
-    dither: `void main(){
-  float cell = max(1.0, floor(uDpr * 2.5 + 0.5));
-  vec2 pc = floor(gl_FragCoord.xy / cell);
-  vec3 c = texture(uTex, (pc + 0.5) * cell / uRes).rgb;
-  float bl = blueness(c);
-  float v = mix(lum(c) * 1.2, c.b * 0.95, bl);
-  float on = step(bayer4(pc), v);
-  vec3 ink = mix(vec3(0.96, 0.97, 1.0), vec3(0.384, 0.369, 1.0), bl);
-  vec3 inkL = mix(vec3(0.0), vec3(0.384, 0.369, 1.0), bl);
-  o = clear(uLight > 0.5 ? mix(vec3(1.0), inkL, on) : ink * on);
-}`,
-    halftone: `void main(){
-  float cs = 6.5 * uDpr, ang = 0.7854;
-  mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-  vec2 p = R * gl_FragCoord.xy;
-  vec2 id = floor(p / cs), ctr = (id + 0.5) * cs;
-  vec2 back = ctr * R;                       // inverse rotation
-  vec3 c = vec3(0.0); float k = cs * 0.3;
-  vec2 offs[5] = vec2[5](vec2(0.0), vec2(k, 0.0), vec2(-k, 0.0), vec2(0.0, k), vec2(0.0, -k));
-  for (int i = 0; i < 5; i++) c += texture(uTex, (back + offs[i] * R) / uRes).rgb;
-  c /= 5.0;
-  float v = max(max(c.r, c.g), c.b);
-  float rad = cs * 0.74 * sqrt(clamp(v * 1.05, 0.0, 1.0));
-  float aa = 0.75 * uDpr;
-  float a = smoothstep(rad + aa, rad - aa, length(p - ctr)) * step(0.02, v);
-  vec3 col = c / max(v, 0.001);
-  o = vec4(col * a, 1.0);
-}`,
-    riso: `void main(){
-  float u = uDpr;
-  vec3 paper = vec3(0.0);
-  vec4 t1 = texture(uTex, vUV + vec2(2.4, -1.5) * u / uRes);     // cream plate (slightly misregistered)
-  vec4 t2 = texture(uTex, vUV + vec2(-2.6, 1.7) * u / uRes);     // blue plate
-  float g1 = 0.62 * hash(floor(gl_FragCoord.xy / (0.9 * u)) + 3.1) + 0.38 * hash(floor(gl_FragCoord.xy / (5.0 * u)) + 7.7);
-  float g2 = 0.62 * hash(floor(gl_FragCoord.xy / (0.9 * u)) + 19.4) + 0.38 * hash(floor(gl_FragCoord.xy / (5.0 * u)) + 11.2);
-  float c1 = smoothstep(0.18, 0.72, lum(t1.rgb)) * (1.0 - blueness(t1.rgb) * 0.95);
-  float tok = smoothstep(0.85, 1.0, t2.a);
-  float bl2 = blueness(t2.rgb) * smoothstep(0.08, 0.5, t2.b);
-  float shade = tok * (1.0 - smoothstep(0.08, 0.7, lum(t2.rgb))) * (1.0 - bl2);   // blue ink fills the shadows of the white tokens
-  float glow = (1.0 - tok) * clamp(t2.a * 1.6, 0.0, 1.0);
-  float c2 = clamp(bl2 + shade * 0.9 + glow * 0.8, 0.0, 1.0);
-  float ink1 = smoothstep(g1 - 0.14, g1 + 0.14, c1 * 1.04);
-  float ink2 = smoothstep(g2 - 0.14, g2 + 0.14, c2 * 1.04);
-  vec3 col = paper + vec3(0.035, 0.034, 0.05) * step(0.93, hash(floor(gl_FragCoord.xy / u) + 5.5));
-  col = mix(col, vec3(0.29, 0.29, 1.0) * (0.9 + 0.14 * g2), ink2 * 0.96);
-  col = mix(col, vec3(0.97, 0.95, 0.88) * (0.88 + 0.16 * g1), ink1 * 0.97);
-  o = vec4(col, 1.0);
-}`
-  };
-  let PP = null, msFbo = null, msRb = null, msDepth = null, rsFbo = null, rsTex = null;
-  if (FX !== "none") PP = prog(POST_VS, POST_HEAD + POST_BODY[FX]);
+  let msFbo = null, msRb = null, msDepth = null, rsFbo = null, rsTex = null;
   function makeTargets() {
-    if (FX === "none") return;
     const w = canvas.width, h = canvas.height;
     [msFbo, rsFbo].forEach((f) => f && gl.deleteFramebuffer(f)); [msRb, msDepth].forEach((r) => r && gl.deleteRenderbuffer(r)); if (rsTex) gl.deleteTexture(rsTex);
     msFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
@@ -403,24 +327,15 @@ float bayer4(vec2 p){ return (4.0 * m2(p) + m2(floor(p / 2.0)) + 0.5) / 16.0; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   function endFrame() {
-    if (FX === "none") return;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, rsFbo);
     gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    if (LOOK === "heat") return heatFrame();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    gl.useProgram(PP.p); gl.bindVertexArray(emptyVAO);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rsTex); gl.uniform1i(PP.u.uTex, 0);
-    gl.uniform2f(PP.u.uRes, canvas.width, canvas.height); gl.uniform1f(PP.u.uDpr, S.dpr); gl.uniform1f(PP.u.uT, S.t); gl.uniform1f(PP.u.uLight, document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    heatFrame();
   }
 
   /* =================== heat map =================== */
   // Every shape gives off heat: near and well-lit is hotter. That heat is softened, and also fed into a second, slowly cooling picture that trails
   // behind anything that moves. Dark mode: white-hot cores with bands of heat round every edge, crisp in some places and melting in others. Light mode: the reverse.
-  // One colour only: black and white, or purple.
-  let LOOK = "heat", TONE = 0;                                      // draft: LOOK heat / dither, TONE 0 black and white / 1 purple
+  // Black and white, except Instagram and Facebook, which glow in brand purple.
   const HEAT_SRC = POST_HEAD + `uniform vec2 uStep;
 void main(){ vec3 r = vec3(0.0); float n = 0.0;
   for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); vec4 c = texture(uTex, vUV + uStep * float(i)); r += vec3(c.a * c.r, c.g, c.b) * k; n += k; }
@@ -433,7 +348,7 @@ void main(){ vec3 r = vec3(0.0); float n = 0.0;
 void main(){ vec2 h = texture(uTex, vUV).rg, w = texture(uOld, vUV).rg * 0.4;
   w += (texture(uOld, vUV + vec2(uStep.x, 0.0)).rg + texture(uOld, vUV - vec2(uStep.x, 0.0)).rg + texture(uOld, vUV + vec2(0.0, uStep.y)).rg + texture(uOld, vUV - vec2(0.0, uStep.y)).rg) * 0.15;
   o = vec4(max(h, w * uKeep - 0.002), 0.0, 1.0); }`;
-  const HEAT_OUT = POST_HEAD + `uniform sampler2D uOld, uMid, uWide; uniform float uTone; uniform float uSize;
+  const HEAT_OUT = POST_HEAD + `uniform sampler2D uOld, uMid, uWide; uniform float uSize; uniform float uBar;
 vec3 ramp(float f, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){            // the heat scale: cold, thin halo, warm band, hot band, core
   return f < 0.16 ? mix(a, b, smoothstep(0.02, 0.16, f)) : f < 0.36 ? mix(b, c, smoothstep(0.16, 0.36, f)) : f < 0.56 ? mix(c, d, smoothstep(0.36, 0.56, f)) : mix(d, e, smoothstep(0.56, 0.86, f)); }
 void main(){
@@ -442,20 +357,24 @@ void main(){
   float s = 0.5 + 0.34 * sin(q.x * 1.25 - uT * 1.05 + 1.4 * sin(q.y * 0.9 + uT * 0.5)) + 0.3 * sin(q.y * 1.5 - q.x * 0.55 + uT * 0.8);   // waves of heat rolling through: crisp in some places, melting in others
   s = clamp(s, 0.0, 1.0);
   s *= 1.0 - 0.85 * smoothstep(0.03, 0.22, texture(uMid, vUV).b);                        // Instagram and Facebook stay crisp, so they can always be told apart
+  float menu = 1.0 - smoothstep(0.0, 50.0, (uRes.y - gl_FragCoord.y) / uDpr - uBar - 6.0); s *= 1.0 - menu;                 // and so does anything passing behind the menu, so its words read against solid black or white
   float f = mix(a.r, m.r, smoothstep(0.0, 0.55, s)); f = mix(f, m.r * 0.45 + w.r * 0.62, smoothstep(0.55, 1.0, s));
-  f = max(f, z.r * z.r * 0.26) + w.r * 0.10; float hot = max(a.g, max(m.g, w.g)); vec3 mono, purple;
+  f = max(f, z.r * z.r * 0.26) + w.r * 0.10; f = mix(f, smoothstep(0.16, 0.42, f), menu); float social = clamp(max(a.g, m.g * 1.6), 0.0, 1.0); vec3 mono, purple;
   if (uLight > 0.5) {                                                                    // light: black core
     mono = ramp(f, vec3(1.0), vec3(0.86), vec3(0.58), vec3(0.24), vec3(0.0));
-    purple = ramp(f, vec3(1.0), vec3(0.85, 0.845, 1.0), vec3(0.47, 0.455, 1.0), vec3(0.20, 0.17, 0.86), vec3(0.02, 0.01, 0.10));
+    purple = ramp(f, vec3(1.0), vec3(0.85, 0.845, 1.0), vec3(0.60, 0.59, 1.0), vec3(0.44, 0.43, 1.0), vec3(0.384, 0.369, 1.0));
   } else {                                                                               // dark: white-hot core
     mono = ramp(f, vec3(0.0), vec3(0.13), vec3(0.40), vec3(0.74), vec3(1.0));
-    purple = ramp(f, vec3(0.0), vec3(0.12, 0.10, 0.44), vec3(0.36, 0.34, 1.0), vec3(0.70, 0.69, 1.0), vec3(1.0));
+    purple = ramp(f, vec3(0.0), vec3(0.12, 0.10, 0.44), vec3(0.24, 0.22, 0.76), vec3(0.34, 0.325, 0.95), vec3(0.40, 0.385, 1.0));
   }
   float edge = smoothstep(0.0, 14.0, gl_FragCoord.y / uDpr) * smoothstep(0.0, 14.0, (uRes.y - gl_FragCoord.y) / uDpr) * smoothstep(0.0, 10.0, x) * smoothstep(0.0, 10.0, uRes.x / uDpr - x);   // glows melt away before the edge of the drawing area
-  vec3 c = mix(mono, purple, max(uTone, clamp(hot * 1.6, 0.0, 1.0))) + (hash(gl_FragCoord.xy) - 0.5) * 0.025 * smoothstep(0.0, 0.05, f);
+  vec3 c = mix(mono, purple, social) + (hash(gl_FragCoord.xy) - 0.5) * 0.025 * smoothstep(0.0, 0.05, f);
   o = clear(mix(vec3(uLight), c, edge));
 }`;
   const PH = { src: prog(POST_VS, HEAT_SRC), blur: prog(POST_VS, HEAT_BLUR), cool: prog(POST_VS, HEAT_COOL), out: prog(POST_VS, HEAT_OUT) };
+  let menuEnd = -99;                                                  // where the menu ends, measured down from the top of the drawing
+  const header = document.querySelector(".site-header"), findBar = () => { menuEnd = header ? header.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top : -99; };
+  window.addEventListener("scroll", findBar, { passive: true });
   let heat = null, heatT = 0;
   function target(w, h) {
     const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -473,7 +392,9 @@ void main(){
     if (old) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, old); gl.uniform1i(P.u.uOld, 1); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(P.u.uTex, 0); set(P.u); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+  let looked = 0;
   function heatFrame() {
+    if (S.t - looked > 0.3) { looked = S.t; findBar(); }              // the page can shift without a scroll
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(emptyVAO);
     const a = heat.sharp, w = heat.warm, c = heat.mid, g = heat.wide, light = document.documentElement.getAttribute('data-theme') === 'light', k = S.icon / 88, dt = Math.min(0.05, Math.max(0.001, S.t - heatT)); heatT = S.t;
     pass(PH.src, a[0], rsTex, null, (u) => gl.uniform2f(u.uStep, 0.7 * k / a[0].w, 0));
@@ -483,22 +404,22 @@ void main(){
     pass(PH.blur, g[0], c[1].t, null, (u) => gl.uniform2f(u.uStep, 13 * k / a[0].w, 0));
     pass(PH.blur, g[1], g[0].t, null, (u) => gl.uniform2f(u.uStep, 0, 13 * k / a[0].h));
     pass(PH.cool, w[1], c[1].t, w[0].t, (u) => { gl.uniform2f(u.uStep, 1.5 / w[0].w, 1.5 / w[0].h); gl.uniform1f(u.uKeep, Math.exp(-dt * 1.1)); }); w.reverse();
-    pass(PH.out, null, a[1].t, w[0].t, (u) => { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c[1].t); gl.uniform1i(u.uMid, 2); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, g[1].t); gl.uniform1i(u.uWide, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uDpr, S.dpr); gl.uniform1f(u.uTone, TONE); gl.uniform1f(u.uSize, S.icon * 1.25); gl.uniform1f(u.uT, S.t); gl.uniform1f(u.uLight, light ? 1 : 0); });
+    pass(PH.out, null, a[1].t, w[0].t, (u) => { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c[1].t); gl.uniform1i(u.uMid, 2); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, g[1].t); gl.uniform1i(u.uWide, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uDpr, S.dpr); gl.uniform1f(u.uBar, menuEnd); gl.uniform1f(u.uSize, S.icon * 1.25); gl.uniform1f(u.uT, S.t); gl.uniform1f(u.uLight, light ? 1 : 0); });
   }
 
   /* =================== camera + drawing =================== */
   let uA = 0, uB = 0;
   function sharpness() {                                            // the heat look is soft, so it needs fewer dots than the dither
-    S.dpr = Math.min(window.devicePixelRatio || 1, LOOK === "heat" ? 1.5 : 2, S.fine || 2);
+    S.dpr = Math.min(window.devicePixelRatio || 1, 1.5, S.fine || 2);
     canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.tall * S.dpr); makeTargets();
   }
   function resize() {
-    S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 60 : 88;
+    S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 48 : 88;
     S.w = canvas.clientWidth; S.tall = canvas.clientHeight; S.pad = Math.max(0, -canvas.offsetTop); S.h = S.tall - 2 * S.pad;      // pad: how far shapes may be seen past the top and bottom (--hf-spill)
     S.F = (S.h / 2) / Math.tan(S.fov / 2);
     const near = S.F * 0.25, far = S.F * 5;
     uA = -(far + near) / (far - near); uB = -2 * far * near / (far - near);
-    sharpness(); heatTargets();
+    sharpness(); heatTargets(); findBar();
     if (app && app.resize) app.resize();
   }
   function camUniforms(P) {
@@ -507,7 +428,7 @@ void main(){
     gl.uniform2f(P.u.uAB, uA, uB);
   }
   function begin() {
-    if (FX !== "none") gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.depthMask(true); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.CULL_FACE);
@@ -517,15 +438,14 @@ void main(){
     if (a < 0.004) return;
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(PS.p); gl.bindVertexArray(emptyVAO); camUniforms(PS);
-    gl.uniform3f(PS.u.uP, x, y, z); gl.uniform2f(PS.u.uSz, sx, sy); if (DARK) { gl.uniform3f(PS.u.uCol, 0.38, 0.36, 1.0); a *= 1.3; } else gl.uniform3f(PS.u.uCol, 0.22, 0.22, 0.6);
-    if (LOOK === "heat") gl.uniform3f(PS.u.uCol, 0.8, z === -4 ? 0 : 0.8, 0);
+    gl.uniform3f(PS.u.uP, x, y, z); gl.uniform2f(PS.u.uSz, sx, sy); gl.uniform3f(PS.u.uCol, 0.8, z === -4 ? 0 : 0.8, 0);      // -4: the black hole stays black and white
     gl.uniform1f(PS.u.uA, a); gl.uniform1f(PS.u.uRing, ring || 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
   }
   // o: { kind, x, y, z, q:[w,x,y,z], s (px per model unit), sa:[x,y,z], ss (squash scale), fog, gloss }
   function drawObj(o) {
-    const m = MESH[o.kind], col = LOOK === "heat" ? INK : COLOR[o.kind];
+    const m = MESH[o.kind];
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     gl.useProgram(PM.p); gl.bindVertexArray(m.vao); camUniforms(PM);
     const u = PM.u;
@@ -534,9 +454,8 @@ void main(){
     gl.uniform1f(u.uScale, o.s);
     const sa = o.sa || [0, 1, 0];
     gl.uniform3f(u.uSqA, sa[0], sa[1], sa[2]); gl.uniform1f(u.uSqS, o.ss || 1);
-    gl.uniform3f(u.uCol, col[0], col[1], col[2]);
     gl.uniform3f(u.uCam, S.w / 2, S.h / 2, S.F);
-    gl.uniform1f(u.uFog, o.fog || 0); gl.uniform1f(u.uHeat, LOOK === "heat" ? o.hot || 0 : -1); gl.uniform1f(u.uSocial, o.kind === "ig" || o.kind === "fb" ? 1 : 0); gl.uniform1f(u.uGloss, o.gloss == null ? 1 : o.gloss);
+    gl.uniform1f(u.uFog, o.fog || 0); gl.uniform1f(u.uSocial, o.kind === "ig" || o.kind === "fb" ? 1 : 0);
     gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }
   function project(x, y, z) {
@@ -610,7 +529,7 @@ void main(){
     
   }
 
-  return { look: (n, t) => { if (n) { LOOK = n; TONE = t || 0; S.fine = 0; sharpness(); } return LOOK; }, gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink, INK, BLUE };
+  return { gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink };
 })();
 
 /* Shared 3D rigid-body-ish physics for the toy-box and zero-g scenes.
@@ -927,10 +846,6 @@ function Phys3(cfg) {
       const D = phys.P.D, unit = S.icon, order = phys.bodies.slice().sort((a, b) => a.z - b.z);
       // a faint glow where the black hole sits
       if (hold && S.mouse.active) { const g = Math.min(1, (S.t - holdAt) / 0.4); shadow(S.mouse.x, S.mouse.y, -4, 90 * g + 20, 90 * g + 20, 0.5 * g); }
-      if (HF3.look() !== "heat") order.forEach((b) => {
-        const gap = b.z + D, sc = 1 + gap / 500;
-        shadow(b.x + gap * 0.2, b.y + gap * 0.28, -D - 10, b.r * 1.1 * sc, b.r * 1.1 * sc, 0.14 * Math.exp(-gap / 600));
-      });
       order.forEach((b) => {
         const h = b.social ? hov[b.kind] : null, v = h ? h.v : 0;
         const o = phys.toObj(b, unit, { fog: CFG.fog * ss(-D * 0.1, D, -b.z) * (1 - v) });
@@ -955,7 +870,7 @@ function Phys3(cfg) {
             shadow(b.x, b.y, b.z - 12, b.r * 2.1, b.r * 2.1, (0.55 + 0.15 * Math.sin(t * 6)) * v);
           }
         }
-        o.hot = v; drawObj(o);
+        drawObj(o);
       });
       const a = phys.bodies.find((b) => b.kind === "ig"), f = phys.bodies.find((b) => b.kind === "fb");
       if (a) place(igLink, a.x, a.y, a.z, S.icon * HIT); if (f) place(fbLink, f.x, f.y, f.z, S.icon * HIT);

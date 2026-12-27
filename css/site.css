@@ -710,3 +710,8 @@ html[data-theme="dark"] .cursor-tri, html[data-theme="dark"] .cursor.is-switch .
 .cursor.is-link.is-down::after { transform: scale(.25); }
 
 #home { position: relative; isolation: isolate; }
+
+/* Menu over the footer's floating shapes: drawn white and inverted against whatever is behind, so it always reads (js/nav-contrast.js) */
+html.over-footer:not(.menu-open) .site-header { mix-blend-mode: difference; z-index: 2147483005; }
+html.over-footer:not(.menu-open) .site-header :is(.site-nav a, .site-nav .theme-toggle, hoffman-logo) { color: #FFFFFF; --hoffman-logo-color: #FFFFFF; }
+html.over-footer:not(.menu-open) .site-header .menu-line { background: #FFFFFF; }
