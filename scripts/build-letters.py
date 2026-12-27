@@ -1,16 +1,12 @@
-"""Builds fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2: Hoffman Sans Bold Squeezed and Bold as one font with a width
-axis (wdth 0 = Bold Squeezed, 100 = Bold), so a name can really widen instead of swapping fonts. Capitals, numbers and
-punctuation only. Run again if either bold font changes:  python3 scripts/build-stretch-font.py   (needs fonttools, brotli)"""
-import math, os, tempfile
+"""Builds fonts/hoffman-sans/BoldStretch-letters.json: the outlines of Hoffman Sans Bold Squeezed and Bold with matching
+points, so the names on the homepage can widen from one to the other and bend round the wheel (js/reel-home.js). Capitals,
+numbers and punctuation only. Run again if either font changes:  python3 scripts/build-letters.py   (needs fonttools, brotli)"""
+import json, math, os
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.designspaceLib import DesignSpaceDocument, AxisDescriptor, SourceDescriptor
-from fontTools import varLib
 D = os.path.join(os.path.dirname(__file__), '..', 'fonts', 'hoffman-sans')
 SRC = [TTFont(os.path.join(D, f)) for f in ('HoffmanSans-BoldSqueezed.woff2', 'HoffmanSans-Bold.woff2')]
-CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&-'.,!?/()+:\u2019\u2018\u2013\u00c9"
+CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&-'.,!?/()+:\u2019\u2018\u2013ÉÈÊËÜÛÙÚÖÔÓÒÕÄÂÀÁÃÅÇÑÍÎØ"
 
 def contours(font, ch):
     """each contour as dense points; every curve becomes 24 short steps; corners are flagged"""
@@ -75,7 +71,7 @@ def pair(A, B, ba, bb):
     ra, rb = [], []
     for i in range(len(ca)):
         x, y = run(A, ca[i], ca[(i+1) % len(ca)]), run(B, cb[i], cb[(i+1) % len(cb)])
-        n = 1 if straight(x) and straight(y) and len(ca) > 1 else 72 if len(ca) > 1 else 144
+        n = 1 if straight(x) and straight(y) and len(ca) > 1 else 14 if len(ca) > 1 else 44
         ra += spread(x, n); rb += spread(y, n)
     return ra, rb
 def match(A, B, ca, cb, ba, bb):
@@ -138,23 +134,12 @@ def kerns(font):
     return out
 K = [kerns(f) if 'GPOS' in f else {} for f in SRC]
 pairs = sorted(p for p in set(K[0]) | set(K[1]) if K[0].get(p, 0) or K[1].get(p, 0)); print(len(cmap), 'characters,', len(pairs), 'kerning pairs')
-names = list(glyphs[0]); tmp = tempfile.mkdtemp(); ds = DesignSpaceDocument()
-ax = AxisDescriptor(); ax.name = 'Width'; ax.tag = 'wdth'; ax.minimum = ax.default = 0; ax.maximum = 100; ds.addAxis(ax)
-for m in (0, 1):
-    fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(names); fb.setupCharacterMap(cmap); G = {}
-    for n in names:
-        pen = TTGlyphPen(None)
-        for q in glyphs[m][n]:
-            pen.moveTo(tuple(map(round, q[0])))
-            for p in q[1:]: pen.lineTo(tuple(map(round, p)))
-            pen.closePath()
-        G[n] = pen.glyph(dropImpliedOnCurves=False)
-    fb.setupGlyf(G); fb.setupHorizontalMetrics({n: (adv[m][n], G[n].xMin if G[n].numberOfContours else 0) for n in names})
-    s = SRC[0]; fb.setupHorizontalHeader(ascent=s['hhea'].ascent, descent=s['hhea'].descent, lineGap=s['hhea'].lineGap)
-    o = s['OS/2']; fb.setupOS2(sTypoAscender=o.sTypoAscender, sTypoDescender=o.sTypoDescender, sTypoLineGap=o.sTypoLineGap, usWinAscent=o.usWinAscent, usWinDescent=o.usWinDescent, sCapHeight=o.sCapHeight, sxHeight=o.sxHeight, usWeightClass=700, fsSelection=o.fsSelection & ~1)
-    fb.setupNameTable({'familyName': 'Hoffman Sans Stretch', 'styleName': 'Bold'}); fb.setupPost()
-    if pairs: fb.addOpenTypeFeatures('feature kern {\n' + '\n'.join('pos %s %s %d;' % (a, b, K[m].get((a, b), 0)) for a, b in pairs) + '\n} kern;')
-    f = os.path.join(tmp, 'm%d.ttf' % m); fb.save(f)
-    d = SourceDescriptor(); d.path = f; d.location = {'Width': m * 100}; d.name = 'm%d' % m; ds.addSource(d)
-vf, _, _ = varLib.build(ds, optimize=True)
-vf.flavor = 'woff2'; out = os.path.join(D, 'HoffmanSans-BoldStretch.woff2'); vf.save(out); print(os.path.getsize(out) // 1024, 'KB')
+# each letter: width and points at both ends, ready for js/reel-home.js to mix and bend
+out = {}
+for c, n in cmap.items():
+    shapes = [[v for a, b in zip(p, q) for v in (*map(round, a), *map(round, b))] for p, q in zip(glyphs[0][n], glyphs[1][n])]
+    out[chr(c)] = [adv[0][n], adv[1][n], shapes]
+kern = {chr(int(a[1:], 16)) + chr(int(b[1:], 16)): [round(K[0].get((a, b), 0)), round(K[1].get((a, b), 0))] for a, b in pairs if max(abs(K[0].get((a, b), 0)), abs(K[1].get((a, b), 0))) > 5}
+f = os.path.join(D, 'BoldStretch-letters.json')
+json.dump({'letters': out, 'kern': kern}, open(f, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+print(os.path.getsize(f) // 1024, 'KB')

@@ -13,7 +13,7 @@
   var HOLD = 1, MOVE = 1, WAIT = 2.2;
   var NOTCH = 90;                       // scroll distance that turns the wheel by one project
   var SIZE = .7;                        // the names' size, as a share of the largest that fits the column
-  var PITCH = 1.34, BLUR = .043;        // space between names, and the blur added per name away from the arrow (in type sizes)
+  var TIP = 9;                          // the fan: how far its tip is from the names, in type sizes (nearer spreads them wider)
   var PAIR = 15;                        // from the arrow to the photo's left edge, in type sizes
   var ARROW = 'M77 148.9L66.1 138.1L82.6 121.6C84.5 119.7 86.6 117.8 89 115.7C91.4 113.6 94 111.6 96.6 109.5C99.2 107.4 101.6 105.5 104 103.7C106.4 101.9 108.4 100.4 110.2 99.1L108.9 102.5C106.9 102.9 104.7 103.3 102.2 103.8C99.7 104.3 97.2 104.7 94.6 105C92 105.3 89.5 105.5 87.2 105.5L18.8 105.5L18.8 89.7L87.2 89.7C89.5 89.7 92 89.9 94.6 90.2C97.2 90.5 99.7 90.9 102.2 91.4C104.7 91.9 106.9 92.3 108.9 92.7L110.2 96.1C107.9 94.4 105.1 92.2 101.8 89.7C98.5 87.2 95 84.5 91.6 81.7C88.2 78.9 85.2 76.1 82.6 73.6L66.1 57.1L77 46.2L128.3 97.6L77 148.9Z';
   var LOGO = 'M38.5186,77.0391C17.2793,77.0391,0,59.7598,0,38.5195S17.2793,0,38.5186,0s38.5195,17.2793,38.5195,38.5195-17.2793,38.5195-38.5195,38.5195ZM38.5186,6.8027c-17.4883,0-31.7158,14.2285-31.7158,31.7168s14.2275,31.7168,31.7158,31.7168,31.7168-14.2285,31.7168-31.7168S56.0068,6.8027,38.5186,6.8027ZM26.2723,21.9581h7.3088v12.2958h9.8751v-12.2958h7.3088v33.123h-7.3088v-12.8974h-9.8751v12.8974h-7.3088V21.9581Z';
@@ -38,9 +38,9 @@
   /* ---------- page parts */
   var wheel = el('div', 'rl-wheel', root), mid = el('div', 'rl-mid', root), photo = el('a', 'rl-photo', mid);
   wheel.tabIndex = 0; wheel.setAttribute('role', 'group'); wheel.setAttribute('aria-label', 'Projects. Use the up and down arrow keys to change project, and Enter to open it.');
-  var POOL = 25, names = [], arrow = svg(ARROW);
+  var ink = el('canvas', 'rl-names', wheel), pen = ink.getContext('2d'), arrow = svg(ARROW);
+  ink.setAttribute('aria-hidden', 'true');
   arrow.setAttribute('class', 'rl-arrow'); arrow.setAttribute('width', '1'); arrow.setAttribute('height', '1'); arrow.setAttribute('aria-hidden', 'true'); wheel.appendChild(arrow);
-  for (var i = 0; i < POOL; i++) { names.push(el('span', 'rl-name', wheel)); names[i].setAttribute('aria-hidden', 'true'); }
   // the two H circles and VIEW PROJECT are drawn once per photo and clipped to it, black on light photos and white on dark ones
   var marks = [0, 1].map(function () { var m = el('span', 'rl-marks', photo); m.append(svg(LOGO, '0 0 77.0381 77.0391'), svg(LOGO, '0 0 77.0381 77.0391')); var v = el('span', 'rl-view', m); v.textContent = 'View project'; v.appendChild(svg(ARROW, '18.8 46.2 109.5 102.7')); m.setAttribute('aria-hidden', 'true'); return m; });
   var live = el('p', 'tn-sr', root); live.setAttribute('aria-live', 'polite');
@@ -110,29 +110,89 @@
     m.classList.toggle('shade', !!q.shade);
   }
 
-  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, ems = [], wide = [];   // wide[project]: its name's widened width and how much it shrinks to fit
-  var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), flat = false, mid0 = 0, gap = PITCH;   // the wheel is under the photo (same rule as home.css): the names are level and centred
+  /* ---------- the names: real letter shapes, printed on something round that rolls.
+     Beside the photo it's a cone lying on its side, so the names fan out from its tip; under the photo (phones) it's a drum, so
+     they stay level. Either way they squash and bend as they roll over the top and bottom edges, and stop dead at the edge. */
+  var letters = null, kern = null, CAP = 715;      // each letter's outline, Bold Squeezed and Bold together (scripts/build-letters.py)
+  var fs = 40, reach = 300, radius = 900, cy = 300, inset = 40, set = [];   // set[project]: its name's letters, its two widths and how far it can widen
+  var below = window.matchMedia('(max-width: 760px), (orientation: portrait)'), under = false, flat = false, mid0 = 0, gap = 1;   // the wheel is under the photo (same rule as home.css), and is a level drum there
+  var bend = 1, pad = 0, dpr = 1, colour = '#000';
+  function prepare(d) {     // long straight edges are cut into short pieces, so they can curve
+    kern = d.kern; letters = {};
+    Object.keys(d.letters).forEach(function (c) {
+      var L = d.letters[c];
+      letters[c] = { a: L[0], b: L[1], shapes: L[2].map(function (q) {
+        var o = [], n = q.length;
+        for (var i = 0; i < n; i += 4) {
+          var k = (i + 4) % n, m = Math.max(1, Math.ceil(Math.max(Math.abs(q[k + 1] - q[i + 1]), Math.abs(q[k] - q[i]) / 3) / 70));
+          for (var j = 0; j < m; j++) for (var v = 0; v < 4; v++) o.push(q[i + v] + (q[k + v] - q[i + v]) * j / m);
+        }
+        return new Float32Array(o);
+      }) };
+    });
+  }
+  function spell(title) {   // where each letter sits, at both widths, in type sizes
+    var t = title.toUpperCase().normalize('NFC'), a = 0, b = 0, prev = '', out = [];
+    Array.from(t).forEach(function (c) {
+      if (!letters[c]) c = letters[c.normalize('NFD')[0]] ? c.normalize('NFD')[0] : ' ';
+      var k = kern[prev + c]; if (k) { a += k[0]; b += k[1]; }
+      out.push({ c: letters[c], a: a, b: b }); a += letters[c].a; b += letters[c].b; prev = c;
+    });
+    return { l: out, a: a / 1000, b: b / 1000, open: 1 };
+  }
+  function widthOf(s, wd) { return s.a + (s.b - s.a) * wd; }
   function measure() {
-    flat = below.matches; gap = flat ? 1.14 : PITCH; if (!flat) wheel.style.height = ''; mid0 = wheel.clientWidth / 2;
+    under = below.matches; flat = under && !root.hasAttribute('data-fan'); if (!under) wheel.style.height = ''; mid0 = wheel.clientWidth / 2;
     var w = wheel.clientWidth, h = wheel.clientHeight, cs = getComputedStyle(root), space = parseFloat(cs.columnGap) || 0;
     // beside the photo: the names' size comes from the room either side of a centred photo, and their column is then just wide enough for them
-    if (!flat) w = (root.clientWidth - 2 * parseFloat(cs.paddingLeft) - mid.offsetWidth) / 2 - space;
-    if (!w || !projects.length) return;
-    var p = el('span', 'rl-name', wheel), longest = 1; p.style.cssText = 'visibility:hidden;font-size:100px';
-    var size = function (wd) { p.style.fontVariationSettings = "'wdth' " + wd; return projects.map(function (q) { p.textContent = q.title; return p.offsetWidth / 100; }); };
-    longest = Math.max.apply(null, size(0)); ems = size(100); p.remove();
-    // the longest name, the arrow before it and the little kick to the right all have to fit
-    fs = SIZE * Math.min(54, w / (longest + 1.2 + .3));
-    // under the photo everything is 30% smaller, the names sit closer, and the wheel is only seven names high, so there's page left to scroll with
-    if (flat) { fs *= .7; h = Math.round(7 * fs * gap); wheel.style.height = h + 'px'; }
-    if (!flat) w = PAIR * fs - space;
-    root.style.setProperty('--rl-w', w.toFixed(1) + 'px'); root.style.setProperty('--rl-fade', (fs * gap).toFixed(1) + 'px');
-    var room = w / fs - (flat ? 2.5 : 1.35);                    // centred names need the arrow's space on both sides
-    wide = ems.map(function (v) { return Math.min(1, room / v); });
-    inset = 1.2 * fs; cy = h / 2; reach = Math.min(flat ? h / 2 + (h < 300 ? fs * .6 : 0) : h / 2 - fs * 1.2, 11.9 * fs * gap);   // beside the photo, the fan stays within the photo's height
-    radius = Math.max(17 * fs, reach * reach / (4 * fs));      // never curves so far that the faded names cross the border text
-    names.forEach(function (n) { n.style.fontSize = fs.toFixed(2) + 'px'; });
+    if (!under) w = (root.clientWidth - 2 * parseFloat(cs.paddingLeft) - mid.offsetWidth) / 2 - space;
+    if (!w || !projects.length || !letters) return;
+    set = projects.map(function (p) { return spell(p.title); });
+    var longest = Math.max.apply(null, set.map(function (s) { return s.a; }));
+    if (under) fs = Math.min(64, w / (longest + (flat ? 2.5 : 1.7)));           // the longest name just fits, with the arrow's space (on both sides if centred)
+    else { fs = SIZE * Math.min(54, w / (longest + 1.2 + .3)); w = PAIR * fs - space; }   // and here the little kick to the right too
+    gap = flat ? .94 : under ? 1 : 1.25;
+    if (flat) reach = Math.min(1.75 * fs, innerHeight * .14);
+    else {                    // the fan's far ends stay within the photo's height
+      radius = TIP * fs; bend = Math.min(.5, Math.asin((under ? Math.min(3 * fs, innerHeight * .13) : h / 2 - fs * .5) / (radius + longest * fs)));
+      reach = radius * Math.sin(bend);
+    }
+    var tall = flat ? reach : (radius + longest * fs) * Math.sin(bend);
+    if (under) { h = Math.ceil(2 * tall); wheel.style.height = h + 'px'; }
+    root.style.setProperty('--rl-w', w.toFixed(1) + 'px');
+    var room = w / fs - (flat ? 2.5 : under ? 1.7 : 1.35);
+    set.forEach(function (s) { s.open = Math.max(0, Math.min(1, (room - s.a) / (s.b - s.a))); });   // a long name only widens as far as there's room
+    inset = 1.2 * fs; cy = h / 2;
+    // the canvas is a little bigger than the wheel, for the fan's far ends
+    pad = flat ? 0 : Math.ceil(fs); dpr = Math.min(3, window.devicePixelRatio || 1);
+    var cw = Math.ceil(w + 2 * pad), ch = Math.ceil(h + 2 * pad);
+    ink.width = Math.round(cw * dpr); ink.height = Math.round(ch * dpr); ink.style.width = cw + 'px'; ink.style.height = ch + 'px'; ink.style.top = ink.style.left = -pad + 'px';
+    colour = getComputedStyle(wheel).color;
     dirty = true; wake();
+  }
+  document.addEventListener('themechange', function () { colour = getComputedStyle(wheel).color; dirty = true; wake(); });
+  // one name: `turn` is how far round it is, in radians of the drum (or of the fan), `wd` how wide it has opened, `x0` where it starts
+  function print(s, turn, wd, x0) {
+    var k = fs / 1000, HALF = Math.PI / 2, i, j, q, n, x, y, u, v, a, r, z, X, Y;
+    for (i = 0; i < s.l.length; i++) {
+      var g = s.l[i], ox = g.a + (g.b - g.a) * wd;
+      for (j = 0; j < g.c.shapes.length; j++) {
+        q = g.c.shapes[j]; n = q.length;
+        for (var p = 0; p < n; p += 4) {
+          u = (ox + q[p] + (q[p + 2] - q[p]) * wd) * k; v = (CAP / 2 - q[p + 1] - (q[p + 3] - q[p + 1]) * wd) * k;
+          if (flat) {         // round the drum: height becomes an angle, and the sides draw in as it turns away
+            a = turn + v / reach; a = a < -HALF ? -HALF : a > HALF ? HALF : a; z = Math.cos(a);
+            X = mid0 + (x0 + u) * (1 - .1 * (1 - z)); Y = cy + reach * Math.sin(a);
+          } else {            // round the cone: the same, but every name points back to the tip
+            r = radius + x0 + u; a = (turn + Math.atan2(v, r)) / bend; a = a < -HALF ? -HALF : a > HALF ? HALF : a;
+            r = radius + (r - radius) * (1 - .06 * (1 - Math.cos(a))); a = bend * Math.sin(a);
+            X = inset - radius + r * Math.cos(a); Y = cy + r * Math.sin(a);
+          }
+          if (p) pen.lineTo(X, Y); else pen.moveTo(X, Y);
+        }
+        pen.closePath();
+      }
+    }
   }
 
   // the arrow and the arriving name overshoot to the right, then settle: the same bounce as the original animation
@@ -146,28 +206,25 @@
   var bounce = -1, bounceAt = 0;       // frames since a name crossed to the arrow, and which name
 
   function draw() {
+    if (!set.length) return;
     var n = projects.length, lo = Math.floor(pos + 1e-6), f = pos - lo; if (f < 1e-4) f = 0;
     photoPair(lo, f);
 
-    var near = Math.round(pos), pitch = fs * gap, end = reach / pitch, as = .78 * fs / 109.5;
+    var near = Math.round(pos), pitch = fs * gap, as = .78 * fs / 109.5, turn = pitch / (flat ? reach : radius), edge = flat ? Math.PI / 2 : bend * Math.PI / 2;
     var kk = bounce >= 0 ? kick(bounce) * fs : 0, kn = bounce >= 0 ? kick(bounce - 3) * fs : 0;
     // level and centred: the arrow sits just left of the name, gliding as one name's width gives way to the next
-    var full = function (i) { var j = mod(i, n); return ems[j] * wide[j]; }, ax = flat ? mid0 - (full(lo) + (full(lo + 1) - full(lo)) * f) * fs / 2 - 1.2 * fs : 0;
+    var full = function (i) { var s = set[mod(i, n)]; return widthOf(s, s.open); }, ax = flat ? mid0 - (full(lo) + (full(lo + 1) - full(lo)) * f * f * (3 - 2 * f)) * fs / 2 - (1.2 + .3 * Math.sin(Math.PI * f)) * fs : 0;
     arrow.style.transform = 'translate(' + (ax + kk - 18.8 * as).toFixed(2) + 'px,' + cy + 'px) scale(' + as.toFixed(4) + ') translateY(-97.6px)';
-    for (var i = near - (POOL - 1) / 2; i <= near + (POOL - 1) / 2; i++) {
-      var e = names[mod(i, POOL)], away = i - pos, d = Math.abs(away);
-      if (d >= end) { if (e._v !== 0) { e._v = 0; e.style.visibility = 'hidden'; } continue; }
-      if (e._v !== 1) { e._v = 1; e.style.visibility = 'visible'; }
-      var j = mod(i, n), t = projects[j].title; if (e._t !== t) { e._t = t; e.textContent = t; }
-      // the name coming up to the arrow widens from Bold Squeezed to Bold, and narrows again as it leaves
-      var open = d < 1 ? 1 - d : 0, wd = (open * open * (3 - 2 * open) * 100).toFixed(1), sc = 1 - (1 - wide[j]) * wd / 100;
-      if (e._w !== wd) { e._w = wd; e.style.fontVariationSettings = "'wdth' " + wd; }
-      var nudge = i === bounceAt ? kn * .5 : 0;
-      e.style.transform = (flat ? 'translate(' + (mid0 + nudge).toFixed(2) + 'px,' + (cy + away * pitch).toFixed(2) + 'px) scale(' + sc.toFixed(4) + ') translate(-50%,-50%)'
-        : 'translate(' + (inset - radius).toFixed(2) + 'px,' + cy + 'px) rotate(' + (away * pitch / radius).toFixed(5) + 'rad) translate(' + (radius + nudge).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ') translateY(-50%)') + ' translateY(.02em)';
-      e.style.opacity = (d < 1 ? 1 - .3 * d : .7 * (end - d) / (end - 1)).toFixed(3);
-      var b = Math.round(d * BLUR * fs * 4) / 4; if (e._b !== b) { e._b = b; e.style.filter = b ? 'blur(' + b + 'px)' : 'none'; }
+    pen.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr); pen.clearRect(-pad, -pad, ink.width, ink.height); pen.fillStyle = colour; pen.beginPath();
+    var far = Math.ceil(edge / turn + .5);
+    for (var i = near - far; i <= near + far; i++) {
+      var away = i - pos, d = Math.abs(away), s = set[mod(i, n)];
+      if ((d - .4) * turn >= edge) continue;
+      // the name coming up to the arrow widens from Bold Squeezed towards Bold, and narrows again as it leaves
+      var open = d < 1 ? 1 - d : 0, wd = open * open * (3 - 2 * open) * s.open;
+      print(s, away * turn, wd, (i === bounceAt ? kn * .5 : 0) - (flat ? widthOf(s, wd) * fs / 2 : 0));
     }
+    pen.fill();
     var now = mod(near, n);
     if (now !== shown) {
       shown = now; photo.href = '/work/' + projects[now].slug; photo.setAttribute('aria-label', projects[now].title + ': view project');
@@ -237,8 +294,9 @@
     if (held) { held = false; wake(); snap(e.timeStamp - lt > 90 ? 0 : vel * 120 / drag()); return; }
     if (e.type !== 'pointerup' || moved >= 6) return;
     // a tap: the name at the arrow opens its project, any other name comes round to the arrow
-    var r = wheel.getBoundingClientRect(), i = Math.round(pos + (e.clientY - r.top - r.height / 2) / (fs * gap));
-    if (Math.abs(i - pos) > reach / (fs * gap)) i = Math.round(pos);
+    var r = wheel.getBoundingClientRect(), y = e.clientY - r.top - r.height / 2;
+    y = flat ? y / reach : Math.atan2(y, radius - inset + (e.clientX - r.left) * wheel.offsetWidth / r.width) / bend;
+    var i = Math.abs(y) < 1 ? Math.round(pos + Math.asin(y) * (flat ? reach : radius * bend) / (fs * gap)) : Math.round(pos);   // back from the curve to a place on the wheel
     if (i === Math.round(pos) && want === null) openNow(); else turn(i - Math.round(want === null ? pos : want));
   }
   wheel.addEventListener('pointerup', drop); wheel.addEventListener('pointercancel', drop);
@@ -258,12 +316,13 @@
     pics = projects.map(function (p) { return { src: p.hero || p.images[0] }; });
     setPlay(playing); measure(); settle(); draw(); bounce = -1; wake(); placeSection();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(wheel);
-    if (document.fonts) { document.fonts.load("700 40px 'Hoffman Sans Stretch'").then(measure, measure); }
     if (window.IntersectionObserver) new IntersectionObserver(function (en) { visible = en[en.length - 1].isIntersecting; wake(); }).observe(root);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('scroll', look, { passive: true });
   }
   window.reelHome = { greyAt: greyAt, state: function () { return { pos: pos, project: projects[mod(Math.round(pos), projects.length)].title, want: want, fs: fs, awake: !!raf }; }, pause: function () { setPlay(false); }, play: function () { setPlay(true); wake(); } };
+  fetch('/fonts/hoffman-sans/BoldStretch-letters.json').then(function (r) { return r.json(); }).then(function (d) { prepare(d); measure(); })
+    .catch(function () { arrow.style.display = 'none'; });
   if (window.whenContent) window.whenContent(start); else start();
 
   /* ---------- homepage sections: About, Kind words and Contact open one at a time, in the same spot */

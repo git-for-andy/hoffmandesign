@@ -203,8 +203,6 @@ html.rl-on.mode-home #about-body .about-photo img {
 }
 html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) translateY(-14px); }
 /* ---------- The names wheel and the photo beside it (js/reel-home.js) ---------- */
-/* Bold Squeezed and Bold as one font with a width axis (scripts/build-stretch-font.py), so the name at the arrow can widen */
-@font-face { font-family: 'Hoffman Sans Stretch'; src: url('/fonts/hoffman-sans/HoffmanSans-BoldStretch.woff2') format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'Hoffman Sans Semi Squeezed SemiBold'; src: url('/fonts/hoffman-sans/HoffmanSans-SemiBoldSemiSqueezed.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 .mode-work .rl { display: none; }
 .rl-on.mode-home .hero { position: absolute; padding: 0; }
@@ -216,7 +214,7 @@ html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) t
 }
 .rl-wheel { position: relative; align-self: stretch; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .rl-wheel:focus-visible::before { content: ''; position: absolute; inset: 0 -8px; border: 3px solid var(--brand); border-radius: 14px; }
-.rl-name { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; will-change: transform, opacity; font: 700 40px/1 'Hoffman Sans Stretch', 'Hoffman Sans Squeezed', var(--font); font-variation-settings: 'wdth' 0; text-transform: uppercase; }
+.rl-names { position: absolute; left: 0; top: 0; pointer-events: none; }   /* the names, drawn by js/reel-home.js */
 .rl-arrow { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; fill: currentColor; pointer-events: none; }
 .rl-mid { grid-column: 2; container-type: size; align-self: stretch; width: min(40vw, calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x)) * .8)); display: grid; place-items: center; }
 .rl-photo { position: relative; display: block; overflow: hidden; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: calc(var(--hd-logo-r, 22px) / 2); background: color-mix(in srgb, var(--ink) 8%, var(--paper)); container-type: inline-size; }
@@ -239,11 +237,10 @@ html.rl-on.mode-home #about-body .about-photo:hover img { transform: rotate(0) t
 .rl-play:focus-visible { opacity: 1; pointer-events: auto; }
 /* phones and upright tablets: there's no room beside the photo, so the wheel sits underneath, starting at the logo's left edge */
 @media (max-width: 760px), (orientation: portrait) {
-  /* the same space from the logo to the photo, the photo to the names, and the names to the border text. The top and
-     bottom names are nearly invisible, so they count as space (--rl-fade, one name's height, set in reel-home.js) */
+  /* the same space from the logo to the photo, the photo to the names, and the names to the border text. */
   .rl { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: space-evenly; padding-top: calc(var(--hd-logo-x) + 2 * var(--hd-logo-r, 22px)); padding-bottom: 12px; }
   .rl-mid { grid-column: 1; grid-row: 1; width: 100%; height: calc((100svh - var(--header-room) - clamp(4px, .6vw, 14px) - var(--x) - 14px) * .62); }
-  .rl-wheel { grid-row: 2; align-self: start; margin-block: calc(-1 * var(--rl-fade, 16px)); }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
+  .rl-wheel { grid-row: 2; align-self: start; }   /* its height is set in js/reel-home.js; the space under it scrolls the page */
 }
 /* the open section starts straight after the first screen (its gap is set in reel-home.js) */
 html.rl-on.mode-home .home-secs { margin-top: 0; padding-top: 0; row-gap: 0; padding-bottom: clamp(45px, 7vw, 112px); }   /* the same space before the footer whichever section is open */
