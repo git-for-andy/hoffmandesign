@@ -53,13 +53,13 @@
   // would part of VIEW PROJECT get lost? (the corner is part light and part dark, so neither black nor white reads all the way along)
   function patchy(im) { var v = greys(im, .8, .93, .17, .03); return v.length > 1 && (v[128] > 140 ? v[38] < 105 : v[217] > 150); }
   // the title: black or white, whichever is easier to read over the part of the photo it covers. Where the photo is busy there, a soft
-  // patch in the photo's own colour goes behind the words (`patch`: its colour and strength)
+  // patch in the photo's own colour goes behind the words (`patch`: its colour and strength; big words need less)
   function titleLook(im, title) {
-    var tall = titleSize(title) * .0062, d = spots(im, .08, .5 - Math.max(.1, tall) / 2, .84, Math.max(.1, tall)), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
+    var f = titleFit(title), tall = Math.max(.1, Math.min(.9, f.size * f.cap / 125)), d = spots(im, 0, .5 - tall / 2, 1, tall), ok = [[0, 0, 0, 0], [0, 0, 0, 0]], sum = 0;       // spots that read well under black, and under white
     for (var i = 0; i < d.length; i += 4) { var g = grey(d, i); sum += g; [10, 255].forEach(function (ink, k) { if (Math.abs(g - ink) >= 110) { ok[k][0]++; for (var c = 0; c < 3; c++) ok[k][c + 1] += d[i + c]; } }); }
     var n = d.length / 4 || 1, black = Math.abs(ok[0][0] - ok[1][0]) > n * .05 ? ok[0][0] > ok[1][0] : sum / n > 140, o = ok[black ? 0 : 1], lost = 1 - o[0] / n, to = black ? 255 : 0;
     var rgb = [1, 2, 3].map(function (c) { return Math.round((o[0] ? o[c] / o[0] : to) * .8 + to * .2); });
-    return { black: black, patch: 'rgba(' + rgb + ',' + (Math.min(.9, .5 + lost) * .6).toFixed(2) + ')' };
+    return { black: black, patch: 'rgba(' + rgb + ',' + (Math.min(.9, .5 + lost) * Math.max(.12, .75 - tall)).toFixed(2) + ')' };
   }
   // the brightness of 256 spots across that area, darkest first
   function greys(im, x0, y0, w0, h0) {
@@ -112,19 +112,22 @@
     titleAt(marks[1]._t, (t - .44) / .56, 1);
   }
   /* ---------- the title in the middle of the photo: it rises gently into place as it fades in, and keeps rising as it leaves. Always
-     one line, in Bold Ultra Squeezed */
+     one line, exactly as wide as the photo, in Bold Ultra Squeezed */
   var FONT = "'Hoffman Sans Ultra Squeezed'", ruler = document.createElement('canvas').getContext('2d');
-  function titleSize(title) {       // in hundredths of the photo's width: as wide as the photo allows (8% clear at each side), but never too tall
-    ruler.font = '700 100px ' + FONT;
-    return Math.min(30, 8400 / ruler.measureText(title.toUpperCase()).width);
+  function titleFit(title) {       // the size that makes the letters exactly as wide as the photo (cqw), and what puts them in its middle (em)
+    ruler.font = '700 200px ' + FONT;
+    var m = ruler.measureText(title.toUpperCase()), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, cap = ruler.measureText('H').actualBoundingBoxAscent;
+    return { size: 20000 / (l + r), cap: cap / 200, x: (m.width - r + l) / 400, y: (cap - m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 400 };
   }
   function setTitle(t, title) {
-    t.firstChild.firstChild.textContent = title.toUpperCase(); t.style.fontSize = titleSize(title).toFixed(3) + 'cqw'; t._was = null;
+    var f = titleFit(title), box = t.firstChild, tall = f.size * f.cap; box.firstChild.textContent = title.toUpperCase(); t._was = null;
+    t.style.fontSize = f.size.toFixed(3) + 'cqw'; box.style.left = f.x.toFixed(4) + 'em'; box.style.top = f.y.toFixed(4) + 'em';
+    t.style.setProperty('--lean', (100 / (100 + tall * .1944)).toFixed(4));       // leaning makes it wider: this keeps it inside the photo
   }
   function titleAt(t, q, way) {      // q: 0 gone, 1 in place; way: 1 arriving, -1 leaving
     q = Math.max(0, Math.min(1, q)); var key = way + q.toFixed(4), e = t.firstChild.style; if (t._was === key) return;
     t._was = key; t.style.setProperty('--show', Math.min(1, q * 1.6).toFixed(3));
-    e.opacity = q < 1 ? Math.min(1, q * 1.25).toFixed(3) : ''; e.transform = q < 1 ? 'translateY(' + (Math.pow(1 - q, 3) * .4 * way).toFixed(3) + 'em)' : '';
+    e.opacity = q < 1 ? Math.min(1, q * 1.25).toFixed(3) : ''; e.transform = q < 1 ? 'translateY(' + (Math.pow(1 - q, 3) * 10 * way).toFixed(2) + 'cqw)' : '';
   }
   function mark(m, q, clip) {       // the H circles and VIEW PROJECT over photo q: coloured to suit it, once, and clipped to it
     m.style.clipPath = clip;
@@ -147,6 +150,7 @@
 
   /* ---------- the clock: runs only while something is moving. While a project rests it sleeps until the next change is due, and
      it stops altogether when the photo has scrolled away or faded out, the tab is hidden, or the photos are paused */
+  var go = 1;       // a change by hand starts gently (0 to 1)
   var last = 0, raf = 0, nap = 0, gone = false;       // gone: scrolled far enough that the photo has faded out (see reel-home in home.css)
   function wake() { clearTimeout(nap); nap = 0; if (!raf && visible && !gone && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(t) {
@@ -154,7 +158,7 @@
     var dt = Math.max(0, Math.min(.05, (t - last) / 1000)), moving = false; last = t;
     if (!projects.length) return;
     if (want !== null) {                       // someone is changing it: follow, with a little weight
-      pos += (want - pos) * (1 - Math.exp(-dt * 13)); moving = true;
+      pos += (want - pos) * (1 - Math.exp(-dt * 13 * (go = Math.min(1, go + dt * 5)))); moving = true;
       if (Math.abs(want - pos) < .0015) { pos = want; want = null; rest = WAIT; settle(); live.textContent = projects[mod(pos, projects.length)].title; }
     } else if (tw >= 0) {                      // on to the next project
       tw += dt / MOVE; pos = from + (to - from) * ease(tw); moving = true;
@@ -169,7 +173,7 @@
   function look() { var g = !reduce && land > 0 && window.scrollY > land * .7; if (g !== gone) { gone = g; wake(); } }
 
   // on (1) or back (-1) by hand
-  function turn(d) { wake(); want = Math.round(want !== null ? want : tw >= 0 ? to : pos) + d; tw = -1; }
+  function turn(d) { wake(); if (want === null) go = 0; want = Math.round(want !== null ? want : tw >= 0 ? to : pos) + d; tw = -1; }
   function setPlay(p) { playing = p; playBtn.textContent = p ? 'Pause photos' : 'Play photos'; }
   playBtn.addEventListener('click', function () { setPlay(!playing); wake(); });
 
