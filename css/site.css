@@ -530,15 +530,20 @@ html.theme-anim body, html.theme-anim body *:not(.fan-card):not(.menu-line):not(
   color: inherit; font: inherit; cursor: pointer; line-height: 1;
 }
 .theme-toggle:focus-visible { outline: 3px solid var(--brand); outline-offset: 6px; border-radius: 999px; }
-.tt-pill { position: relative; display: block; width: 1.62em; height: .9em; border: .085em solid currentColor; border-radius: 999px; }
-/* the knob is the smiley from the footer (js/footer-2d.js), used as a mask so it takes the menu's colour; it rolls across and lands face up */
+/* the knob is the smiley from the footer (js/footer-2d.js), solid, used as a mask so it takes the menu's colour. It rolls one full turn
+   on its way across, its spin tied to its movement, and lands face up */
+.tt-pill {
+  --d: .6em; --line: .085em; --in: .15em; --run: .72em;      /* smiley, outline, space from the outside edge to the smiley, how far it travels */
+  position: relative; display: block; width: calc(var(--run) + var(--d) + 2 * var(--in)); height: calc(var(--d) + 2 * var(--in));
+  border-radius: 999px; box-shadow: inset 0 0 0 var(--line) currentColor;     /* a shadow, not a border: borders get rounded to whole pixels, which puts the smiley off centre */
+}
 .tt-knob {
-  position: absolute; left: .065em; top: 50%; width: .6em; height: .6em; margin-top: -.3em;
-  --smiley: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 98 98'%3E%3Cg fill='none' stroke='%23000' stroke-width='9'%3E%3Ccircle cx='50' cy='50' r='44'/%3E%3Cpath d='M31 60 Q50 78 69 60'/%3E%3C/g%3E%3Ccircle cx='35' cy='40' r='6.5'/%3E%3Ccircle cx='65' cy='40' r='6.5'/%3E%3C/svg%3E"); -webkit-mask: var(--smiley) center / 100% no-repeat; mask: var(--smiley) center / 100% no-repeat;
-  background: currentColor; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1);
+  --edge: calc(var(--d) * .1); position: absolute; left: calc(var(--in) - var(--edge)); top: calc(var(--in) - var(--edge)); width: calc(var(--d) * 1.2); height: calc(var(--d) * 1.2);     /* a little clear space all round, so its edge is never cut flat */
+  --smiley: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 120 120'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h100v100H0z'/%3E%3Cpath d='M31 56.5Q50 74.5 69 56.5' fill='none' stroke='%23000' stroke-width='9'/%3E%3Ccircle cx='35' cy='36.5' r='6.5'/%3E%3Ccircle cx='65' cy='36.5' r='6.5'/%3E%3C/mask%3E%3Ccircle cx='50' cy='50' r='50' mask='url(%23m)'/%3E%3C/svg%3E"); -webkit-mask: var(--smiley) center / 100% 100% no-repeat; mask: var(--smiley) center / 100% 100% no-repeat;
+  background: currentColor; transform: translateX(0) rotate(0turn); transition: transform .6s cubic-bezier(.5, 0, .2, 1);
 }
 /* knob on the left = dark, on the right = light, matching the caption */
-html[data-theme="light"] .tt-knob { transform: translateX(.72em) rotate(360deg); }
+html[data-theme="light"] .tt-knob { transform: translateX(var(--run)) rotate(1turn); }
 .tt-caption {
   position: absolute; left: 50%; top: 100%; margin-top: .32em; transform: translateX(-50%);
   white-space: nowrap; font-size: clamp(10px, .75vw, 13px); font-weight: 600; letter-spacing: .01em; line-height: 1;
