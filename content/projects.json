@@ -265,28 +265,6 @@
         "/assets/work/tapsquire/04.jpg"
       ],
       "highlight": true
-    },
-    {
-      "title": "Redtail Contracting",
-      "slug": "redtail-contracting",
-      "caption": "Visual identity / Workwear",
-      "summary": "Out on a job site, a logo needs to be clear from a distance, and free of unnecessary fuss.",
-      "paragraphs": [
-        "Out on a job site, a logo needs to be clear from a distance, and free of unnecessary fuss. Partnering with Redtail Contracting, we designed a bold, no-nonsense identity built to look sharp across high-vis workwear and utes, and just giving them a straightforward look that builds instant trust in the field."
-      ],
-      "deliverables": [
-        "Primary logo and bold badge variations",
-        "High-vis workwear and embroidered uniform layouts",
-        "Ute door and machinery decal designs",
-        "Colour palette and typography system"
-      ],
-      "hero": "/assets/work/redtail-contracting/hero.jpg",
-      "images": [
-        "/assets/work/redtail-contracting/hero.jpg",
-        "/assets/uploads/redtail1b.jpg",
-        "/assets/uploads/redtail1c.jpg"
-      ],
-      "highlight": false
     }
   ]
 }
