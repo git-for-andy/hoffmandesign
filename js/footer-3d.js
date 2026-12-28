@@ -376,15 +376,16 @@ void main(){
   /* =================== camera + drawing =================== */
   let uA = 0, uB = 0;
   function resize() {
-    S.mobile = window.innerWidth <= 767; S.icon = S.mobile ? 48 : 88;      // phones: smaller shapes, and dither dots smaller to match (see endFrame)
-    S.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mobile = window.innerWidth <= 767, dpr = Math.min(window.devicePixelRatio || 1, 2), was = { w: S.w, h: S.h, mobile: S.mobile };
+    if (app.ready && S.w === canvas.clientWidth && S.tall === canvas.clientHeight && S.dpr === dpr && S.mobile === mobile) return;      // a phone's address bar sliding in or out also counts as a resize
+    S.mobile = mobile; S.dpr = dpr; S.icon = S.mobile ? 48 : 88;      // phones: smaller shapes, and dither dots smaller to match (see endFrame)
     S.w = canvas.clientWidth; S.tall = canvas.clientHeight; S.pad = Math.max(0, -canvas.offsetTop); S.h = S.tall - 2 * S.pad;      // pad: how far shapes may be seen past the top and bottom (--hf-spill)
     canvas.width = Math.round(S.w * S.dpr); canvas.height = Math.round(S.tall * S.dpr);
     S.F = (S.h / 2) / Math.tan(S.fov / 2);
     const near = S.F * 0.25, far = S.F * 5;
     uA = -(far + near) / (far - near); uB = -2 * far * near / (far - near);
     makeTargets();
-    if (app && app.resize) app.resize();
+    app.resize(was); app.ready = true;
   }
   function camUniforms(P) {
     gl.uniform3f(P.u.uC, S.w / 2, S.h / 2, S.F);
@@ -448,7 +449,7 @@ void main(){
   };
 
   /* =================== input + loop =================== */
-  let app = null, visible = false, running = false, last = 0, entered = false, pmx = 0, pmy = 0, grabbed = false;
+  let app = null, visible = false, running = false, last = 0, pmx = 0, pmy = 0, grabbed = false;
   function loc(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top - S.pad }; }
   container.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const p = loc(e); S.mouse.x = p.x; S.mouse.y = p.y; S.mouse.active = true; });
   container.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !S.mouse.down) S.mouse.active = false; });
@@ -483,9 +484,8 @@ void main(){
   }
   function start(a) {
     app = a; resize(); window.addEventListener("resize", resize);
-    const go = (v) => { visible = v; if (!v || running) return; if (!entered) { entered = true; if (app.enter) app.enter(); } running = true; last = performance.now(); requestAnimationFrame(frame); };
+    const go = (v) => { visible = v; if (!v || running) return; running = true; last = performance.now(); requestAnimationFrame(frame); };
     if ("IntersectionObserver" in window) new IntersectionObserver((en) => go(en[en.length - 1].isIntersecting), { threshold: 0.1 }).observe(container); else go(true);
-    
   }
 
   return { gl, S, TAU, ss, elastic, rnd, Q, MESH, begin, shadow, drawObj, project, place, start, igLink, fbLink };
@@ -673,7 +673,7 @@ function Phys3(cfg) {
     squash: 0.25, bounce: 0.9
   };
 
-  let phys, holdAt = 0, hold = null, started = false, spawnT = 0, grab = null;
+  let phys, holdAt = 0, hold = null, grab = null;
   const hov = { ig: { on: false, v: 0, t0: 0, off: 0, near: 0 }, fb: { on: false, v: 0, t0: 0, off: 0, near: 0 } };
   [["ig", igLink], ["fb", fbLink]].forEach(([k, el]) => {
     el.addEventListener("mouseenter", () => { if (!hov[k].on) hov[k].t0 = S.t; hov[k].on = true; hov[k].off = 0; if (hov[k].wasOn) return; partCrowd(k); });
@@ -706,9 +706,12 @@ function Phys3(cfg) {
       b.wx = rnd(-0.9, 0.9); b.wy = rnd(-0.9, 0.9); b.wz = rnd(-0.6, 0.6);
       b.popAt = S.t + 0.2 + i * 0.045;
     });
-    started = false;
   }
-  function resize() { create(); }
+  // the same shapes carry on in the new space; only a change between the phone and laptop sizes makes a new set
+  function resize(was) {
+    if (!phys || was.mobile !== S.mobile) return create();
+    phys.bodies.forEach((b) => { b.x *= S.w / was.w; b.y *= S.h / was.h; });
+  }
 
   function extra(b, h) {
     const m = S.mouse, D = phys.P.D;
@@ -787,7 +790,6 @@ function Phys3(cfg) {
       const t = Math.min(1.6, S.t - holdAt), power = (0.35 + t * 1.1) * CFG.release;
       blast({ x: S.mouse.x, y: S.mouse.y }, power); hold = null;
     },
-    enter() { started = true; },
     frame(dt) {
       ["ig", "fb"].forEach((k) => {
         const h = hov[k], b = social(k); if (!b) return;
@@ -797,7 +799,7 @@ function Phys3(cfg) {
         if (h.on) { b.held = true; b.wx *= 0.85; b.wy *= 0.85; b.wz *= 0.85; b.vx = b.vy = b.vz = 0; b.z += (phys.P.D * 0.5 - b.z) * Math.min(1, dt * 7); }
         else if (b.held) { b.held = false; b.vx += rnd(-30, 30); b.vy += rnd(-30, 30); b.wx = rnd(-1.2, 1.2); b.wy = rnd(-1.2, 1.2); }
       });
-      if (started) phys.update(dt, false, extra);
+      phys.update(dt, false, extra);
       const D = phys.P.D, unit = S.icon, order = phys.bodies.slice().sort((a, b) => a.z - b.z);
       // a faint glow where the black hole sits
       if (hold && S.mouse.active) { const g = Math.min(1, (S.t - holdAt) / 0.4); shadow(S.mouse.x, S.mouse.y, -4, 90 * g + 20, 90 * g + 20, 0.5 * g); }
