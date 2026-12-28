@@ -103,16 +103,7 @@
     near = track(x - g, y - g, x + w + g, y + h + g, r2);
     far = track(q, q, W - q, H - q, Math.max(8, centre - q));
     room = [H - q - (y + h + g), W - q - (x + w + g), y - g - q, x - g - q];
-    cache = {}; clearings(); dirty = true; show();
-  }
-
-  // a clear space behind the logo (it's see-through), so it stays easy to read
-  var holes = [];
-  function clearings() {
-    holes = []; if (!pen.roundRect || window.scrollY > 4) return;
-    var top = cv.getBoundingClientRect(), add = function (x, y, w, h) { if (w > 0) holes.push([x - top.left, y - top.top, w, h, h / 2]); };
-    var logo = document.querySelector('.site-header hoffman-logo'), r = logo && logo.getBoundingClientRect();
-    if (r && r.width) { add(r.left + 2, r.top + 2, r.height - 4, r.height - 4); if (r.width > r.height * 2) add(r.left + r.height + 2, r.top + 2, r.width - r.height - 4, r.height - 4); }
+    cache = {}; dirty = true; show();
   }
 
   /* one name round all four sides, between two depths: 0 is the photo's edge, 1 the edge of the screen. The letters' feet are always
@@ -158,7 +149,6 @@
     pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H); pen.fillStyle = colour;
     var bold = function (i) { return 580 - 150 * clamp((projects[mod(i, projects.length)].title.length - 6) / 16); };      // long names stay lighter, so there's air between the letters
     ring(lo, p, 1, 200 + bold(lo) * Math.pow(1 - p, 1.3)); ring(lo + 1, 0, p, 200 + bold(lo + 1) * Math.pow(p, 1.3));
-    if (holes.length) { pen.globalCompositeOperation = 'destination-out'; pen.beginPath(); holes.forEach(function (h) { pen.roundRect(h[0], h[1], h[2], h[3], h[4]); }); pen.fill(); pen.globalCompositeOperation = 'source-over'; }
   }
   // js/reel-home.js asks for each frame while something is moving, so nothing runs while a project rests
   var at = 0;

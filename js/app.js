@@ -284,7 +284,7 @@ window.whenContent(function () {
   /* ---------- header: shrink on scroll, logo folds to the circle H ---------- */
   var header = document.querySelector('.site-header');
   var logoEl = header && header.querySelector('hoffman-logo');
-  var scrolled = null;
+  var scrolled = null, applySolid = function () {};
   function setLogo(open) {
     if (!logoEl || !logoEl.expand) return;
     if (open) { logoEl.setAttribute('open', ''); logoEl.expand(); }
@@ -360,16 +360,17 @@ window.whenContent(function () {
     if (s === scrolled) return;
     scrolled = s;
     header.classList.toggle('is-scrolled', s);
-    setLogo(!s);
+    setLogo(!s); applySolid();
   }
   if (header) {
     window.addEventListener('scroll', onScroll, { passive: true });
     var ready = window.customElements ? customElements.whenDefined('hoffman-logo') : Promise.resolve();
-    // the lettering is knocked out of the logo, so whatever is behind it shows through
-    var applySolid = function () {
+    // the logo is see-through. At the top of the homepage it gets a backing in the page's colour, which moves with it, so it reads
+    // clearly over the big names; it fades away as the logo folds up
+    applySolid = function () {
       if (!logoEl || !logoEl.setSolid) return;
       var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      logoEl.setSolid(false, dark ? '#000000' : '#FFFFFF');
+      logoEl.setSolid(!scrolled && document.documentElement.classList.contains('mode-home'), dark ? '#000000' : '#FFFFFF');
     };
     document.addEventListener('themechange', applySolid);
     ready.then(applySolid);

@@ -174,7 +174,7 @@ var HoffmanLogo = (function () {
       '</defs>' +
       '<g class="hd-stage">' +
         // backing: a rounded bar just inside the pill, behind the knocked-out lettering (filled by setSolid)
-        '<path class="hd-back" fill="none" fill-rule="nonzero" d=""/>' +
+        '<path class="hd-back" style="opacity:0" fill-rule="nonzero" d=""/>' +
         '<g class="hd-proc">' +
           '<path class="hd-shape" fill="currentColor" mask="' + url('mask') + '" d=""/>' +
           '<g clip-path="' + url('clip') + '"><g class="hd-cn">' + counters + '</g></g>' +
@@ -278,6 +278,7 @@ var HOFFMAN_DATA = {"letters":[{"cx":109.85,"cy":38.52,"d":"M118.0961,55.0819h-4
     'svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--hoffman-logo-color,currentColor)}' +
     ':host([reserve="mark"]) svg{width:calc(var(--hoffman-logo-height,44px)*' + (W / H).toFixed(5) + ')}' +
     '.hd-hit{pointer-events:all;cursor:inherit}' +   // follow the page: hidden where the purple cursor is used, a hand pointer elsewhere
+    '.hd-back{transition:opacity .3s ease,fill .4s ease}' +
     '::slotted(*){display:none}';
 
   function HoffmanLogoEl() { return Reflect.construct(HTMLElement, [], HoffmanLogoEl); }
@@ -306,7 +307,8 @@ var HOFFMAN_DATA = {"letters":[{"cx":109.85,"cy":38.52,"d":"M118.0961,55.0819h-4
     // "solid": fill the knocked-out lettering with a colour. A plain shape behind the pill (drawn by
     // the animation itself) shows through the letters. No SVG filter, so no flashing boxes while it animates.
     host.setSolid = function (on, color) {
-      svg.querySelector('.hd-back').setAttribute('fill', on ? (color || '#FFFFFF') : 'none');
+      var back = svg.querySelector('.hd-back');
+      back.style.opacity = on ? 1 : 0; if (color) back.style.fill = color;
     };
     var st = { t: 0, target: 0, raf: 0, last: 0 };
 

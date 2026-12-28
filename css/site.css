@@ -532,6 +532,8 @@ html.theme-anim body, html.theme-anim body *:not(.fan-card):not(.menu-line):not(
 .theme-toggle:focus-visible { outline: 3px solid var(--brand); outline-offset: 6px; border-radius: 999px; }
 /* one drawing: the outline and the footer's smiley (js/footer-2d.js), solid with its face cut out. It rolls one full turn on its way
    across, its spin tied to its movement, and lands face up. Plain vector and no colour fade: iPhones left shadows and masks half repainted */
+/* no grey box flashing up when these are tapped on a phone */
+.theme-toggle, .menu-btn, .brand { -webkit-tap-highlight-color: transparent; }
 .tt-pill { display: block; width: 1.62em; height: .9em; overflow: visible; }
 .tt-pill rect { fill: none; stroke: currentColor; stroke-width: 8.5; }
 .tt-knob { fill: currentColor; fill-rule: evenodd; transform: translate(45px, 45px) rotate(0turn); transition: transform .6s cubic-bezier(.5, 0, .2, 1); }
